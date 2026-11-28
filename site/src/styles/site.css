@@ -390,12 +390,6 @@ figcaption {
   }
 }
 
-/* Temporary, until the harness themes plain-text code: Expressive Code gives the lines of a `text`
-   block the theme's editor foreground, a fixed dark-theme colour, which fails contrast in the light
-   themes. The plain syntax role follows the theme. */
-.expressive-code pre[data-language="text"] .ec-line span[style] {
-  --0: var(--syntax-plain) !important;
-}
 
 /* The home page's hero: a title sized for the docs column, and the illustration in the image column */
 .hero h1 {

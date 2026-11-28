@@ -22,8 +22,8 @@ pnpm test                   # unit tests of the site's scripts
 ```
 
 The harness packages are private on GitHub Packages: a developer reads them with a classic token that has
-only `read:packages`, in the user-level `~/.npmrc`, never in the repository. Until the packages are
-published, `pnpm-workspace.yaml` points them at tarballs in `.local-packages/` (not committed).
+only `read:packages`, in the user-level `~/.npmrc`, never in the repository; the site's own `.npmrc` only
+names the registry of the `@mrbogomips` scope.
 
 ## Gates
 
@@ -75,9 +75,8 @@ the site name, and a description of 70 to 160). Every page has an Italian twin w
   across the site.
 - **Callouts**: `:::note`, `:::tip`, `:::warning`. Demonstration data is marked with
   `<span class="badge demo">Demo data</span>`.
-- Facts go in the text, captions in the components' content: a component's own output (an attribute, a
-  value it computes) is missing from the page's Markdown copy. Use fenced code blocks with a language
-  (`text` for plain output), never Starlight's `<Code>` component.
+- Facts go in the text, captions in the components' content. Use fenced code blocks with a language (`text`
+  for plain output).
 
 Tone: a colleague explaining the system during a knowledge transfer. Technical and exact, in full sentences,
 saying why as well as what; no marketing filler, no invented facts. Every claim must match the plugins' READMEs,

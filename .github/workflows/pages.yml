@@ -7,9 +7,7 @@ name: Pages
 #
 # The harness packages are private on GitHub Packages: the owner grants this repository the Read
 # role in each package's "Manage Actions access" (tokens, components, seo, theme), and the workflow's
-# own token installs them. No personal access token is stored as a secret. Until the packages that
-# carry this site are published, site/pnpm-workspace.yaml points them at local tarballs and this
-# workflow cannot install: drop its overrides block first.
+# own token installs them. No personal access token is stored as a secret.
 on:
   push:
     branches: [main]
