@@ -1,0 +1,12 @@
+---
+// A screenshot in a window frame. The frame's title is drawn from data-text in CSS: it is decoration,
+// not page text. The image and its caption are the component's content.
+interface Props {
+  bar?: string;
+}
+const { bar } = Astro.props;
+---
+<figure class="shot">
+  {bar && <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span data-text={bar}></span></div>}
+  <slot />
+</figure>

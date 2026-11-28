@@ -1,7 +1,7 @@
 # Documentation site
 
-A public site on GitHub Pages that sells and explains both plugins, in English and Italian, with a light and a dark
-theme that follow the system. The how-to of building it is in `site/README.md`; this page records what was decided
+A public site on GitHub Pages that sells and explains both plugins, in English and Italian, with a dark and a light
+theme. The how-to of building it is in `site/README.md`; this page records what was decided
 and why.
 
 ## Goals
@@ -18,16 +18,16 @@ Not a goal: replacing the user manual (the site links to it) or documenting othe
 
 | Topic | Decision | Why |
 |---|---|---|
-| Style | "Quantum", the style of the author's blog: violet key, Manrope and IBM Plex Mono, dot grid and halo, dark and light | Chosen among three options (Anthropic-like, Neutral, Quantum); recognisable and striking |
-| Pages | Home, Concept, Scenarios, Quickstart, session-hub, model-router, Architecture, Changelog; same slugs under `/en/` and `/it/` | Covers what readers ask in the order they ask it; the language switch stays on the same page |
-| Build | `site/build.mjs`, Node, no dependencies, deterministic | The repository's rule for scripts; a commit always gives the same site, so review is of files, not of a build |
-| Content | HTML fragments with placeholders, not Markdown | Full control of the layout blocks without a Markdown dependency |
-| Diagrams | Hand-written SVG in English, inlined, coloured through the site's CSS variables, translated by a string table | One drawing per diagram that follows the theme and both languages |
-| Translation | Italian produced by `site/translate.mjs` through the `gemini-translate` skill script, for pages, interface strings and diagram text alike, with a shared glossary, committed with the hash of its English source; a stale or missing translation fails the check | Good Italian needs a writer, not a word-for-word pass; the hash keeps the two languages in step |
+| Style | The MrBogomips design system, through the site harness (`@mrbogomips/theme`): the house violet and the project's two inks, dark by default with a light theme and a reading mode | One look shared by every governed site; replaces the site's own "Quantum" style |
+| Pages | Home, Concept, Scenarios, Quickstart, session-hub, model-router, Architecture, Changelog; English at the root, Italian under `/it/` with the same slugs; the old `/en/` addresses are redirect stubs | Covers what readers ask in the order they ask it; the harness puts the default language at the root |
+| Build | Astro and Starlight on the harness (`site/`, pnpm); `site/check.mjs`, with Node alone, checks the sources in `tests/ci.sh` | The harness brings the gates (SEO, accessibility, previews) every governed site passes |
+| Content | MDX pages, with three site components (`Shot`, `Diagram`, `Version`) and Starlight's tabs | Markdown copies and `llms.txt` come from the sources; layout blocks stay as small components |
+| Diagrams | Hand-written SVG in English, inlined, coloured through the harness's tokens in `site/src/styles/site.css`, translated by a string table | One drawing per diagram that follows the theme and both languages |
+| Translation | Each page has an English and an Italian file, both revised by an external editor; interface strings come from the harness; the diagrams' text from `diagrams/i18n/it.json` | Both languages are first-class pages; `check.mjs` fails on a page or a diagram text missing in one language |
 | Screenshots | Real captures from demo hubs (Herdr and tmux), rendered from the terminal with `docs/manual/tools/shot.sh`; never the author's own Herdr session | Real interface, no client names on screen |
 | Statistics | The first day is real data; seven days and a month are demonstration data, marked as such | model-router's measurements on the author's machine start on 21 November 2026 |
 | Illustrations | Generated images in the site's palette, for scenarios and concepts only; never in place of a screenshot | They explain ideas; screenshots prove the product |
-| Publishing | `.github/workflows/pages.yml` on every push to `main`; `validate` runs `site/check.mjs` on pull requests | The site cannot drift from the repository unnoticed |
+| Publishing | `.github/workflows/pages.yml` on every push to `main`: source check, build with the build checks, browser and preview gates, deploy; `validate` runs `site/check.mjs` on pull requests | The site cannot drift from the repository unnoticed |
 | Review | The Definition of Done asks for a review of the site at the end of every work cycle | Text, diagrams and screenshots go stale with the plugins |
 
 ## Scenarios the site tells

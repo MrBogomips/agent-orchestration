@@ -1,0 +1,10 @@
+---
+// The version of a plugin, from its manifest.
+import { version } from "../lib/repo.mjs";
+
+interface Props {
+  of: string;
+}
+const { of } = Astro.props;
+---
+{version(of)}

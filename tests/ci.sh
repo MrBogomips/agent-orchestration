@@ -30,7 +30,7 @@ unit_tests() {
     local files=()
     while IFS= read -r f; do files+=("$f"); done < <(
         find . -path ./node_modules -prune -o -path ./.claude -prune -o -path ./site/dist -prune \
-            -o -name '*.test.mjs' -print | sort
+            -o -path ./site/node_modules -prune -o -name '*.test.mjs' -print | sort
     )
     if [ "${#files[@]}" -eq 0 ]; then echo "no unit tests found"; return 1; fi
     node --test "${files[@]}"
@@ -46,7 +46,7 @@ cd "$ROOT" || { echo "cannot enter $ROOT"; exit 1; }
 step "structural checks" bash tests/validate.sh
 step "unit tests" unit_tests
 [ -n "$BASE" ] && step "version bumps and attribution against $BASE" node tests/pr-checks.mjs "$BASE"
-step "documentation site" node site/check.mjs
+step "documentation site sources" node site/check.mjs
 for manifest in */.claude-plugin/plugin.json; do
     [ -f "$manifest" ] || continue
     plugin="${manifest%%/*}"

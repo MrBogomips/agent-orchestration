@@ -1,0 +1,16 @@
+---
+// A hand-written SVG diagram from site/diagrams/, inlined so it follows the theme, with its text in
+// the page's language. The caption is the component's content, so it stays in the Markdown copy.
+import { diagram } from "../lib/repo.mjs";
+
+interface Props {
+  id: string;
+  lang: string;
+}
+const { id, lang } = Astro.props;
+const svg = diagram(id, lang);
+---
+<figure class="diagram">
+  <Fragment set:html={svg} />
+  <slot />
+</figure>

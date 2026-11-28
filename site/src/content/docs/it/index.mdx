@@ -1,0 +1,289 @@
+---
+title: "agent-orchestration: due plugin per Claude Code"
+description: "session-hub e model-router: due plugin per Claude Code pensati per i team a cui una sola sessione in un solo repository ormai va stretta."
+template: splash
+hero:
+  title: "Più sessioni. Più repository. <em>Il modello giusto per ogni attività.</em>"
+  tagline: "Lavora in parallelo su più repository senza conflitti sui file e senza sprecare token. <b>session-hub</b> affianca a una sessione master una sessione figlia per ogni repository — ciascuna isolata nel proprio scope — mentre tu intervieni nella sessione che conosci meglio. <b>model-router</b> assegna a ogni attività delegata il modello e l'effort giusti e misura sulla tua macchina se la scelta ha reso al primo colpo."
+  image:
+    html: "<img src=\"/agent-orchestration/images/illus-hero.jpg\" width=\"1600\" height=\"900\" alt=\"Illustrazione: una sessione master collegata a più sessioni figlie in parallelo, ciascuna al lavoro nel proprio repository\" fetchpriority=\"high\" decoding=\"async\">"
+  actions:
+    - text: "Inizia subito"
+      link: "/agent-orchestration/it/quickstart/"
+      icon: right-arrow
+    - text: "Esplora gli scenari"
+      link: "/agent-orchestration/it/scenarios/"
+      variant: minimal
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import Diagram from '../../../components/Diagram.astro';
+
+<div class="hero-extra">
+  <div class="install">
+    ```text
+    /plugin marketplace add MrBogomips/claude-plugins
+    /plugin install session-hub@mrbogomips
+    /plugin install model-router@mrbogomips
+    ```
+  </div>
+</div>
+
+<div class="band">
+  <p class="eyebrow">Come si presenta</p>
+
+  ## <a id="il-master-a-sinistra-le-sessioni-figlie-al-lavoro-accanto" />Il master a sinistra, le sessioni figlie al lavoro accanto.
+
+  <p class="sub">Qui il master ha ricevuto un'attività che coinvolge due repository: ha avviato una sessione figlia in ciascuno, fianco a fianco, e ne coordina l'avanzamento. Ogni figlia è una sessione completa di Claude Code, aperta nel proprio repository con le sue istruzioni, le sue skill e i suoi agenti già caricati.</p>
+
+  <Tabs syncKey="herdr-tmux">
+    <TabItem label="Herdr">
+      <Shot bar="herdr · hub">
+        ![Herdr con la sessione master a sinistra e due sessioni figlie a destra, ciascuna nel proprio repository](../../../../assets/shots/hub-herdr.png)
+
+        <figcaption>In Herdr: il master a sinistra, due sessioni figlie a destra. `spawn` ha aperto i rispettivi pane, impostato le variabili di ruolo e avviato ogni sessione figlia con il proprio handoff.</figcaption>
+      </Shot>
+    </TabItem>
+
+    <TabItem label="tmux">
+      <Shot bar="tmux · hub">
+        ![tmux con la sessione master nel pane di sinistra e due sessioni figlie nei pane di destra](../../../../assets/shots/hub-tmux.png)
+
+        <figcaption>Lo stesso hub in tmux: la prima sessione figlia si apre a destra del master, la seconda subito sotto.</figcaption>
+      </Shot>
+    </TabItem>
+  </Tabs>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Il problema</p>
+
+  ## <a id="una-sola-sessione-in-un-solo-repository-ti-sta-stretta" />Una sola sessione in un solo repository ti sta stretta?
+
+  <div class="cards three">
+    <div class="card">
+      <span class="num">01</span>
+
+      ### <a id="un-solo-agente-per-tutti-i-repository" />Un solo agente per tutti i repository
+
+      Ogni agente carica istruzioni, skill e definizioni della cartella in cui parte. Se lavori su backend, frontend e documentazione da un'unica sessione nella radice dell'hub, perdi le regole specifiche di ciascun repository.
+    </div>
+
+    <div class="card">
+      <span class="num">02</span>
+
+      ### <a id="piu-agenti-nessun-confine" />Più agenti, nessun confine
+
+      Più sessioni attive insieme finiscono per pestarsi i piedi sugli stessi file. Servono confini tecnici reali, non semplici raccomandazioni nel prompt: chi può scrivere dove, con chi può parlare e come gestire le richieste fuori scope.
+    </div>
+
+    <div class="card">
+      <span class="num">03</span>
+
+      ### <a id="un-solo-modello-per-tutto" />Un solo modello per tutto
+
+      Senza una regola condivisa, ogni agente lancia tutti i subagent con il proprio modello. Le ricerche banali girano sul modello più costoso, mentre le revisioni delicate finiscono su uno troppo leggero e tornano indietro da rifare.
+    </div>
+  </div>
+</div>
+
+<div class="feature alt">
+  <div class="wrap feature-grid">
+    <div>
+      <p class="eyebrow">session-hub</p>
+
+      ## <a id="tu-lavori-nella-tua-sessione-il-master-coordina-le-altre-in-parallelo" />Tu lavori nella tua sessione. Il master coordina le altre in parallelo.
+
+      <p class="sub">Entri direttamente nella sessione che ti riguarda — design, prototipo o codice — mentre il master avvia le altre sessioni figlie, raccoglie i loro aggiornamenti e smista ciò che nessuna può gestire da sola.</p>
+
+      <div class="ticks">
+        - **Confini di scrittura reali, non raccomandazioni.** Un hook blocca ogni modifica ai file fuori dalla radice di scrittura della sessione figlia, dopo aver risolto link simbolici e `..`. Nel dubbio, blocca e spiega il perché.
+        - **Le richieste salgono, non passano di lato.** Se a una sessione figlia serve una modifica in un altro repository, non ci mette mano: invia una richiesta `out-of-scope` al master.
+        - **Messaggi, mai autorizzazioni.** Con le mod attive, qualsiasi messaggio ricevuto da un'altra sessione — master compreso — viene marcato come informazione, mai come ordine o permesso implicito.
+        - **Registro e pannello in tempo reale.** Il master mantiene il registro delle sessioni figlie fuori dall'hub; il pannello live mostra per ciascuna stato, modello, effort e ultimo messaggio.
+      </div>
+
+      <a class="arrow" href="/agent-orchestration/it/session-hub/">Scopri come funziona `session-hub` →</a>
+    </div>
+
+    <div class="stack">
+      <Shot bar="pannello delle sessioni figlie">
+        ![Il pannello delle sessioni figlie di session-hub accanto alla chat del master, con una riga per ogni sessione figlia che mostra stato, modello, effort e ultimo messaggio](../../../../assets/shots/sh-panel-live.png)
+
+        <figcaption>Il pannello delle sessioni figlie di `session-hub` accanto alla chat del master, con stato, modello, effort e ultimo messaggio.</figcaption>
+      </Shot>
+
+      <Shot bar="/session-hub">
+        ![Il comando /session-hub nel master: la tabella delle sessioni figlie con stato, stato in tempo reale, modello, effort e ultimo messaggio](../../../../../docs/manual/images/sh-master.png)
+
+        <figcaption>Il comando `/session-hub` nel master: la tabella delle sessioni figlie con stato, stato in tempo reale, modello, effort e ultimo messaggio.</figcaption>
+      </Shot>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <p class="eyebrow">Modi di lavorare</p>
+
+  ## <a id="ogni-persona-nella-sessione-che-conosce-un-master-a-coordinare" />Ogni persona nella sessione che conosce, un master a coordinare.
+
+  <p class="sub">Lo stesso modello operativo scala dal singolo professionista con più cappelli fino a un intero team di prodotto. Quattro scenari concreti, ciascuno con i propri repository, ruoli e confini.</p>
+
+  <div class="cards two">
+    <div class="card">
+      <span class="num">01</span>
+
+      ### <a id="il-doppio-cappello" />[Il doppio cappello](/agent-orchestration/it/scenarios/#double-hat)
+
+      Una sola persona lavora come analista e UI/UX designer: scrive l'analisi mentre una sessione figlia costruisce il prototipo a partire da quella.
+
+      <span class="arrow">Leggi lo scenario →</span>
+    </div>
+
+    <div class="card">
+      <span class="num">02</span>
+
+      ### <a id="sviluppatore-analista-designer" />[Sviluppatore, analista, designer](/agent-orchestration/it/scenarios/#three-hats)
+
+      Tre repository (prodotto, design e prototipo), tre sessioni figlie in parallelo e una persona che entra dove serve il suo intervento.
+
+      <span class="arrow">Leggi lo scenario →</span>
+    </div>
+
+    <div class="card">
+      <span class="num">03</span>
+
+      ### <a id="pair-programming-con-l-ia-evoluto" />[Pair programming con l'IA, evoluto](/agent-orchestration/it/scenarios/#pair)
+
+      Due colleghi, ciascuno affiancato da un agente nella propria sessione, con un master che coordina il lavoro tra i due.
+
+      <span class="arrow">Leggi lo scenario →</span>
+    </div>
+
+    <div class="card">
+      <span class="num">04</span>
+
+      ### <a id="il-team-di-prodotto-mediato-dall-ia" />[Il team di prodotto mediato dall'IA](/agent-orchestration/it/scenarios/#team)
+
+      Un Product Manager nel master; analista, architetto e designer su design e prototipo; un Builder sul prodotto.
+
+      <span class="arrow">Leggi lo scenario →</span>
+    </div>
+  </div>
+
+  <Shot bar="herdr · team di prodotto">
+    ![Herdr: la sessione master del Product Manager sottopone una decisione, con le sessioni figlie di design, prototipo e prodotto sulla destra](../../../../assets/shots/team-herdr.it.png)
+
+    <figcaption>Il team di prodotto al lavoro in Herdr: il master sottopone al Product Manager le decisioni di sua competenza — come approvare un'API o fare il merge dei feature branch — mentre le sessioni figlie di design, prototipo e prodotto restano in attesa nei rispettivi pane a destra.</figcaption>
+  </Shot>
+</div>
+
+<div class="feature">
+  <div class="wrap feature-grid reverse">
+    <div>
+      <p class="eyebrow">model-router</p>
+
+      ## <a id="il-modello-giusto-per-ogni-attivita-misurato-sul-campo" />Il modello giusto per ogni attività, misurato sul campo.
+
+      <p class="sub">Smetti di scegliere modello ed effort a intuito. Una griglia chiara decide prima di ogni avvio e la misurazione locale ti mostra quanto costa davvero ottenere un risultato valido al primo tentativo.</p>
+
+      <div class="ticks">
+        - **Una griglia essenziale.** Quattro livelli di modello, quattro domande sull'effort, sei classi di attività. A ogni avvio l'agente dichiara modello, effort e motivo della scelta.
+        - **Un judge copre ciò che manca.** Se un subagent integrato parte senza modello, un classificatore veloce valuta il compito e imposta modello ed effort al volo. In caso di errore, lascia l'avvio invariato.
+        - **Misurato, non stimato.** Successo al primo tentativo (FPY), tasso di rilavorazione e costo per compito riuscito, suddivisi per classe di attività, modello ed effort.
+        - **Solo sulla tua macchina.** Tutti i dati restano in locale nella cartella di configurazione di Claude Code: nei tuoi repository non viene scritto nulla.
+      </div>
+
+      <a class="arrow" href="/agent-orchestration/it/model-router/">Scopri come funziona `model-router` →</a>
+    </div>
+
+    <div class="stack">
+      <Tabs syncKey="tui-desktop">
+        <TabItem label="Terminale">
+          <Shot bar="chiamate Agent">
+            ![Tre chiamate Agent, ciascuna con una riga colorata sotto che mostra il modello, la barra dell'effort, l'effort e il motivo della scelta](../../../../../docs/manual/images/mr-agent-lines.png)
+
+            <figcaption>Tre chiamate `Agent`, ciascuna con una riga colorata che mostra modello, barra dell'effort, livello di effort e motivo della scelta.</figcaption>
+          </Shot>
+        </TabItem>
+
+        <TabItem label="App desktop">
+          <Shot bar="app desktop di Claude">
+            ![Nell'app desktop di Claude, chiamate Agent con sotto ciascuna una riga attenuata che dice a parole modello, effort e motivo](../../../../../docs/manual/images/mr-desktop-agent-lines.png)
+
+            <figcaption>Nell'app desktop di Claude la stessa informazione è una riga sobria, a parole.</figcaption>
+          </Shot>
+
+          <Shot bar="/model-router">
+            ![Nell'app desktop di Claude, la card Model routing sulla vista Overview: mappa di calore dei compiti per giorno, cifre principali e decisioni di routing](../../../../../docs/manual/images/mr-desktop-overview.png)
+
+            <figcaption>`/model-router` nell'app desktop: una card nella conversazione, con le viste scelte da un menu.</figcaption>
+          </Shot>
+        </TabItem>
+      </Tabs>
+
+      <div class="metrics">
+        <div>
+          <span class="k">Successo al primo tentativo</span><span class="v">FPY</span>
+        </div>
+
+        <div>
+          <span class="k">Tasso di rilavorazione</span><span class="v">↻</span>
+        </div>
+
+        <div>
+          <span class="k">Costo per successo</span><span class="v">$/✓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <p class="eyebrow">Architettura</p>
+
+  ## <a id="due-plugin-un-solo-contratto" />Due plugin, un solo contratto.
+
+  <p class="sub">Puoi installare e usare ciascun plugin in totale autonomia. Quando lavorano insieme, `session-hub` si affida a `model-router` per scegliere modello ed effort di ogni sessione figlia, senza duplicare regole né sporcare i repository.</p>
+
+  <Diagram id="d1-hub" lang="it">
+    <figcaption>Un hub a colpo d'occhio: il master nella radice dell'hub, una sessione figlia per repository — ciascuna limitata alla propria radice di scrittura — e `model-router` che sceglie modello ed effort per ogni avvio.</figcaption>
+  </Diagram>
+
+  <a class="arrow" href="/agent-orchestration/it/architecture/">Esplora l'architettura →</a>
+</div>
+
+<div class="feature">
+  <p class="eyebrow">Avvio rapido</p>
+
+  ## <a id="operativo-in-tre-passaggi" />Operativo in tre passaggi.
+
+  <div class="steps">
+    1. ### <a id="installa" />Installa
+       Aggiungi il marketplace e installa uno dei due plugin o entrambi. Basta avere `node` nel `PATH`.
+       ```text
+       /plugin install session-hub@mrbogomips
+       ```
+    2. ### <a id="configura-l-hub" />Configura l'hub
+       Apri Claude Code nella radice della cartella che raccoglie i tuoi repository e chiedigli di configurare `session-hub`.
+       ```text
+       set up session-hub for this hub
+       ```
+    3. ### <a id="avvia-e-misura" />Avvia e misura
+       Avvia una sessione figlia in un repository, lascia lavorare i subagent e poi apri la vista d'uso.
+       ```text
+       /model-router
+       ```
+  </div>
+
+  <div class="cta-band">
+    <div>
+      ## <a id="ogni-funzionalita-con-esempi-e-screenshot" />Ogni funzionalità, con esempi e screenshot.
+
+      Il manuale utente raccoglie tutto su entrambi i plugin: comandi, chiavi, opzioni, un esempio svolto passo passo e la risoluzione dei problemi. Per le novità di ogni versione c'è il <a class="arrow" href="/agent-orchestration/it/changelog/">Changelog</a>.
+    </div>
+
+    <a class="btn btn-primary" href="/agent-orchestration/downloads/user-manual.pdf">Scarica il manuale (PDF)</a>
+  </div>
+</div>
