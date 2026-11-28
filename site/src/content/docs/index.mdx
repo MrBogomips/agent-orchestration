@@ -1,17 +1,17 @@
 ---
 title: "agent-orchestration: two plugins for Claude Code"
-description: "session-hub and model-router: two Claude Code plugins for teams that have outgrown one session in one repository."
+description: "session-hub and model-router: two Claude Code plugins for teams that have outgrown a single session in a single repository."
 template: splash
 hero:
-  title: "Multiple sessions. Multiple repositories. <em>The right model for every task.</em>"
-  tagline: "Work in parallel across multiple repositories without file conflicts or wasted tokens. <b>session-hub</b> pairs a master session with a dedicated child session for each repository — each isolated within its own scope — while you step into whichever session fits your role best. <b>model-router</b> assigns the right model and effort to every delegated task and measures on your machine whether that choice paid off on the first try."
+  title: "Multiple sessions across repositories, <em>with the right model for every task.</em>"
+  tagline: "Work in parallel across repositories without file conflicts or wasted tokens. <b>session-hub</b> pairs a master session with a child session for each repository, keeping each one within its own scope while you step into the session you know best. <b>model-router</b> selects the model and effort for every delegated task and tracks locally whether that choice succeeded on the first try."
   image:
     html: "<img src=\"/agent-orchestration/images/illus-hero.jpg\" width=\"1600\" height=\"900\" alt=\"Illustration: a master session connected to multiple child sessions running in parallel, each working in its own repository\" fetchpriority=\"high\" decoding=\"async\">"
   actions:
     - text: "Get started"
       link: "/agent-orchestration/quickstart/"
       icon: right-arrow
-    - text: "Explore scenarios"
+    - text: "See scenarios"
       link: "/agent-orchestration/scenarios/"
       variant: minimal
 ---
@@ -35,14 +35,14 @@ import Diagram from '../../components/Diagram.astro';
 
   ## <a id="the-master-on-the-left-child-sessions-at-work-beside-it" />The master on the left, child sessions at work beside it.
 
-  <p class="sub">Here the master took on a task spanning two repositories: it launched a child session in each one, side by side, and coordinates their progress. Every child session is a full Claude Code session opened directly in its own repository, with its instructions, skills, and agents already loaded.</p>
+  <p class="sub">Here, the master took on a task spanning two repositories, launched a child session in each one side by side, and coordinates their progress. Each child session is a full Claude Code session started directly in its own repository, so that repository's instructions, skills, and agents load as usual.</p>
 
   <Tabs syncKey="herdr-tmux">
     <TabItem label="Herdr">
       <Shot bar="herdr · hub">
         ![Herdr showing the master session on the left and two child sessions on the right, each in its own repository](../../../assets/shots/hub-herdr.png)
 
-        <figcaption>In Herdr: the master on the left, two child sessions on the right. `spawn` opened their panes, set the role variables, and started each child session with its own handoff.</figcaption>
+        <figcaption>In Herdr, the master sits on the left and two child sessions on the right. `spawn` opened their panes, set the role variables, and started each child session with its own handoff.</figcaption>
       </Shot>
     </TabItem>
 
@@ -50,7 +50,7 @@ import Diagram from '../../components/Diagram.astro';
       <Shot bar="tmux · hub">
         ![tmux showing the master session in the left pane and two child sessions in the right panes](../../../assets/shots/hub-tmux.png)
 
-        <figcaption>The same hub in tmux: the first child session opens to the right of the master, and the second right below it.</figcaption>
+        <figcaption>The same hub in tmux: the first child session opens to the right of the master, and the second opens below it.</figcaption>
       </Shot>
     </TabItem>
   </Tabs>
@@ -59,7 +59,7 @@ import Diagram from '../../components/Diagram.astro';
 <div class="feature">
   <p class="eyebrow">The problem</p>
 
-  ## <a id="outgrowing-a-single-session-in-a-single-repository" />Outgrowing a single session in a single repository?
+  ## <a id="outgrowing-a-single-session-in-a-single-repository" />When one session in one repository is no longer enough.
 
   <div class="cards three">
     <div class="card">
@@ -67,7 +67,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="one-agent-across-all-repositories" />One agent across all repositories
 
-      An agent loads instructions, skills, and definitions from the directory where it starts. If you work across backend, frontend, and docs from a single session at the hub root, you lose each repository's own rules.
+      An agent loads instructions, skills, and definitions from the directory where it starts. If you work across backend, frontend, and docs from a single session at the hub root, you lose each repository's rules.
     </div>
 
     <div class="card">
@@ -75,7 +75,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="multiple-agents-no-boundaries" />Multiple agents, no boundaries
 
-      Concurrent sessions end up stepping on each other's toes over the same files. You need hard technical boundaries, not polite prompt reminders: who can write where, who can talk to whom, and how out-of-scope requests are handled.
+      Concurrent sessions easily collide on the same files. Prompt instructions alone do not prevent that; you need enforced technical boundaries that define who can write where, who can talk to whom, and how out-of-scope requests are handled.
     </div>
 
     <div class="card">
@@ -83,7 +83,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="one-model-for-everything" />One model for everything
 
-      Without a shared policy, every agent spawns all subagents on its own model. Trivial lookups burn tokens on the most expensive model, while tricky reviews land on a lightweight one and come back needing rework.
+      Without a shared policy, every agent spawns all subagents on its own model. Simple lookups spend tokens on the most expensive model, while complex reviews land on a lightweight one and come back needing rework.
     </div>
   </div>
 </div>
@@ -95,13 +95,13 @@ import Diagram from '../../components/Diagram.astro';
 
       ## <a id="you-work-in-your-session-the-master-coordinates-the-rest-in-parallel" />You work in your session. The master coordinates the rest in parallel.
 
-      <p class="sub">Jump straight into the session you care about — design, prototype, or code — while the master launches the other child sessions, gathers their updates, and routes anything no single session can handle alone.</p>
+      <p class="sub">Work directly in the session you need (design, prototype, or code) while the master launches the other child sessions, gathers their updates, and routes anything a single session cannot handle alone.</p>
 
       <div class="ticks">
-        - **Hard write boundaries, not suggestions.** A hook blocks any file edit outside a child session's write root after resolving symlinks and `..` segments. It fails closed and explains why.
-        - **Requests go up, never sideways.** When a child session needs a change in another repository, it doesn't touch those files — it sends an `out-of-scope` request up to the master.
-        - **Messages, never permissions.** With mods enabled, any message coming from another session — including the master — is tagged strictly as information, never as an implicit command or authorization.
-        - **Live record and panel.** The master keeps the child session record outside the hub, while the live panel shows each child session's status, model, effort, and latest message.
+        - **Enforced write boundaries.** A hook resolves symlinks and `..` segments and blocks any file edit outside a child session's write root. It fails closed and explains why.
+        - **Requests go up, never sideways.** When a child session needs a change in another repository, it leaves those files untouched and sends an `out-of-scope` request to the master.
+        - **Cross-session messages as data.** With mods enabled, every message coming from another session (including the master) is tagged strictly as information rather than as an implicit command or authorization.
+        - **External record and live panel.** The master keeps the child session record outside the hub, and the live panel shows each child session's status, model, effort, and latest message.
       </div>
 
       <a class="arrow" href="/agent-orchestration/session-hub/">See how `session-hub` works →</a>
@@ -111,13 +111,13 @@ import Diagram from '../../components/Diagram.astro';
       <Shot bar="child sessions panel">
         ![The session-hub child sessions panel beside the master chat, with one row per child session showing status, model, effort, and latest message](../../../assets/shots/sh-panel-live.png)
 
-        <figcaption>The `session-hub` child sessions panel next to the master chat, showing status, model, effort, and latest message.</figcaption>
+        <figcaption>The `session-hub` child sessions panel sits next to the master chat, showing status, model, effort, and latest message.</figcaption>
       </Shot>
 
       <Shot bar="/session-hub">
         ![The /session-hub command in the master: the child sessions table with status, live state, model, effort, and latest message](../../../../docs/manual/images/sh-master.png)
 
-        <figcaption>The `/session-hub` command in the master: a table of child sessions with status, live state, model, effort, and latest message.</figcaption>
+        <figcaption>The `/session-hub` command in the master displays a table of child sessions with status, live state, model, effort, and latest message.</figcaption>
       </Shot>
     </div>
   </div>
@@ -128,7 +128,7 @@ import Diagram from '../../components/Diagram.astro';
 
   ## <a id="everyone-in-the-session-they-know-best-one-master-coordinating" />Everyone in the session they know best, one master coordinating.
 
-  <p class="sub">The same operating model scales from a solo practitioner wearing multiple hats to a full product team. Four real-world scenarios, each with its own repositories, roles, and boundaries.</p>
+  <p class="sub">The same operating model fits a solo practitioner wearing multiple hats or a full product team. Four real-world scenarios, each with its own repositories, roles, and boundaries.</p>
 
   <div class="cards two">
     <div class="card">
@@ -146,7 +146,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="developer-analyst-designer" />[Developer, analyst, designer](/agent-orchestration/scenarios/#three-hats)
 
-      Three repositories (product, design, and prototype), three child sessions in parallel, and one person stepping in wherever human judgment is needed.
+      One person coordinates three parallel child sessions across the product, design, and prototype repositories, stepping in wherever human judgment is needed.
 
       <span class="arrow">Read scenario →</span>
     </div>
@@ -154,9 +154,9 @@ import Diagram from '../../components/Diagram.astro';
     <div class="card">
       <span class="num">03</span>
 
-      ### <a id="next-level-ai-pair-programming" />[Next-level AI pair programming](/agent-orchestration/scenarios/#pair)
+      ### <a id="next-level-ai-pair-programming" />[Coordinated AI pair programming](/agent-orchestration/scenarios/#pair)
 
-      Two teammates, each paired with an agent in their own session, with a master coordinating work between them.
+      Two teammates each work with an agent in their own session while a master coordinates the work between them.
 
       <span class="arrow">Read scenario →</span>
     </div>
@@ -166,7 +166,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="the-ai-mediated-product-team" />[The AI-mediated product team](/agent-orchestration/scenarios/#team)
 
-      A Product Manager in the master; analyst, architect, and designer across design and prototype; a Builder on the product.
+      A Product Manager works in the master, while an analyst, architect, and designer cover design and prototype and a Builder works on the product.
 
       <span class="arrow">Read scenario →</span>
     </div>
@@ -175,7 +175,7 @@ import Diagram from '../../components/Diagram.astro';
   <Shot bar="herdr · product team">
     ![Herdr: the Product Manager's master session surfacing a decision, with the design, prototype, and product child sessions on the right](../../../assets/shots/team-herdr.png)
 
-    <figcaption>The product team at work in Herdr: the master brings Product Manager decisions — such as approving an API or merging feature branches — to the surface, while the design, prototype, and product child sessions wait in their panes on the right.</figcaption>
+    <figcaption>The product team at work in Herdr: the master surfaces Product Manager decisions, such as approving an API or merging feature branches, while the design, prototype, and product child sessions wait in their panes on the right.</figcaption>
   </Shot>
 </div>
 
@@ -186,13 +186,13 @@ import Diagram from '../../components/Diagram.astro';
 
       ## <a id="the-right-model-for-every-task-measured-in-the-field" />The right model for every task, measured in the field.
 
-      <p class="sub">Stop guessing models and effort levels. A clear routing grid decides before every launch, and local tracking shows what it actually costs to get a working result on the first try.</p>
+      <p class="sub">Instead of guessing models and effort levels, a routing grid decides before every launch, and local tracking shows what it actually costs to get a working result on the first try.</p>
 
       <div class="ticks">
-        - **A lean routing grid.** Four model tiers, four effort questions, six task classes. On every launch, the agent states the model, effort, and reasoning behind the choice.
-        - **A judge fills the gaps.** When a built-in subagent starts without a model specified, a fast classifier evaluates the task and sets model and effort on the fly. It fails open, leaving the launch unchanged if an error occurs.
-        - **Measured, not estimated.** First-pass yield (FPY), rework rate, and cost per success, broken down by task class, model, and effort.
-        - **Strictly on your machine.** All data stays local inside your Claude Code config directory — nothing is ever written to your repositories.
+        - **A lean routing grid.** The grid combines four model tiers, four effort questions, and six task classes. On every launch, the agent states the model, effort, and reasoning behind the choice.
+        - **Judge fallback for unspecified launches.** When a built-in subagent starts without a model specified, a fast classifier evaluates the task and sets model and effort on the fly. If an error occurs, it fails open and leaves the launch unchanged.
+        - **Measured outcomes.** Local tracking reports first-pass yield (FPY), rework rate, and cost per success, broken down by task class, model, and effort.
+        - **Local-only data.** All data stays inside your Claude Code config directory, and nothing is written to your repositories.
       </div>
 
       <a class="arrow" href="/agent-orchestration/model-router/">See how `model-router` works →</a>
@@ -212,13 +212,13 @@ import Diagram from '../../components/Diagram.astro';
           <Shot bar="Claude desktop app">
             ![In the Claude desktop app, Agent calls each followed by a muted text line stating model, effort, and reason](../../../../docs/manual/images/mr-desktop-agent-lines.png)
 
-            <figcaption>In the Claude desktop app, the same details appear as a clean plain-text line.</figcaption>
+            <figcaption>In the Claude desktop app, the same details appear as a plain-text line.</figcaption>
           </Shot>
 
           <Shot bar="/model-router">
             ![In the Claude desktop app, the Model routing card on the Overview view: daily task heatmap, headline metrics, and routing decisions](../../../../docs/manual/images/mr-desktop-overview.png)
 
-            <figcaption>`/model-router` in the desktop app: an inline card in the conversation, with views selectable from a menu.</figcaption>
+            <figcaption>`/model-router` in the desktop app renders an inline card in the conversation, with views selectable from a menu.</figcaption>
           </Shot>
         </TabItem>
       </Tabs>
@@ -245,13 +245,13 @@ import Diagram from '../../components/Diagram.astro';
 
   ## <a id="two-plugins-one-contract" />Two plugins, one contract.
 
-  <p class="sub">You can install and run either plugin completely on its own. When used together, `session-hub` delegates model and effort selection for every child session to `model-router`, without duplicating rules or cluttering your repositories.</p>
+  <p class="sub">You can install and run either plugin on its own. When you use both, `session-hub` delegates model and effort selection for every child session to `model-router`, without duplicating rules or cluttering your repositories.</p>
 
   <Diagram id="d1-hub" lang="en">
-    <figcaption>A hub at a glance: the master at the hub root, one child session per repository — each confined to its own write root — and `model-router` choosing model and effort for every launch.</figcaption>
+    <figcaption>A hub at a glance: the master runs at the hub root, each repository gets one child session confined to its own write root, and `model-router` selects model and effort for every launch.</figcaption>
   </Diagram>
 
-  <a class="arrow" href="/agent-orchestration/architecture/">Explore the architecture →</a>
+  <a class="arrow" href="/agent-orchestration/architecture/">Read the architecture →</a>
 </div>
 
 <div class="feature">
@@ -261,7 +261,7 @@ import Diagram from '../../components/Diagram.astro';
 
   <div class="steps">
     1. ### <a id="install" />Install
-       Add the marketplace and install either plugin or both. All you need is `node` in your `PATH`.
+       Add the marketplace and install one or both plugins. The only requirement is `node` in your `PATH`.
        ```text
        /plugin install session-hub@mrbogomips
        ```
@@ -271,7 +271,7 @@ import Diagram from '../../components/Diagram.astro';
        set up session-hub for this hub
        ```
     3. ### <a id="launch-and-measure" />Launch and measure
-       Start a child session in a repository, let the subagents do their work, and open the usage view.
+       Start a child session in a repository, let the subagents complete their work, and open the usage view.
        ```text
        /model-router
        ```
@@ -281,7 +281,7 @@ import Diagram from '../../components/Diagram.astro';
     <div>
       ## <a id="every-feature-with-examples-and-screenshots" />Every feature, with examples and screenshots.
 
-      The user manual covers both plugins end to end: commands, keys, options, a step-by-step walkthrough, and troubleshooting. For release-by-release updates, check the <a class="arrow" href="/agent-orchestration/changelog/">Changelog</a>.
+      The user manual documents both plugins in full: commands, keys, options, a step-by-step walkthrough, and troubleshooting. For release-by-release updates, see the <a class="arrow" href="/agent-orchestration/changelog/">Changelog</a>.
     </div>
 
     <a class="btn btn-primary" href="/agent-orchestration/downloads/user-manual.pdf">Download the manual (PDF)</a>

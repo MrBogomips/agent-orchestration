@@ -1,51 +1,49 @@
 ---
 title: "model-router"
-description: "How model-router picks a model and an effort for every subagent, how the judge works, and how quality is measured."
+description: "How model-router picks a model and effort level for every subagent, how the judge works, and how quality is measured."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import Shot from '../../components/Shot.astro';
 import Diagram from '../../components/Diagram.astro';
 
-<p class="lede">Choosing the right model for every subagent, child session, or workflow agent shouldn't be guesswork. `model-router` applies a single written grid, routes launches that don't specify a model on the fly, and measures on your machine how well each choice actually paid off.</p>
+<p class="lede">Choosing the right model for every subagent, child session, or workflow agent does not have to be guesswork. `model-router` applies a single written grid, routes launches on the fly when no model is specified, and measures on your machine how well each choice pays off.</p>
 
 ## <a id="plain" />In plain terms
 
-When Claude Code delegates part of the work to a *subagent*, it spins up a helper with a clean context that handles a single task and reports back. Left to itself, though, the main agent launches every helper with its own model and its own *effort* level — how long the model thinks before answering.
+When Claude Code delegates part of the work to a *subagent*, it starts a helper with a clean context that handles a single task and reports back. Left to itself, though, the main agent launches every helper with its own model and its own *effort* level (how long the model thinks before answering).
 
 That wastes resources in both directions:
 
-- burning a large, expensive model on a basic file search that a fast model would finish in seconds;
-- handing a delicate review to a model that's too light, getting a sloppy answer back, and having to redo the work.
+- spending a large, expensive model on a basic file search that a fast model would finish in seconds;
+- handing a delicate review to a model that is too light, getting a sloppy answer back, and having to redo the work.
 
 <Diagram id="d6-router-desk" lang="en">
   <figcaption>`model-router` as a dispatch desk: the grid picks model and effort for each task handed to a helper, a fast judge steps in only when no model was specified, the helper runs, and the outcome is measured.</figcaption>
 </Diagram>
 
-`model-router` tackles this with three complementary mechanisms:
+`model-router` addresses this with three mechanisms:
 
-- **The grid**: a short written ruleset that lets the agent make a principled choice before launching a helper and state why.
+- **The grid**: a short written ruleset that lets the agent pick a model and effort deliberately before launching a helper and state why.
 - **The judge**: a fast classifier that catches helpers launched without an explicit model and assigns one on the fly.
-- **Measurement**: a local tracker that records, for every task class and model-plus-effort pair, how often work succeeds on the first try — [first-pass yield](#fpy) — and what a good result actually costs.
+- **Measurement**: a local tracker that records, for every task class and model-plus-effort pair, how often work succeeds on the first try ([first-pass yield](#fpy)) and what a successful result costs.
 
 <figure class="illus">
   ![Illustration: tasks arriving at a dispatch point and being routed to models of different sizes](../../../assets/img/illus-router.jpg)
 </figure>
 
-Let's look at how the plugin's two layers put this flow into practice.
-
 ## <a id="how" />How it works
 
-`model-router` splits selection rules and automatic routing into two independent layers — the first works well on its own.
+`model-router` splits selection rules and automatic routing into two independent layers, and the first works on its own.
 
-- **The skill (`model-router:choose-model`)**: loads whenever the agent is about to launch a subagent, a child session, or a workflow, and exposes the grid. The agent decides before launching, passes `model` and `effort` explicitly, tags the description with the task class, and prints a one-line explanation for the choice. Works even when mods are disabled.
-- **The mod (`model-router`)**: steps in when a subagent starts without a model specified, queries the judge, and applies both model and effort. It also shows the assigned values beneath every `Agent` call, logs decisions and outcomes locally, and enables the `/model-router` command. Requires mods enabled and Claude Code `2.1.329` or later.
+- **The skill (`model-router:choose-model`)**: loads whenever the agent is about to launch a subagent, a child session, or a workflow, and exposes the grid. The agent decides before launching, passes `model` and `effort` explicitly, tags the description with the task class, and prints a one-line explanation for the choice. It works even when mods are disabled.
+- **The mod (`model-router`)**: steps in when a subagent starts without a model specified, queries the judge, and applies both model and effort. It also shows the assigned values beneath every `Agent` call, logs decisions and outcomes locally, and enables the `/model-router` command. It requires mods to be enabled and Claude Code `2.1.329` or later.
 
 <Diagram id="d8-routing" lang="en">
   <figcaption>What happens when a subagent launches: an explicit model, a fork, a resume, or a fixed agent model is kept; a model-less launch goes to the judge, and thresholds decide whether to lower, raise, or keep the model.</figcaption>
 </Diagram>
 
-The router never overrides an explicit choice: it only steps in when no model is set, and it always honors the model and effort declared in an agent's definition.
+The router never overrides an explicit choice: it steps in only when no model is set, and it always honors the model and effort declared in an agent's definition.
 
 | Launch                                                                                                    | Router behavior                                                                                     |
 | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -55,13 +53,11 @@ The router never overrides an explicit choice: it only steps in when no model is
 | Runs with routing disabled or with a session-wide subagent model pinned (`CLAUDE_CODE_SUBAGENT_MODEL`)    | Keeps it                                                                                            |
 | Specifies no model                                                                                        | Queries the judge, then sets model and effort                                                       |
 
-One important architectural detail: the launch call itself is never altered. The model is applied when the subagent starts, and effort is applied on each of its model requests. Because of this, routing works in every permission mode, including auto mode. Among built-in subagent types, only `general-purpose` and `Explore` are routed.
-
-Next, let's look at the criteria behind the grid.
+The launch call itself is never altered. Instead, the model is applied when the subagent starts, and effort is applied to each of its model requests. Because of this design, routing works in every permission mode, including auto mode. Among built-in subagent types, only `general-purpose` and `Explore` are routed.
 
 ## <a id="grid" />The grid: how choices are made
 
-To keep documentation, setup, and runtime behavior from drifting apart over time, the grid has a single machine-readable source of truth: `grid.json`. The skill presents it in prose, the setup skill lists its valid values, and an automated test fails if the three ever diverge.
+To keep documentation, setup, and runtime behavior from drifting apart, the grid has a single machine-readable source of truth: `grid.json`. The skill presents it in prose, the setup skill lists its valid values, and an automated test fails if the three ever diverge.
 
 On every launch, the first rule in priority order that produces a value wins:
 
@@ -69,7 +65,7 @@ On every launch, the first rule in priority order that produces a value wins:
 2. The project's `## Model routing` section, if it names that kind of work or task class.
 3. The grid.
 
-The exception is an agent definition that pins its own model or effort: whatever the project section or the grid says, those values stick unless you specify others yourself. Only what the definition leaves unpinned gets passed in: the agent reads the frontmatter of project or user agents and, if it cannot check it—as with a plugin agent—passes neither model nor effort.
+The exception is an agent definition that pins its own model or effort: whatever the project section or the grid says, those values hold unless you specify others yourself. Only what the definition leaves unpinned gets passed in. The agent reads the frontmatter of project or user agents and, if it cannot read that frontmatter (as with a plugin agent), passes neither model nor effort.
 
 <Diagram id="d7-grid" lang="en">
   <figcaption>The grid: model tiers checked in order, four effort questions asked in order, and six task classes, each with its usual choice.</figcaption>
@@ -79,14 +75,14 @@ The exception is an agent definition that pins its own model or effort: whatever
 
 Scan down the table from top to bottom and stop at the first row that fits the task:
 
-| Tier     | Fits when                                                                                | Examples                                                                  |
-| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `haiku`  | Simple, repetitive work that is easy to verify and requires no judgment calls            | Listing or summarizing files; running a single command; renaming a symbol |
-| `sonnet` | The expected outcome can be stated clearly in one sentence                               | A well-specified change across a few files; tests for existing code       |
-| `fable`  | Broad **and** open-ended work where judgment and precision truly matter (both must hold) | A complex design; an architectural decision with long-term consequences   |
-| `opus`   | Everything else, and whenever you're torn between two tiers                              | A review; debugging when the cause is unknown; most coordination work     |
+| Tier     | Fits when                                                                          | Examples                                                                  |
+| -------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `haiku`  | Simple, repetitive work that is easy to verify and requires no judgment calls      | Listing or summarizing files; running a single command; renaming a symbol |
+| `sonnet` | The expected outcome can be stated clearly in one sentence                         | A well-specified change across a few files; tests for existing code       |
+| `fable`  | Broad **and** open-ended work where judgment and precision matter (both must hold) | A complex design; an architectural decision with long-term consequences   |
+| `opus`   | Everything else, and whenever you are torn between two tiers                       | A review; debugging when the cause is unknown; most coordination work     |
 
-Tier names are aliases — the concrete model behind each one depends on your setup. From cheapest to most expensive: `haiku` \< `sonnet` \< `opus` \< `fable`.
+Tier names are aliases; the concrete model behind each one depends on your setup. From cheapest to most expensive: `haiku` \< `sonnet` \< `opus` \< `fable`.
 
 ### <a id="effort" />Effort
 
@@ -112,27 +108,27 @@ Every task falls into one of six fixed task classes, each paired with a usual ch
 | `review-debug`    | Reviewing, or debugging when the cause is unknown                   | `opus` · `medium`   |
 | `design-open`     | Open-ended design where judgment matters                            | `fable` · `high`    |
 
-Put the task class at the start of the subagent description, such as `[mr:read-search]`, or `[mr:edit-specified!]` when the launch is risky. That tag is what lets statistics classify each task.
+Put the task class at the start of the subagent description, such as `[mr:read-search]`, or `[mr:edit-specified!]` when the launch is risky. That tag lets statistics classify each task.
 
 ### <a id="rules-around-the-grid" />Rules around the grid
 
 Six practical rules round out the tables:
 
-- **When in doubt, go up a tier.** Handing work to a model that's too small costs more in rework than it saves.
+- **When in doubt, go up a tier.** Handing work to a model that is too small costs more in rework than it saves.
 - **Risk lives in the action, not the topic.** Touching production, moving money, or altering unrecoverable data is risky; writing or testing code about those topics is not. A risky launch gets at least `high` effort and the `!` marker.
 - **Sessions: pick up front.** Never change a session's model once it has started.
 - **Escalate one step at a time.** Retry first with sharper instructions; then bump effort up one notch; finally launch at the next tier up with a handoff.
 - **The coordinator's model.** A session that delegates most of the work runs on `opus` at `medium` effort, unless its own design work is complex.
-- **Do it directly or delegate; continue, don't restart.** Handle a small task on files already in context right in the current session; send a follow-up on the same topic back to the subagent you already started.
+- **Do it directly or delegate; continue instead of restarting.** Handle a small task on files already in context right in the current session; send a follow-up on the same topic back to the subagent you already started.
 
-Before every launch, the agent states its choice on a single line — the `🔀` symbol, model, four-bar effort meter, effort level, and a reason in under twelve words:
+Before every launch, the agent states its choice on a single line containing the `🔀` symbol, model, four-bar effort meter, effort level, and a reason in under twelve words:
 
 ```text
 🔀 opus ▰▰▰▱ high -> review with unknown cause, going up
 🔀 haiku ▰▱▱▱ low -> mechanical rename, easy to check
 ```
 
-With the mod enabled, the same line appears in color beneath every `Agent` call, showing what the subagent actually got and why (`explicit`, `fixed`, `judge: <class>; lowered from opus` / `raised from` / `kept`, `judge: risky work; raised from <tier>`, or `keep: <why>`). In the Claude desktop app, it renders as a clean plain-text line in the app's native colors: `Routed to Haiku · low` followed by the reason.
+With the mod enabled, the same line appears in color beneath every `Agent` call, showing what the subagent received and why (`explicit`, `fixed`, `judge: <class>; lowered from opus` / `raised from` / `kept`, `judge: risky work; raised from <tier>`, or `keep: <why>`). In the Claude desktop app, it renders as a plain-text line in the app's native colors: `Routed to Haiku · low` followed by the reason.
 
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminal">
@@ -152,11 +148,9 @@ With the mod enabled, the same line appears in color beneath every `Agent` call,
   </TabItem>
 </Tabs>
 
-So far we've covered choices made up front. What happens when a subagent launches with no model specified at all? That's where the judge comes in.
-
 ## <a id="judge" />How the judge works
 
-When a model-less launch arrives and doesn't match any of the keep-as-is cases, it needs quick classification before the subagent starts working. That job belongs to the **judge**, an internal classifier inside the mod that you never call directly.
+When a subagent launches without a model and does not match any of the keep-as-is cases above, it needs quick classification before starting work. That job belongs to the **judge**, an internal classifier inside the mod that you never call directly.
 
 <Diagram id="d11-judge" lang="en">
   <figcaption>The judge: a prompt built from `grid.json`, the task wrapped as data, a call to the `fast` tier with time and token caps, a JSON response, and thresholds deciding what to change.</figcaption>
@@ -164,7 +158,7 @@ When a model-less launch arrives and doesn't match any of the keep-as-is cases, 
 
 ### <a id="what-it-receives-and-how-the-prompt-is-built" />What it receives and how the prompt is built
 
-The judge receives the subagent type, its short description, and the first 4,000 characters of the task. To guard against prompt injection, the task text is wrapped as data, any internal closing tags are escaped, and the judge is explicitly instructed not to follow instructions found inside the text.
+The judge receives the subagent type, its short description, and the first 4,000 characters of the task. To guard against prompt injection, the task text is wrapped as data, any internal closing tags are escaped, and the judge is instructed not to follow instructions found inside the text.
 
 The system prompt is generated directly from `grid.json`: it includes the three tiers handled by the judge (`fast`, `balanced`, `deep`), the four effort questions numbered `0` through `3`, the six task classes, and the rule that risk depends on the action. If you edit the grid, the judge's prompt updates automatically.
 
@@ -180,7 +174,7 @@ The judge returns a single JSON object:
 
 ### <a id="how-the-router-decides" />How the router decides
 
-Aiming too low ruins the output; aiming too high just costs a bit more. Because of that, decision thresholds are asymmetric:
+Aiming too low ruins the output; aiming too high only costs a bit more. Because of that, the decision thresholds are asymmetric:
 
 | Rule                                       | Default | Why                                                                          |
 | ------------------------------------------ | ------- | ---------------------------------------------------------------------------- |
@@ -189,23 +183,21 @@ Aiming too low ruins the output; aiming too high just costs a bit more. Because 
 | `risky` above threshold, or `!` tag        | `0.7`   | Forces the `deep` tier and at least `high` effort, bypassing both thresholds |
 | Missing `confidence`                       | —       | Never changes the model in either direction                                  |
 
-Comparison is always relative to the parent session's model. Effort likewise changes only when `effort_confidence` clears the threshold (the downgrade threshold for `low`, the upgrade threshold for higher levels). If the call already carries an explicit effort, that value is kept, and `max` is never set. Finally, the `frontier` tier (`fable`) is only allowed for `design-open` with a confidence of at least 0.7 (`minFrontierConfidence`); otherwise the response counts as `deep` (`opus`). Risky work always goes to `deep`.
+The comparison is always relative to the parent session's model. Effort likewise changes only when `effort_confidence` clears the threshold (the downgrade threshold for `low`, the upgrade threshold for higher levels). If the call already carries an explicit effort, that value is kept, and `max` is never set. The `frontier` tier (`fable`) is allowed only for `design-open` with a confidence of at least 0.7 (`minFrontierConfidence`); otherwise the response counts as `deep` (`opus`). Risky work always goes to `deep`.
 
 ### <a id="when-it-fails" />When it fails
 
-On error, the router **fails open**. A judge failure, timeout, or unreadable response leaves the launch untouched and logs an `error` — except when a launch is marked with `!`, which still gets bumped to `deep`. Every decision is logged with its action: `downgrade`, `upgrade`, `keep`, `explicit`, `forced-risk`, or `error`.
-
-The defaults work well in most cases, though every repository has its own exceptions — here is how to configure them.
+On error, the router **fails open**. A judge failure, timeout, or unreadable response leaves the launch untouched and logs an `error`. The only exception is a launch marked with `!`, which still gets bumped to `deep`. Every decision is logged with its action: `downgrade`, `upgrade`, `keep`, `explicit`, `forced-risk`, or `error`.
 
 ## <a id="configure" />Configuration
 
-You can customize `model-router` at two distinct levels: per-project exceptions and global plugin options.
+The defaults work well in most cases, and you can override them at two levels: per-project exceptions and global plugin options.
 
 ### <a id="project-exceptions-the-model-routing-section" />Project exceptions: the `Model routing` section
 
 The grid stays the same everywhere; anything specific to a repository belongs in the `## Model routing` section of the project's `AGENTS.md` (or `CLAUDE.md`).
 
-To create or update it, ask to "set up model routing for this project" or state the rule you want right away (for example, "always use opus for migrations"). `model-router:setup` locates your instructions file, asks about defaults and exceptions, suggests a few after scanning the repository, shows you the exact block, and writes it only after you explicitly confirm — without committing.
+To create or update it, ask to "set up model routing for this project" or state the rule you want right away (for example, "always use opus for migrations"). `model-router:setup` locates your instructions file, asks about defaults and exceptions, suggests a few after scanning the repository, shows you the exact block, and writes it only after you confirm, without committing the change.
 
 ```text
 ## Model routing
@@ -254,23 +246,21 @@ Set global options via `/config` or under `pluginConfigs` in a settings file, ke
 | `timeoutMs`                                                | `8,000`                            | Maximum wait time for the judge; once exceeded, the launch stays unchanged                                                         |
 | `routeSubagents`                                           | `true`                             | Turns subagent launch routing on or off altogether                                                                                 |
 | `measure`                                                  | `true`                             | Records the event log and quality data                                                                                             |
-| `adapt`                                                    | `false`                            | Picks based on quality data (not used yet)                                                                                         |
+| `adapt`                                                    | `false`                            | Picks based on quality data (not yet used)                                                                                         |
 | `halfLifeDays`                                             | `30`                               | Half-life for quality data decay, in days                                                                                          |
 | `projectPriorStrength`                                     | `5`                                | How many observations the user level counts for when estimating a project (not yet used)                                           |
 | `exploreCap`                                               | `0.1`                              | Maximum share of decisions per class that can explore alternatives (not yet used)                                                  |
 | `reworkWindowMin`                                          | `30`                               | Minutes after a report within which redoing the work counts as rework                                                              |
 | `similarityThreshold`                                      | `0.5`                              | Word overlap above which two descriptions count as the same task                                                                   |
 
-To turn routing off for the current session only, run `/model-router off` (and `on` to turn it back on); to disable it permanently, set `routeSubagents` to `false`.
-
-Once routing is live, the real question is whether those choices are paying off on your actual work. Here is how `model-router` turns session events into statistics.
+To turn routing off for the current session only, run `/model-router off` (and `/model-router on` to turn it back on); to disable it permanently, set `routeSubagents` to `false`.
 
 ## <a id="stats" />How statistics are collected
 
-Measuring subagent quality without polling a second model takes objective signals drawn from everyday work. `model-router` collects those signals locally and scores each task only once it has enough evidence to judge how it turned out.
+Once routing is live, measuring whether those choices pay off without polling a second model takes objective signals drawn from everyday work. `model-router` collects those signals locally and scores each task only once it has enough evidence to judge how it turned out.
 
 <Diagram id="d9-stats" lang="en">
-  <figcaption>From events to numbers: the mod appends events, compaction closes each task once the rework window expires, and outcomes roll up into\* task class × tier × effort\* cells for you and for each project.</figcaption>
+  <figcaption>From events to numbers: the mod appends events, compaction closes each task once the rework window expires, and outcomes roll up into *task class × tier × effort* cells for you and for each project.</figcaption>
 </Diagram>
 
 ### <a id="1-events" />1. Events
@@ -285,12 +275,12 @@ The mod appends records to `events.jsonl` inside your Claude Code config directo
 
 ### <a id="2-tasks-and-outcomes" />2. Tasks and outcomes
 
-Every subagent launch maps to a task. Its outcome is locked in once the **rework window** closes — 30 minutes after the subagent reports back, or at the end of the session if that comes first.
+Every subagent launch maps to a task. Its outcome is locked in once the **rework window** closes (30 minutes after the subagent reports back, or at the end of the session if that comes first).
 
 | Outcome     | When it is assigned                                                                                                                                                                                                                                                               |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `success`   | The subagent delivered its report and nothing inside the window redid its work                                                                                                                                                                                                    |
-| `rework`    | Within the window, the main session or another agent rewrote one of its files; or a similar launch of the same class followed on the same files; or the same subagent was sent a correction after reporting; or one of the next two prompts you typed named its files or its task |
+| `rework`    | Within the window, the main session or another agent rewrote one of its files; or a similar launch of the same class followed on the same files; or the same subagent received a correction after reporting; or one of the next two prompts you typed named its files or its task |
 | `failure`   | The subagent failed, or the parent session stopped it and redid the work                                                                                                                                                                                                          |
 | `cancelled` | No report arrived (an unresponsive task times out after 24 hours), or the run was interrupted                                                                                                                                                                                     |
 
@@ -298,17 +288,17 @@ Two descriptions count as "similar" when the distinct words they share make up a
 
 ### <a id="3-cells-decay-and-compaction" />3. Cells, decay, and compaction
 
-Outcomes roll up into task class × tier × effort **cells** — for example, `edit-specified · sonnet · medium` — maintained at two levels: **user** (across all your projects) and **project** (keyed by git remote, or by root directory if there isn't one).
+Outcomes roll up into task class × tier × effort **cells** (for example, `edit-specified · sonnet · medium`), maintained at two levels: **user** (across all your projects) and **project** (keyed by git remote, or by root directory if there is no remote).
 
 - **Time decay**: counts decay with a 30-day half-life (`halfLifeDays`), so work from a month ago carries half the weight of work from today.
-- **Excluded from learning**: cancelled tasks, risky tasks, tasks without a task class, tasks run on models outside the four families, and tasks with unknown effort are still logged, just excluded from learning.
-- **Compaction**: raw events stay open until their rework window closes. Compaction finalizes expired tasks and updates aggregates at session start, whenever you open or refresh the usage view, and before generating the report. Running it repeatedly is idempotent — no task is ever counted twice.
+- **Excluded from learning**: cancelled tasks, risky tasks, tasks without a task class, tasks run on models outside the four families, and tasks with unknown effort are still logged, but left out of learning.
+- **Compaction**: raw events stay open until their rework window closes. Compaction finalizes expired tasks and updates aggregates at session start, whenever you open or refresh the usage view, and before generating the report. Running it repeatedly is idempotent, so no task is ever counted twice.
 
-Each cell tracks four metrics: **first-pass yield (FPY)**, **rework rate**, **cost per task** (engine estimate), and **cost per successful task**. One of those four anchors the entire system — let's see why.
+Each cell tracks four metrics: **first-pass yield (FPY)**, **rework rate**, **cost per task** (engine estimate), and **cost per success**. First-pass yield anchors the entire system.
 
 ## <a id="fpy" />First-pass yield: the number behind every choice
 
-A cheap model that keeps getting things wrong doesn't save money — it makes you pay for the same job twice. **First-pass yield** (FPY) comes out of manufacturing to measure exactly that: on a production line, it tracks the share of units that come off the line good on the first run, with no rework and no scrap. At 95% FPY, one part in twenty has to be reworked or thrown out — and nobody counts a reworked part as a first-pass success.
+A cheap model that keeps getting things wrong does not save money; it makes you pay for the same job twice. **First-pass yield** (FPY) comes from manufacturing to measure that effect: on a production line, it tracks the share of units that come off the line good on the first run, with no rework and no scrap. At 95% FPY, one part in twenty has to be reworked or discarded, and a reworked part is never counted as a first-pass success.
 
 `model-router` applies the same yardstick to subagents: every launch is a unit, and it succeeded on the first pass if nothing had to redo its work over the next half hour.
 
@@ -324,30 +314,30 @@ For each cell (task class × tier × effort), using time-weighted counts:
 
 ### <a id="why-fpy-instead-of-sticker-price" />Why FPY instead of sticker price
 
-Token pricing tells you what it costs to *run* a task, not what it costs to get a *successful* one. Work that comes back broken gets paid for again — in the retry, in the main session cleaning it up, and in your own time. FPY converts sticker price into the number that actually matters, **cost per successful task**:
+Token pricing tells you what it costs to *run* a task, not what it costs to get a *successful* one. Work that comes back broken gets paid for again in the retry, in the main session cleaning it up, and in your own time. FPY converts sticker price into the metric that matters, **cost per success**:
 
 `cost per successful task = cost per task ÷ FPY`
 
 Compare two cells on the same kind of work, with twenty closed tasks each:
 
-| Cell           | `success / rework / failure` | FPY   | Cost per task | Cost per successful task |
-| -------------- | ---------------------------- | ----- | ------------- | ------------------------ |
-| `haiku · low`  | `5 / 12 / 3`                 | `25%` | `$0.020`      | `$0.080`                 |
-| `sonnet · low` | `18 / 2 / 0`                 | `90%` | `$0.050`      | `$0.056`                 |
+| Cell           | `success / rework / failure` | FPY   | Cost per task | Cost per success |
+| -------------- | ---------------------------- | ----- | ------------- | ---------------- |
+| `haiku · low`  | `5 / 12 / 3`                 | `25%` | `$0.020`      | `$0.080`         |
+| `sonnet · low` | `18 / 2 / 0`                 | `90%` | `$0.050`      | `$0.056`         |
 
-`haiku` costs less than half as much per launch, yet every good result ends up costing more because three out of four tasks come back for rework. Even that table is generous, since it leaves out the parent session's time and your own. The flip side holds too: on a straightforward search, a small model nails it nineteen times out of twenty, so paying for a bigger one buys you nothing.
+`haiku` costs less than half as much per launch, yet every good result ends up costing more because three out of four tasks come back for rework. Even that table is generous to `haiku`, since it leaves out the parent session's time and your own. The reverse holds too: on a straightforward search, a small model gets it right nineteen times out of twenty, so paying for a larger one buys you nothing.
 
 ### <a id="how-to-read-it" />How to read it
 
 - **Color thresholds**: in Overview, the FPY tile is 🟢 from 85% up, 🟡 from 70%, and 🔴 below that; the per-tier and per-effort bars use the same scale.
-- **Rework rate**: the flip side of FPY (rework ÷ (success + rework + failure)). Together they add up to 100% minus the failure rate.
-- **Weak signals (⚪)**: any cell with fewer than five tasks is marked weak — 100% across two tasks is luck, not statistics.
-- **Read-only classes**: `read-search` and `read-analyze` are always marked weak as well. Readers don't write files, so the strongest rework signal (someone rewriting the same files right afterward) never fires, and a poor search tends to look like a success.
-- **Baseline noise**: if you edit a file a subagent wrote for reasons unrelated to its task, that edit still registers as rework. Across large numbers the noise evens out; on small samples it doesn't, which is one more reason to treat small cells as hints rather than verdicts.
+- **Rework rate**: the complement of FPY (rework ÷ (success + rework + failure)). Together they add up to 100% minus the failure rate.
+- **Weak signals (⚪)**: any cell with fewer than five tasks is marked weak, because 100% across two tasks is luck, not statistics.
+- **Read-only classes**: `read-search` and `read-analyze` are always marked weak as well. Readers do not write files, so the strongest rework signal (someone rewriting the same files right afterward) never fires, and a poor search tends to look like a success.
+- **Baseline noise**: if you edit a file a subagent wrote for reasons unrelated to its task, that edit still registers as rework. Across large numbers the noise evens out; on small samples it does not, which is one more reason to treat small cells as hints rather than verdicts.
 
 ### <a id="how-the-router-uses-it" />How the router uses it
 
-**Today (versions `0.2` and `0.3`), FPY informs rather than drives.** The `adapt` option is off and the router follows the grid alone. FPY powers the `/model-router` view, the report, and — for each task class — a **recommended cell**: the one with the lowest cost per successful task among cells with at least three tasks, never dropping below the grid on `review-debug` and `design-open`. If a recommendation consistently diverges from the grid, you can decide to add an exception under `## Model routing`.
+**Today (versions `0.2` and `0.3`), FPY informs rather than drives.** The `adapt` option is off and the router follows the grid alone. FPY powers the `/model-router` view, the report, and, for each task class, a **recommended cell**: the one with the lowest cost per success among cells with at least three tasks, never dropping below the grid on `review-debug` and `design-open`. If a recommendation consistently diverges from the grid, you can add an exception under `## Model routing`.
 
 **In a planned future version, FPY will drive the choices.** With `adapt` enabled, the router balances exploitation (using what works) and exploration (trying promising alternatives) via **Thompson sampling**:
 
@@ -359,34 +349,30 @@ Compare two cells on the same kind of work, with twenty closed tasks each:
 - Exploration never drops below the grid for `review-debug` and `design-open`, never overrides values pinned in `## Model routing`, and never touches risky launches.
 
 :::note
-**Why it measures first.** Versions `0.2` and `0.3` stick to measurement so you can check in `/model-router` that the signals genuinely match how you work before handing over the wheel to automatic selection.
+**Why it measures first.** Versions `0.2` and `0.3` stick to measurement so you can check in `/model-router` that the signals match how you work before handing over automatic selection.
 :::
-
-Now that you know how to read the numbers, here are the five steps to get them showing up on your machine.
 
 ## <a id="see-stats" />Getting statistics to show up
 
-No special configuration is needed, just five conditions in sequence:
+No special configuration is needed, only five conditions in sequence:
 
 <Diagram id="d10-see-stats" lang="en">
   <figcaption>Five steps to see your statistics: install, run Claude Code `2.1.329` or later with mods enabled, work normally, let the rework window close, then open `/model-router` or the report.</figcaption>
 </Diagram>
 
-1. **Install `model-router` and run Claude Code `2.1.329` or later with mods enabled.** Only the mod records data — if `/model-router` comes back as an unknown command, the mod isn't loaded.
-2. **Leave `measure` enabled** (it's on by default).
+1. **Install `model-router` and run Claude Code `2.1.329` or later with mods enabled.** Only the mod records data. If `/model-router` comes back as an unknown command, the mod is not loaded.
+2. **Leave `measure` enabled** (it is on by default).
 3. **Work normally and let subagents run.** Only subagent launches become tasks. If you write a launch by hand, include the class tag: an untagged launch that bypasses the judge ends up without a task class and is excluded from learning.
 4. **Wait for the rework window to close** (30 minutes after the subagent reports back, or at session end).
 5. **Open `/model-router`** or ask for the *model-router report*. Opening the view runs compaction for up to 3 seconds; press `r` to refresh.
 
-Once your first tasks close, you can browse the numbers in the terminal, in the Claude desktop app, or in your browser.
-
 ## <a id="view" />The usage view and the report
 
-Checking metrics doesn't clutter the conversation or burn context: everything `/model-router` displays is visible only to you, and the model never reads it. Its shape adapts to where you work: in the terminal it opens an interactive view styled like Claude Code's settings; in the Claude desktop app it drops a card into the conversation, styled just like the app's built-in `/stats` and `/context` cards.
+Once your first tasks close, you can browse the numbers in the terminal, in the Claude desktop app, or in your browser. Checking metrics does not clutter the conversation or consume context: everything `/model-router` displays is visible only to you, and the model never reads it. Its layout adapts to where you work: in the terminal it opens an interactive view styled like Claude Code's settings; in the Claude desktop app it inserts a card into the conversation, styled like the app's built-in `/stats` and `/context` cards.
 
 | Command                                                                                             | What it does                                                                                                                                               |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/model-router`                                                                                     | Opens the usage view — or the card in the desktop app — on `Overview`, last 7 days, all projects                                                           |
+| `/model-router`                                                                                     | Opens the usage view (or the card in the desktop app) on `Overview`, last 7 days, all projects                                                             |
 | `/model-router [overview\|models\|classes\|decisions\|savings] [24h\|7d\|30d\|all] [user\|project]` | Opens directly on the specified view, time window, and level, in any order                                                                                 |
 | `/model-router on`, `off`                                                                           | Turns routing on or off for the current session                                                                                                            |
 | `/model-router report`                                                                              | In the terminal, builds the HTML report page, opens it in your default browser, and prints its path; in the desktop app, opens the card on the Trend view  |
@@ -402,7 +388,7 @@ The view has four tabs, a time window (`24h`, `7d`, `30d`, `all`), and an observ
 - **Rework**: 🟢 up to 10%, 🟡 up to 25%, 🔴 above;
 - **Routed launches**: `↓` downgrades, `↑` upgrades, `=` kept.
 
-Any tile backed by fewer than five tasks displays `⚪ weak` — too little data to draw conclusions.
+Any tile backed by fewer than five tasks displays `⚪ weak`, meaning there is too little data to draw conclusions.
 
 **Keyboard shortcuts** work as soon as the view opens: `Tab` and `Shift+Tab` switch tabs, `↓` and `↑` cycle through time windows, `d` `w` `m` `a` jump straight to one, `p` toggles between user and project level, `o` opens the report, `l` opens the event log, `r` refreshes, and `Esc` closes.
 
@@ -414,7 +400,7 @@ Any tile backed by fewer than five tasks displays `⚪ weak` — too little data
 
 ### <a id="in-the-desktop-app" />In the desktop app
 
-No panel opens next to the chat and no browser page pops up uninvited: everything lives inside a single card that follows the app's light and dark themes. The header shows first-pass yield and cost per success for the selected window; clicking the title collapses the card down to just the header and a bar splitting tasks by model. On the left, a menu switches views; on the right, two menus pick the range (all projects or this one) and the time window.
+No panel opens next to the chat and no browser page opens uninvited: everything lives inside a single card that follows the app's light and dark themes. The header shows first-pass yield and cost per success for the selected window; clicking the title collapses the card down to just the header and a bar splitting tasks by model. On the left, a menu switches views; on the right, two menus pick the range (all projects or this one) and the time window.
 
 - **Overview**: a 22-week daily task heatmap, headline figures, routing decisions by type, and a one-line comparison against the prior period.
 - **Models**: one row per model, shaded from dark blue for Opus to light blue for Haiku, showing its share of tasks; underneath, first-pass yield, cost per success, and task counts and outcomes broken down by effort level. Below that sits a daily task chart split by model.
@@ -424,7 +410,7 @@ No panel opens next to the chat and no browser page pops up uninvited: everythin
 - **Trend**: weekly first-pass yield and cost per success rendered as bar charts. The bottom row links to the HTML report page.
 - **Log**: event log records broken down by type and over time, along with the latest entries for each type; the bottom row links to `events.jsonl`. Prompt text is never shown.
 
-Only the newest card updates live as subagents turn in their reports; older cards retain their header and bar.
+Only the newest card updates live as subagents deliver their reports; older cards retain their header and bar.
 
 ### <a id="the-same-views-across-both-environments" />The same views across both environments
 
@@ -451,9 +437,9 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminal">
     <Shot>
-      ![In the terminal, the Models tab: closed tasks, tokens, cost, FPY, and cost per successful task by tier and effort](../../../../docs/manual/images/mr-models.png)
+      ![In the terminal, the Models tab: closed tasks, tokens, cost, FPY, and cost per success by tier and effort](../../../../docs/manual/images/mr-models.png)
 
-      <figcaption>Models: closed tasks, tokens, cost, FPY with bar, cost per successful task, and observed model IDs by tier and effort. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Models: closed tasks, tokens, cost, FPY with bar, cost per success, and observed model IDs by tier and effort. <span class="badge demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -502,7 +488,7 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
   </TabItem>
 </Tabs>
 
-The terminal's Classes tab maps to the desktop app's Task classes view. And the event log — which opens as a file from the terminal — becomes the Log view in the desktop app:
+The terminal's Classes tab maps to the desktop app's Task classes view. The event log, which opens as a file from the terminal, becomes the Log view in the desktop app:
 
 <Shot>
   ![In the desktop app, the Log view: records by type in a bar with legend, records per day, and recent records for the open type](../../../../docs/manual/images/mr-desktop-log.png)
@@ -516,20 +502,18 @@ The terminal's Classes tab maps to the desktop app's Task classes view. And the 
   <figcaption>Terminal, Classes tab: for each task class, the grid's pick alongside the best measured cell, weak-signal markers, and individual cells (`*` marks the recommended one). <span class="badge demo">Demo data</span></figcaption>
 </Shot>
 
-If you want a wider canvas, the report page shows the exact same numbers from the same aggregation, paired with weekly trends and a dedicated card per task class. It is saved to `<config dir>/model-router/report.html` — the terminal opens it straight in your default browser, while the desktop app links to it from the Trend view.
-
-To see how these views fill in over real work, let's trace what happens from day one through the first month.
+If you want a wider canvas, the report page shows the exact same numbers from the same aggregation, paired with weekly trends and a dedicated card per task class. It is saved to `<config dir>/model-router/report.html`: the terminal opens it straight in your default browser, while the desktop app links to it from the Trend view.
 
 ## <a id="real-session" />A real session
 
 ### <a id="getting-started" />Getting started
 
-Install the plugin, make sure mods are enabled on Claude Code `2.1.329` or later, and start a session. Routing and measurement are on right out of the box. Check that `/model-router` responds: on a fresh machine with no history yet, Overview will report that no subagents have run.
+Install the plugin, make sure mods are enabled on Claude Code `2.1.329` or later, and start a session. Routing and measurement are on by default. Check that `/model-router` responds: on a fresh machine with no history yet, Overview reports that no subagents have run.
 
-From there on, just work as usual: every subagent launch prints its `🔀` line, tagged launches turn into tasks, and numbers populate as rework windows close.
+From there on, work as usual: every subagent launch prints its `🔀` line, tagged launches turn into tasks, and numbers populate as rework windows close.
 
 :::note
-**Why some screenshots show demo data.** Real measurements on the author's machine started on November 21, 2026, so a full week or month of live history doesn't exist yet. The day-one screenshots below are real; the 7-day and 30-day views are built from a demo event log and carry the **Demo data** badge.
+**Why some screenshots show demo data.** Real measurements on the author's machine started on November 21, 2026, so a full week or month of live history does not exist yet. The day-one screenshots below are real; the 7-day and 30-day views are built from a demo event log and carry the **Demo data** badge.
 :::
 
 ### <a id="after-one-day" />After one day
@@ -550,7 +534,7 @@ Expect a handful of scored tasks. Tiles show `⚪ weak` because each covers fewe
 
 ### <a id="after-seven-days-demo-data" />After seven days <span class="badge demo">Demo data</span>
 
-Tiles light up with solid numbers once they cross five tasks, and starting in week two you also get deltas against the previous week. The **Classes** tab fills out as the first cells clear the three-task mark needed to surface a recommendation.
+Tiles show solid numbers once they cross five tasks, and starting in week two you also get deltas against the previous week. The **Classes** tab fills out as the first cells clear the three-task mark needed to surface a recommendation.
 
 <Shot>
   ![The Overview tab over seven days: KPI tiles with week-over-week deltas, daily sparklines, and FPY bars by tier and effort](../../../assets/shots/mr-7d-overview.png)
@@ -560,7 +544,7 @@ Tiles light up with solid numbers once they cross five tasks, and starting in we
 
 ### <a id="after-a-month-demo-data" />After a month <span class="badge demo">Demo data</span>
 
-Numbers settle down as cells accumulate more tasks, and the 30-day half-life starts doing its job — work from a month ago now carries half weight. This is the right point to review recommendations that diverge from the grid and decide whether to add project exceptions under `## Model routing`.
+Numbers settle down as cells accumulate more tasks, and the 30-day half-life starts taking effect, so work from a month ago now carries half weight. This is the right point to review recommendations that diverge from the grid and decide whether to add project exceptions under `## Model routing`.
 
 <Shot>
   ![The Overview tab over thirty days: KPI tiles, three-day bucket sparklines, and FPY bars](../../../assets/shots/mr-30d-overview.png)
@@ -595,8 +579,6 @@ If project level looks empty, your history was logged under a different director
   <figcaption>User level: Classes over 30 days across all projects. <span class="badge demo">Demo data</span></figcaption>
 </Shot>
 
-Two practical topics remain before you dive in: where your data lives, and what the current version's limitations are.
-
 ## <a id="privacy" />Privacy
 
 The plugin never sends anything it measures off your machine. Every file stays local under `model-router/` inside your active config directory (`CLAUDE_CONFIG_DIR`, or `~/.claude` otherwise):
@@ -606,13 +588,13 @@ The plugin never sends anything it measures off your machine. Every file stays l
 - user and project aggregates;
 - the HTML report page.
 
-Nothing is ever written inside your repositories. The only outbound call — the judge request on each routed launch — goes to your model provider just like any other request in your session. To stop logging, set `measure: false`; to wipe your history, delete `<config dir>/model-router/`.
+Nothing is ever written inside your repositories. The only outbound call is the judge request on each routed launch, which goes to your model provider just like any other request in your session. To stop logging, set `measure: false`; to wipe your history, delete `<config dir>/model-router/`.
 
 ## <a id="limits" />Limitations
 
-Four limitations of the current version worth keeping in mind:
+The current version has four limitations worth keeping in mind:
 
 - Only launches made through the `Agent` tool are routed; plugin-internal agents and workflow agents are measured, not routed.
-- The router only picks `fable` for `design-open` and, through version `0.3`, does not enforce the grid's floor on `review-debug` and `design-open`.
+- The router picks `fable` only for `design-open` and, through version `0.3`, does not enforce the grid's floor on `review-debug` and `design-open`.
 - Costs are engine estimates; edits made outside the session's tools are not detected.
-- For now, data is only measured, not used to make decisions. Adaptive selection based on quality data is planned for a future release.
+- For now, metrics are measured but not used to make decisions. Adaptive selection based on quality data is planned for a future release.
