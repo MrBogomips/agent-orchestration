@@ -24,5 +24,8 @@
     "@mrbogomips/seo": "^0.6.0",
     "@mrbogomips/theme": "^0.7.1",
     "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }
