@@ -363,14 +363,6 @@ figcaption {
 .d-mid { text-anchor: middle; }
 .d-end { text-anchor: end; }
 
-/* Below 50em the theme stacks table rows. Above it, reading mode narrows the column so much that the widest
-   tables (architecture, model-router) would overflow it: let the code in their cells break there. */
-@media (min-width: 50em) {
-  [data-mode="reading"] .sl-markdown-content :is(td, th) code {
-    overflow-wrap: anywhere;
-  }
-}
-
 @media (max-width: 60rem) {
   .feature-grid,
   .cards.three,

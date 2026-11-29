@@ -18,8 +18,8 @@ importers:
         specifier: ^0.6.1
         version: 0.6.1(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
       '@mrbogomips/theme':
-        specifier: ^0.7.5
-        version: 0.7.5(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
+        specifier: ^0.7.8
+        version: 0.7.8(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)
       astro:
         specifier: ^7.4.13
         version: 7.4.13(@types/node@26.6.11)(yaml@2.9.1)
@@ -528,8 +528,8 @@ packages:
       astro: ^7.4.13
       lighthouse: ^13.6.0
 
-  '@mrbogomips/theme@0.7.5':
-    resolution: {integrity: sha512-+ud5zXBvqGM2RkfEQhK1H/kBAiD7aBg8vYcZdUhVDH7HXv1tKH8MzvWHG7zZDUSBdcHh/0htFYGYsnt/x/YLWw==, tarball: https://npm.pkg.github.com/download/@mrbogomips/theme/0.7.5/ab6a2c2eae0c2b94707904a9d874a9411b7e87ef}
+  '@mrbogomips/theme@0.7.8':
+    resolution: {integrity: sha512-0ltFmp7c9kVYqOOovzUIRgzDVsumwHeo6AyxXcG6bdBOQywGDWK17NoPEIytPyjDMIh0l+Z6IRLUIbf7vHq8nw==, tarball: https://npm.pkg.github.com/download/@mrbogomips/theme/0.7.8/3a9d14660b64eda573c4e0ede04c4f63ce40debb}
     peerDependencies:
       '@astrojs/starlight': '>=0.43.2 <0.44.0'
       astro: ^7.4.13
@@ -3113,7 +3113,7 @@ snapshots:
       - playwright-core
       - supports-color
 
-  '@mrbogomips/theme@0.7.5(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)':
+  '@mrbogomips/theme@0.7.8(@astrojs/starlight@0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1)))(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))(lighthouse@13.6.0(ajv@8.20.0))(playwright-core@1.65.1)':
     dependencies:
       '@astrojs/starlight': 0.43.2(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
       '@mrbogomips/components': 0.6.1(astro@7.4.13(@types/node@26.6.11)(yaml@2.9.1))
