@@ -25,8 +25,8 @@ marketplace (`~/git/MrBogomips/claude-plugins`).
   `tests/scenarios/<skill>/`: manual scenario checklists.
 - `docs/design/` (authoritative), `docs/research/` (reference), `docs/manual/` (user manual), `drafts/` (working
   material, committed).
-- `site/`: the documentation site (GitHub Pages, English and Italian), built by `site/build.mjs`; see
-  `site/README.md`.
+- `site/`: the documentation site (GitHub Pages, English and Italian), an Astro and Starlight site on the
+  MrBogomips site harness; see `site/README.md`.
 
 ## Working documents
 
@@ -85,8 +85,8 @@ bash tests/ci.sh origin/main
 
 One script runs every automated check, in order: `tests/validate.sh` (structure; each plugin's version is its
 newest `CHANGELOG.md` heading), the `*.test.mjs` unit tests, `tests/pr-checks.mjs` against the base ref given
-(version bumps; no attribution in commits or pull request text), `site/check.mjs` (build, links, images,
-translations), then `claude plugin validate --strict` and `claude plugin test` for each plugin. It runs every step,
+(version bumps; no attribution in commits or pull request text), `site/check.mjs` (the site's sources: both languages, links
+and anchors, diagram translations), then `claude plugin validate --strict` and `claude plugin test` for each plugin. It runs every step,
 lists the failed ones and exits 1 if any failed; a missing `claude` CLI is a failure.
 
 The `validate` workflow runs the same script on every pull request and push to `main`, with the Claude Code CLI

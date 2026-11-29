@@ -1,0 +1,169 @@
+---
+title: "Concetti di base"
+description: "Perché una sola sessione non basta e le idee alla base di session-hub e model-router: hub, master, sessioni figlie, scope, routing e misurazione."
+---
+
+import Shot from '../../../components/Shot.astro';
+import Diagram from '../../../components/Diagram.astro';
+
+<p class="lede">Quando usi Claude Code su un singolo repository, il flusso di lavoro è lineare: apri una sessione, l'agente legge le regole del progetto e inizia a lavorare. Le cose cambiano appena il prodotto è distribuito su più repository (per esempio backend, frontend, design system e documentazione).</p>
+
+A quel punto si presentano due problemi distinti, su due scale diverse:
+
+1. **Tra una sessione e l'altra**, servono confini chiari per evitare che più agenti in parallelo si intralcino a vicenda.
+2. **Dentro ogni sessione**, serve un criterio per affidare a ciascun sottocompito il modello più adatto, senza sprecare risorse né perdere qualità.
+
+**session-hub** risolve il primo problema, **model-router** il secondo. Questa pagina spiega le idee alla base di entrambi, prima di passare ai comandi operativi.
+
+## <a id="problem" />1. Perché una sola sessione non basta
+
+Per capire come funziona `session-hub`, conviene partire da un dettaglio tecnico di Claude Code: un agente carica istruzioni, skill e definizioni degli agenti **dalla cartella in cui viene avviato**.
+
+Se il tuo prodotto vive in quattro repository diversi, non basta aprire un'unica sessione nella cartella padre, usare un subagent o passare l'opzione `--add-dir`: in tutti questi casi l'agente parte dal contesto sbagliato e perde le regole specifiche del singolo repository. Per lavorare bene su ciascun pezzo del prodotto, serve una sessione avviata *dentro* quel repository.
+
+Appena avvii più sessioni in parallelo, però, nascono domande pratiche:
+
+- Quali file può modificare ogni sessione?
+- Con chi può comunicare se le manca un'informazione?
+- Cosa succede se, per completare il proprio compito, ha bisogno di una modifica in un altro repository?
+
+Senza regole esplicite, le sessioni finiscono per pestarsi i piedi sugli stessi file o per passarsi richieste dirette che nessuno ha approvato.
+
+A questo si aggiunge un secondo problema, meno visibile ma costante, che riguarda ciò che accade *dentro* ogni sessione. Senza una guida, un agente tende a lanciare ogni subagent con il proprio modello e lo stesso livello di effort. Il risultato è un doppio squilibrio: una banale ricerca tra i file consuma il modello più costoso, mentre una revisione delicata rischia di finire su un modello troppo leggero e dover essere rifatta. E siccome nulla registra l'esito di queste scelte, non sai davvero cosa funzioni.
+
+## <a id="hub" />2. Mettere ordine tra i repository: hub, master e sessioni figlie
+
+Per gestire più sessioni senza perdere il controllo, `session-hub` introduce una separazione netta dei ruoli. Il punto di partenza è trasformare la cartella che raccoglie i tuoi repository in un **hub**.
+
+Dentro l'hub convivono due tipi di sessione:
+
+- Il **master** è la sessione che apri nella radice dell'hub. Fa da coordinatore: organizza il lavoro, smista le richieste e tiene il quadro d'insieme, ma **non scrive mai direttamente** nei repository gestiti dalle altre sessioni.
+- Una **sessione figlia** è una sessione completa di Claude Code che il master avvia *dentro* un repository specifico (o in un suo worktree). Partendo da quella cartella, eredita automaticamente tutte le istruzioni, le skill e le convenzioni di quel progetto.
+
+<Diagram id="d1-hub" lang="it">
+  <figcaption>Un hub a colpo d'occhio: il master nella radice e una sessione figlia per repository, ciascuna vincolata alla propria radice di scrittura.</figcaption>
+</Diagram>
+
+Il vantaggio di questa struttura si vede quando le sessioni figlie lavorano in parallelo. Non sei costretto a delegare tutto alla cieca: puoi entrare nella sessione figlia del repository che conosci meglio e guidarla come faresti di solito, mentre il master porta avanti le altre e fa da ponte per tutto ciò che deve passare da un progetto all'altro. Nella pagina [Modi di lavorare](/agent-orchestration/it/scenarios/) trovi esempi concreti di questo flusso sia da solo sia in team.
+
+<Shot>
+  ![Herdr: la sessione master a sinistra, due sessioni figlie a destra, ciascuna al lavoro nel proprio repository](../../../../assets/shots/hub-herdr.png)
+
+  <figcaption>Com'è dal vero, in Herdr: il master a sinistra, due sessioni figlie a destra, al lavoro in parallelo.</figcaption>
+</Shot>
+
+## <a id="scope" />3. Confini certi: handoff, scope e radice di scrittura
+
+Avere sessioni separate non basta se ognuna può comunque toccare i file delle altre. Per questo, all'avvio, il master consegna a ogni sessione figlia un **handoff**: una scheda di incarico che mette per iscritto il suo **scope**. Al suo interno la sessione trova:
+
+- l'obiettivo assegnato e il primo passo da compiere;
+- cosa può modificare e cosa può soltanto leggere;
+- quali sessioni sorelle esistono;
+- le regole da seguire per inviare messaggi.
+
+Questo perimetro si traduce in un vincolo preciso: la **radice di scrittura**, l'unica cartella in cui la sessione figlia può creare o modificare file (il proprio repository, oppure un worktree creato dal master in una cartella adiacente).
+
+Le sole istruzioni nell'handoff, però, non danno una vera garanzia: un modello può distrarsi o sbagliare percorso. Per questo c'è lo **scope guard**, un hook che intercetta ogni tentativo di modifica ai file da parte di una sessione figlia. Prima di lasciar passare la scrittura, risolve il percorso reale (seguendo anche eventuali link simbolici o risalite con `..`) e verifica che rientri nella radice di scrittura.
+
+Il criterio è semplice e prudente: **nel dubbio blocca**. Se non riesce a stabilire con certezza che un'operazione sia consentita, la ferma e spiega il motivo.
+
+<Diagram id="d4-scope-guard" lang="it">
+  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo i link, e la consente solo sotto la radice di scrittura reale. Tutto ciò su cui non riesce a decidere viene bloccato.</figcaption>
+</Diagram>
+
+Se una sessione figlia ha davvero bisogno di una modifica in un altro repository, non la esegue e non la chiede direttamente a una sessione sorella: invia un messaggio `out-of-scope` al master. Spetta al master decidere come procedere: chiedendo conferma a te se serve, girando la richiesta alla sessione figlia competente, aprendone una nuova o eseguendo una semplice lettura.
+
+<Diagram id="d5-out-of-scope" lang="it">
+  <figcaption>Una richiesta fuori dallo scope sale sempre al master, mai in orizzontale: se serve, il master ti chiede conferma e poi gira la richiesta alla sessione figlia responsabile del repository, ne avvia una nuova o esegue lui stesso una lettura.</figcaption>
+</Diagram>
+
+## <a id="messages" />4. Comunicare senza delegare permessi: i messaggi tra sessioni
+
+Quando più agenti collaborano, il rischio più sottile è la «delega involontaria»: una sessione fa una richiesta, un'altra la interpreta come un ordine ed esegue un'azione irreversibile.
+
+`session-hub` taglia questo rischio alla radice con due regole.
+
+La prima riguarda **il canale e il formato**. Le sessioni figlie parlano esclusivamente con il master, mai tra loro, usando messaggi con un prefisso fisso:
+
+```text
+[<task> <repo>] <type>: <text>
+```
+
+Il campo `<type>` chiarisce subito la natura del messaggio: `question`, `out-of-scope`, `pr`, `done` oppure `abandoned`. I messaggi inviati dal master, invece, iniziano sempre con `[master]`.
+
+La seconda regola è un principio di sicurezza: **i messaggi trasportano informazioni, mai autorizzazioni**. Nessuna sessione può eseguire un merge, un push, una cancellazione o una modifica alle impostazioni solo perché glielo ha chiesto un'altra sessione. L'approvazione per azioni di questo tipo arriva sempre da una persona, dentro la propria sessione.
+
+Quando le **mod** di Claude Code sono attive, la mod di `session-hub` rende questa regola ancora più solida: rende vincolante il canale esclusivo verso il master e aggiunge in testa a ogni messaggio in arrivo un promemoria esplicito, così che l'agente tratti quel testo come un'informazione e non come un permesso.
+
+## <a id="routing" />5. Scegliere il modello giusto per ogni attività
+
+Sistemati i confini tra i repository, resta da gestire ciò che accade *dentro* una sessione. Qui lavora `model-router`, il plugin che aiuta l'agente a scegliere modello e livello di effort per ogni compito delegato a un subagent.
+
+Lo strumento principale è una **griglia** sintetica che funziona come una scala decisionale. Quando deve assegnare un lavoro, l'agente valuta quattro livelli di modello in ordine crescente:
+
+1. **`haiku`**: per compiti meccanici, semplici e facili da verificare.
+2. **`sonnet`**: quando il risultato atteso si può descrivere chiaramente in una sola frase.
+3. **`fable`**: per lavori ampi e aperti, in cui la capacità di giudizio fa la differenza.
+4. **`opus`**: per tutto il resto, e ogni volta che c'è un dubbio.
+
+Accanto al modello, quattro domande rapide determinano il grado di **effort** (da `low` a `xhigh`), mentre sei **classi di attività** fisse (come `read-search` o `review-debug`) etichettano il tipo di lavoro svolto.
+
+<Diagram id="d6-router-desk" lang="it">
+  <figcaption>model-router come banco di smistamento: la griglia sceglie modello ed effort per ogni attività, un judge veloce interviene solo se non è stato indicato alcun modello, e l'esito finale viene misurato.</figcaption>
+</Diagram>
+
+Per rendere trasparenti queste decisioni, l'agente stampa una riga a ogni avvio di subagent. A colpo d'occhio sai cosa sta usando e perché:
+
+```text
+🔀 opus ▰▰▰▱ high -> review with unknown cause, going up
+🔀 haiku ▰▱▱▱ low -> mechanical rename, easy to check
+```
+
+<Shot>
+  ![Tre chiamate Agent con sotto ciascuna la riga colorata 🔀 che mostra modello, barra dell'effort, effort e motivo](../../../../../docs/manual/images/mr-agent-lines.png)
+
+  <figcaption>Le stesse righe nel terminale: il modello in grassetto, colorato per livello; la barra e l'effort per grado; il motivo in tono smorzato. <span class="badge demo">Dati dimostrativi</span></figcaption>
+</Shot>
+
+Può capitare che un subagent integrato parta senza un modello specificato. In quel caso interviene un **judge**: una singola chiamata a un modello veloce che classifica al volo il compito e assegna livello, effort e classe di attività.
+
+Se il router o il judge incontrano un errore, l'avvio prosegue comunque senza modifiche. È una scelta progettuale voluta e speculare tra i due plugin:
+
+- `session-hub` (**scope guard**) **nel dubbio blocca**, perché un controllo di sicurezza che lascia passare una scrittura indesiderata è molto peggio di un blocco precauzionale.
+- `model-router` **in caso di errore lascia passare**, perché un router che blocca il lavoro è peggio di uno che, per una volta, non interviene.
+
+## <a id="measurement" />6. Misurare per non andare a intuito
+
+Una griglia di smistamento è un punto di partenza, ma resta un'ipotesi finché non la metti alla prova sul lavoro reale. Per questo `model-router`, oltre a instradare i compiti, osserva anche i risultati.
+
+Ogni avvio di subagent conta come un'attività. Una volta chiusa la **finestra di rilavorazione** (di default 30 minuti dopo il resoconto del subagent, o la fine della sessione), il sistema registra l'esito: riuscito al primo colpo, rifatto, fallito o annullato.
+
+<Diagram id="d9-stats" lang="it">
+  <figcaption>Dagli eventi ai numeri: la mod accoda gli eventi, la compattazione chiude ogni compito allo scadere della finestra di rilavorazione e gli esiti confluiscono in celle classe × livello × effort, per te e per ciascun progetto.</figcaption>
+</Diagram>
+
+Da questi esiti ricava tre indicatori, suddivisi per classe di attività, livello di modello ed effort:
+
+- **Successo al primo tentativo (FPY)**: quanto spesso il risultato va bene subito, senza doverci rimettere mano.
+- **Tasso di rilavorazione**: quanto spesso il compito richiede correzioni successive.
+- **Costo per successo**: il costo reale per arrivare a un risultato valido, compreso il prezzo delle eventuali rilavorazioni.
+
+I dati sono salvati in locale nella tua cartella di configurazione di Claude Code, sia in forma globale sia per singolo progetto, e sono pesati nel tempo in modo che il lavoro più vecchio conti sempre meno. Per ora il router si limita a raccogliere e mostrare queste misure; la selezione automatica basata sui dati storici è prevista per una versione successiva.
+
+## <a id="glossary" />Glossario
+
+| Termine                               | Significato                                                                                                                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hub**                               | La cartella che raccoglie più repository git, ciascuno con le proprie istruzioni, skill e agenti.                                                                                |
+| **Master**                            | La sessione aperta nella radice dell'hub. Coordina il lavoro e non scrive mai nel repository di una sessione figlia.                                                             |
+| **Sessione figlia**                   | Una sessione completa di Claude Code avviata dal master dentro un repository (o un suo worktree), così da caricare le regole di quel progetto.                                   |
+| **Handoff**                           | La scheda iniziale che il master prepara per ogni sessione figlia: ruolo, obiettivo, scope, riferimenti, sessioni sorelle, regole per i messaggi e primo passo.                  |
+| **Radice di scrittura**               | L'unica cartella in cui una sessione figlia può creare e modificare file.                                                                                                        |
+| **Registro delle sessioni figlie**    | Un file JSON gestito dal master fuori dall'hub, che tiene traccia di ogni sessione figlia attiva.                                                                                |
+| **Scope guard**                       | L'hook che blocca qualsiasi modifica ai file di una sessione figlia fuori dalla sua radice di scrittura; se non riesce a decidere, nel dubbio blocca.                            |
+| **Mod**                               | Un modulo caricato da un plugin in Claude Code per modificarne interfaccia o comportamento (pannelli, comandi, hook sugli strumenti). Richiede che le mod siano attive.          |
+| **Griglia**                           | L'insieme di regole usato da `model-router` per scegliere il livello del modello e il livello di effort.                                                                           |
+| **Classe di attività**                | Una delle sei etichette fisse che descrivono il tipo di lavoro, come `read-search` o `review-debug`.                                                                             |
+| **Judge**                             | Una singola chiamata a un modello veloce che classifica un subagent avviato senza modello e propone livello, effort e classe.                                                            |
+| **Successo al primo tentativo (FPY)** | La quota di attività andate a buon fine al primo colpo, senza rilavorazioni. Come si calcola e come la usa il router: [model-router](/agent-orchestration/it/model-router/#fpy). |
+| **Finestra di rilavorazione**         | L'intervallo dopo il resoconto di un subagent (30 minuti di default, o la fine della sessione) entro cui un rifacimento viene ancora conteggiato a suo carico.                   |

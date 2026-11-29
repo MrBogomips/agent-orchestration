@@ -36,12 +36,12 @@ function testFinder() {
   return readFileSync(join(REPO, 'tests/ci.sh'), 'utf8').match(/find \.[\s\S]*?-print/)?.[0].replace(/\\\n\s*/g, '');
 }
 
-test('the unit-test command skips worktrees, node_modules and the built site', () => {
+test('the unit-test command skips worktrees, node_modules, the site\'s packages and the built site', () => {
   const finder = testFinder();
   assert.ok(finder, 'tests/ci.sh writes the command');
   const root = mkdtempSync(join(tmpdir(), 'finder-'));
   try {
-    for (const p of ['lib/a.test.mjs', '.claude/worktrees/x/lib/a.test.mjs', 'node_modules/m/b.test.mjs', 'site/dist/c.test.mjs']) {
+    for (const p of ['lib/a.test.mjs', '.claude/worktrees/x/lib/a.test.mjs', 'node_modules/m/b.test.mjs', 'site/node_modules/m/d.test.mjs', 'site/dist/c.test.mjs']) {
       mkdirSync(dirname(join(root, p)), { recursive: true });
       writeFileSync(join(root, p), '');
     }

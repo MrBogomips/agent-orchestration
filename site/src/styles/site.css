@@ -1,0 +1,406 @@
+/* The site's own pieces on top of the harness theme: the home page's sections, screenshot frames,
+   illustrations, cards, steps and the hand-written diagrams. Every colour comes from the tokens:
+   the house violet is ink 1, the project's inks are 2 and 3. */
+
+/* Home page sections */
+.band,
+.feature {
+  margin-top: var(--space-64);
+}
+.band > :first-child,
+.feature > :first-child {
+  margin-top: 0;
+}
+.eyebrow {
+  font: var(--font-weight-semibold) 0.78rem var(--font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-1-text);
+  margin-bottom: 0;
+}
+.eyebrow + h2 {
+  margin-top: var(--space-8);
+}
+.lede,
+.sub {
+  font-size: 1.125rem;
+  color: var(--color-body);
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-32);
+  align-items: start;
+}
+.feature-grid > * {
+  margin-top: 0 !important;
+  min-width: 0;
+}
+.stack {
+  display: grid;
+  gap: var(--space-24);
+}
+.stack > * {
+  margin-top: 0 !important;
+}
+.hero-grid {
+  display: grid;
+  gap: var(--space-32);
+}
+.hero-grid > * {
+  margin-top: 0 !important;
+  min-width: 0;
+}
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+.ctas a,
+.cta-band a.btn {
+  display: inline-block;
+  padding: var(--space-12) var(--space-24);
+  border: 1px solid var(--ink-1-text);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+.btn-primary {
+  background: var(--ink-1-text);
+  color: var(--color-ground) !important;
+}
+.btn-ghost {
+  color: var(--color-text) !important;
+}
+.btn:hover,
+.btn:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+.arrow {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Lists with a marker in ink 1 */
+.ticks ul {
+  list-style: none;
+  padding-left: 0;
+}
+.ticks li {
+  position: relative;
+  padding-left: var(--space-32);
+}
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 14px;
+  height: 14px;
+  border: 4px solid var(--ink-1-text);
+}
+
+/* Cards */
+.cards {
+  display: grid;
+  gap: var(--space-16);
+}
+.cards.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cards.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cards > * {
+  margin-top: 0 !important;
+}
+.card {
+  display: block;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-24);
+  color: var(--color-body);
+  text-decoration: none;
+}
+.card > * + * {
+  margin-top: var(--space-8);
+}
+.card h3 {
+  margin-top: var(--space-8);
+  font-size: 1.15rem;
+  color: var(--color-text);
+}
+a.card:hover,
+a.card:focus-visible {
+  border-color: var(--ink-1-text);
+}
+a.card:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+.num {
+  font: var(--font-weight-semibold) 0.8rem var(--font-family-mono);
+  color: var(--ink-1-text);
+}
+.card .arrow {
+  display: inline-block;
+  color: var(--color-link);
+}
+
+/* Metrics of the home page */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.metrics > div {
+  margin-top: 0 !important;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-16);
+  display: grid;
+  gap: var(--space-4);
+}
+.metrics > div > * {
+  margin-top: 0 !important;
+}
+.metrics .k {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.metrics .v {
+  font-size: var(--type-size-500);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text);
+}
+
+/* Steps */
+.steps ol {
+  list-style: none;
+  counter-reset: step;
+  padding-left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+.steps li {
+  counter-increment: step;
+  margin-top: 0 !important;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-24);
+  min-width: 0;
+}
+.steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--ink-1-text);
+  color: var(--color-ground);
+  font-weight: var(--font-weight-bold);
+}
+.steps h3 {
+  font-size: 1.15rem;
+}
+
+/* Timeline */
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+.timeline > div {
+  margin-top: 0 !important;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: var(--space-16);
+}
+
+/* Call to action at the end of a page */
+.cta-band {
+  margin-top: var(--space-64);
+  padding: var(--space-32);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--ink-1-text);
+  background: var(--color-surface);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-24);
+  align-items: center;
+  justify-content: space-between;
+}
+.cta-band > * {
+  margin-top: 0 !important;
+}
+.cta-band > div {
+  flex: 1 1 20rem;
+}
+.cta-band h2 {
+  margin-top: 0;
+}
+
+/* Screenshots in a window frame, and illustrations */
+.shot,
+.illus {
+  margin-inline: 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+.shot img,
+.illus img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.shot > p,
+.illus > p {
+  margin: 0;
+}
+.shot-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--color-line);
+  font: 0.75rem var(--font-family-mono);
+  color: var(--color-muted);
+}
+.shot-bar > * {
+  margin: 0 !important;
+}
+.shot-bar i {
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-max);
+  background: var(--color-line);
+}
+.shot-bar span {
+  margin-left: var(--space-8);
+}
+.shot-bar span::before {
+  content: attr(data-text);
+}
+.shot figcaption,
+.illus figcaption {
+  margin: 0;
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  border-top: 1px solid var(--color-line);
+}
+figcaption {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* Marks demonstration data */
+.badge {
+  display: inline-block;
+  font: var(--font-weight-semibold) 0.72rem var(--font-family-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px var(--space-8);
+  border: 1px solid var(--status-warning);
+  color: var(--color-text);
+  vertical-align: middle;
+}
+
+/* Hand-written diagrams: classes of the SVGs in diagrams/, drawn with the diagram tokens */
+.diagram {
+  margin-inline: 0;
+  padding: var(--space-16);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.diagram figcaption {
+  margin-top: var(--space-12);
+}
+.d-node { fill: var(--color-ground); stroke: var(--color-muted); stroke-width: var(--stroke-diagram); }
+.d-primary,
+.d-accent { fill: color-mix(in srgb, var(--ink-1-fill) 18%, var(--color-surface)); stroke: var(--diagram-stroke-1); }
+.d-zone { fill: none; stroke: var(--diagram-stroke-1); stroke-width: 1.2; stroke-dasharray: 6 6; }
+.d-zone-label { font: var(--font-weight-semibold) 12px var(--font-family-mono); fill: var(--ink-1-text); }
+.d-title { font: var(--font-weight-semibold) 15px var(--font-family-sans); fill: var(--diagram-label); text-anchor: middle; }
+.d-cap { font: 12px var(--font-family-mono); fill: var(--color-muted); text-anchor: middle; }
+.d-edge path { fill: none; stroke: var(--diagram-edge); stroke-width: var(--stroke-diagram); }
+.d-edge.dashed path { stroke-dasharray: 4 5; }
+.d-arrowhead { fill: var(--diagram-edge); }
+.d-human { fill: color-mix(in srgb, var(--ink-2-fill) 16%, var(--color-surface)); stroke: var(--diagram-stroke-2); stroke-width: var(--stroke-diagram); }
+.d-allow { fill: color-mix(in srgb, var(--ink-2-fill) 14%, var(--color-surface)); stroke: var(--diagram-stroke-2); stroke-width: var(--stroke-diagram); }
+.d-block { fill: color-mix(in srgb, var(--ink-1-fill) 18%, var(--color-surface)); stroke: var(--diagram-stroke-1); stroke-width: 2.2; }
+.d-weak { fill: none; stroke: var(--color-muted); stroke-width: var(--stroke-diagram); stroke-dasharray: 5 5; }
+.d-tier1 { fill: color-mix(in srgb, var(--ink-1-fill) 8%, var(--color-surface)); }
+.d-tier2 { fill: color-mix(in srgb, var(--ink-1-fill) 18%, var(--color-surface)); }
+.d-tier3 { fill: color-mix(in srgb, var(--ink-1-fill) 30%, var(--color-surface)); }
+.d-tier4 { fill: color-mix(in srgb, var(--ink-1-fill) 45%, var(--color-surface)); }
+.d-bar { fill: color-mix(in srgb, var(--ink-1-fill) 18%, var(--color-surface)); }
+.d-dot { fill: var(--color-muted); }
+.d-fill { fill: var(--diagram-main); }
+.d-empty { fill: var(--color-line); }
+.d-rule { fill: none; stroke: var(--color-muted); stroke-width: 1.2; }
+.d-life { fill: none; stroke: var(--color-muted); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.d-edge.cyan path { stroke: var(--diagram-stroke-2); }
+.d-edge.strong path { stroke: var(--diagram-stroke-1); }
+.d-ah-cyan { fill: var(--diagram-stroke-2); }
+.d-ah-strong { fill: var(--diagram-stroke-1); }
+.d-label { font: 500 13px var(--font-family-sans); fill: var(--color-body); }
+.d-label.b { font-weight: var(--font-weight-bold); fill: var(--diagram-label); }
+.d-note { font: 500 13px var(--font-family-sans); fill: var(--color-muted); text-anchor: middle; }
+.d-elabel { font: var(--font-weight-semibold) 12.5px var(--font-family-sans); fill: var(--ink-1-text); }
+.d-elabel.ink { fill: var(--diagram-label); }
+.d-mono { font: 12px var(--font-family-mono); fill: var(--color-body); }
+.d-big { font: 800 20px var(--font-family-sans); fill: var(--diagram-label); }
+.d-head { font: var(--font-weight-bold) 13px var(--font-family-mono); fill: var(--ink-1-text); letter-spacing: 0.04em; }
+.d-num { font: var(--font-weight-bold) 14px var(--font-family-sans); fill: var(--color-ground); text-anchor: middle; }
+.d-start { text-anchor: start; }
+.d-mid { text-anchor: middle; }
+.d-end { text-anchor: end; }
+
+/* Long names in table cells may break, so a table fits a 320 px screen instead of scrolling. */
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(td, th),
+  .sl-markdown-content :is(td, th) code {
+    overflow-wrap: anywhere;
+  }
+}
+[data-mode="reading"] .sl-markdown-content :is(td, th),
+[data-mode="reading"] .sl-markdown-content :is(td, th) code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 60rem) {
+  .feature-grid,
+  .cards.three,
+  .cards.two,
+  .steps ol,
+  .timeline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 30rem) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* The home page's hero: a title sized for the docs column, and the illustration in the image column */
+.hero h1 {
+  font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem);
+}
+.hero .hero-html img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-line);
+}
+.hero-extra {
+  margin-top: 0;
+}

@@ -1,0 +1,10 @@
+{
+  "en/": "/",
+  "en/concept/": "concept/",
+  "en/scenarios/": "scenarios/",
+  "en/quickstart/": "quickstart/",
+  "en/session-hub/": "session-hub/",
+  "en/model-router/": "model-router/",
+  "en/architecture/": "architecture/",
+  "en/changelog/": "changelog/"
+}

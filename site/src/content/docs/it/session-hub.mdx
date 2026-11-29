@@ -1,0 +1,384 @@
+---
+title: "session-hub"
+description: "Una sessione master e più sessioni figlie in parallelo, una per repository, ciascuna vincolata al proprio scope."
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Shot from '../../../components/Shot.astro';
+import Diagram from '../../../components/Diagram.astro';
+
+<p class="lede">Quando un'attività tocca più repository, provare a gestire tutto in un'unica sessione fa perdere rapidamente il filo e i confini. Con `session-hub`, una sessione **master** aperta nella radice dell'hub avvia una o più **sessioni figlie** (una per repository) che lavorano in parallelo.</p>
+
+Ogni sessione figlia riceve uno **scope** scritto, un modello e un grado di effort, comunica soltanto con il master e gli inoltra tutto ciò che esce dal proprio perimetro. In questo modo puoi entrare direttamente nella sessione figlia che riguarda il tuo dominio e guidarla da vicino, mentre il master coordina tutto il resto.
+
+## <a id="parallel" />1. Sessioni parallele, un solo coordinatore
+
+Lavorare su più repository dentro una sola chat costringe a procedere un passo alla volta oppure a saltare di continuo tra finestre scollegate. Con `session-hub` lo schema cambia: invece di semplici tappe di una pipeline, le sessioni figlie sono sessioni complete di Claude Code che girano in parallelo (ciascuna nel proprio pane o in background), con le istruzioni, le skill e le convenzioni del proprio repository già caricate.
+
+Nel lavoro quotidiano funziona così:
+
+- **Intervieni dove serve il tuo giudizio**: puoi entrare e scrivere in qualsiasi sessione figlia, di solito in quella del repository che conosci meglio (il design, il prototipo o il codice).
+- **Il master orchestra il resto senza rumore**: avvia le altre sessioni figlie, riceve i loro aggiornamenti senza fare polling continuo, smista le richieste tra progetti diversi e ti coinvolge quando serve una decisione umana.
+- **I confini valgono sempre**: anche se sei tu a chiedere direttamente a una sessione figlia qualcosa che riguarda un altro repository, la richiesta sale comunque al master invece di sconfinare.
+
+<Tabs syncKey="herdr-tmux">
+  <TabItem label="Herdr">
+    <Shot>
+      ![Herdr: la sessione master a sinistra, due sessioni figlie a destra, ciascuna al lavoro nel proprio repository](../../../../assets/shots/hub-herdr.png)
+
+      <figcaption>Herdr: il master a sinistra, due sessioni figlie a destra, al lavoro in parallelo.</figcaption>
+    </Shot>
+  </TabItem>
+
+  <TabItem label="tmux">
+    <Shot>
+      ![tmux: la sessione master nel pane di sinistra, due sessioni figlie nei pane di destra](../../../../assets/shots/hub-tmux.png)
+
+      <figcaption>tmux: lo stesso hub, lo stesso layout.</figcaption>
+    </Shot>
+  </TabItem>
+</Tabs>
+
+Nella pagina [Modi di lavorare](/agent-orchestration/it/scenarios/) trovi quattro esempi progressivi di come applicare questo schema, dalla singola persona con doppio cappello fino a un intero team di prodotto mediato dall'IA:
+
+- **[01 · Il doppio cappello](/agent-orchestration/it/scenarios/#double-hat)**: analista e UI/UX designer nella stessa persona.
+- **[02 · Tre cappelli, tre repository](/agent-orchestration/it/scenarios/#three-hats)**: sviluppatore, analista e designer su prodotto, design e prototipo.
+- **[03 · Pair programming con l'IA, evoluto](/agent-orchestration/it/scenarios/#pair)**: due coppie Builder-agente e un agente master tra loro.
+- **[04 · Il team di prodotto mediato dall'IA](/agent-orchestration/it/scenarios/#team)**: un Product Manager nel master, un prototipo eseguibile al posto dei mock-up.
+
+## <a id="components" />2. Di cosa è composto il plugin
+
+Per orchestrare le sessioni figlie e farne rispettare i confini automaticamente, `session-hub` riunisce tre skill, due hook, uno script, una mod e un comando:
+
+| Nome                      | Tipo    | Cosa fa                                                                                                                                                                                                                                   |
+| ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session-hub:dispatch`    | skill   | Lavora lato master. Per ogni repository decide se legge il master, se delega a un subagent o se serve una sessione figlia; gestisce i messaggi in arrivo, smista le richieste `out-of-scope` e trattiene i compiti riservati al master.   |
+| `session-hub:spawn`       | skill   | Avvia una sessione figlia per repository (app desktop, Herdr, tmux, `claude --bg` o comandi manuali) con scope, modello, effort, variabili di ruolo `SESSION_HUB_*` e file di handoff, poi la inserisce nel registro delle sessioni figlie. |
+| `session-hub:setup`       | skill   | Crea o aggiorna la sezione `## Child sessions` nel file di istruzioni dell'hub, scrivendola solo dopo una tua conferma esplicita.                                                                                                         |
+| `session-hub-scope-guard` | hook    | Hook `PreToolUse` su `Edit`, `Write` e `NotebookEdit`. In una sessione figlia blocca qualsiasi modifica il cui percorso reale esce dalla radice di scrittura.                                                                             |
+| Hook dell'handoff         | hook    | Hook `SessionStart`. In una sessione figlia aggiunge il file di handoff al contesto all'avvio, dopo `/clear` e dopo ogni compattazione: la figlia non deve leggerlo e non serve concederle l'accesso alla sua cartella.                   |
+| `scripts/registry.mjs`    | script  | Legge e aggiorna il registro delle sessioni figlie in modo atomico e sicuro.                                                                                                                                                              |
+| `session-hub`             | mod     | Nella sessione figlia attiva la protezione sugli invii, il controllo sulla shell, la marcatura dell'origine dei messaggi e la riga dello scope. Nel master aggiunge il pannello delle sessioni figlie. Richiede le mod attive.            |
+| `/session-hub`            | comando | Mostra ruolo e scope della sessione corrente; nel master riepiloga anche le sessioni figlie e, nel terminale, apre il pannello. Nell'app desktop di Claude risponde con una card nella conversazione. Registrato dalla mod.               |
+
+Nella pratica quotidiana non dovrai quasi mai invocare una skill per nome. Ti basta chiederlo in linguaggio naturale (per esempio *"avvia una sessione figlia in product per T-42"*, *"configura session-hub in questo hub"* o *"cosa stanno facendo le sessioni figlie?"*) e Claude Code carica automaticamente la skill adatta.
+
+Il primo passo per far lavorare bene il master è descrivergli come è organizzato l'hub.
+
+## <a id="setup" />3. Configurare un hub
+
+Perché il master possa distribuire il lavoro con criterio, deve sapere quali repository compongono l'hub, che ruolo ha ciascuno e come preferisci avviare le sessioni. Tutte queste informazioni stanno nella sezione `## Child sessions` del file di istruzioni dell'hub: `AGENTS.md` nella cartella radice, oppure `CLAUDE.md` se `AGENTS.md` non è presente.
+
+Non serve scrivere questa sezione a mano. Ti basta chiedere *"configura session-hub per questo hub"*: la skill `setup` analizza la cartella, prepara una proposta e la scrive **solo dopo la tua conferma**.
+
+Ogni chiave è facoltativa, con un ordine di precedenza preciso: ciò che indichi nella conversazione prevale sulle chiavi del file, che a loro volta prevalgono sui valori predefiniti.
+
+| Chiave            | Contenuto                                                                                               | Predefinito                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `Repositories`    | Percorso relativo, ruolo in una riga e, se serve, branch di base                                        | Sottocartelle che contengono `.git`, più i percorsi in `.gitmodules` |
+| `Task IDs`        | Formato dell'ID del task e dove si trovano i task                                                       | L'ID che indichi tu; altrimenti uno slug breve                   |
+| `Propagate`       | Regole dell'hub da includere nell'handoff di una sessione figlia che lavora fuori dall'hub              | Nessuna                                                          |
+| `Master only`     | Parti del file dell'hub e compiti riservati al master                                                   | Nessuno                                                          |
+| `Model`, `Effort` | Valori predefiniti per repository o tipo di lavoro                                                      | Nessuno: usa `choose-model`, altrimenti eredita dal master       |
+| `Scope`           | Per ogni repository, quali percorsi può leggere una sessione figlia fuori dalla sua radice di scrittura | Nessuno                                                          |
+| `Registry`        | Percorso del registro delle sessioni figlie, fuori dall'hub                                             | `<config dir>/session-hub/children-<hub id>.json`                |
+| `Guards`          | `on` oppure `off`, per tutte e tre le protezioni                                                        | `on`                                                             |
+| `Permissions`     | `ask` oppure `inherit`: cosa fare quando il master salta le richieste di permesso                       | `ask`                                                            |
+| `Carry`           | Nomi di altre variabili d'ambiente che la sessione figlia riprende dall'avvio del master                | Nessuna                                                          |
+| `Environment`     | `auto`, `desktop`, `herdr`, `tmux`, `cli` o `manual`                                                    | `auto`                                                           |
+| `Layout`          | `tabs`, `panes` o `ask`                                                                                 | `ask`                                                            |
+| `Worktrees`       | `repo`, `always` o `never`, per le sessioni figlie che modificano file                                  | `repo`                                                           |
+| `Session name`    | Schema per i nomi delle sessioni figlie                                                                 | `<task>-<repo>`                                                  |
+
+Una sezione configurata ha questo aspetto:
+
+```text
+## Child sessions
+Settings for the session-hub plugin. The invocation says which repositories a piece of work touches.
+- Repositories:
+  - `design/`: specification and API documents, base branch `main`
+  - `product/`: code monorepo, base branch `develop`
+- Task IDs: `T-123`, listed in `backlog/tasks.md`
+- Master only: the sections *Backlog* and *Meetings* of this file; writing the story tracker
+- Model: design: opus; product: sonnet; read-only: haiku
+- Effort: product: medium; read-only: low
+- Scope:
+  - product: `design/docs/api/`
+- Environment: auto
+- Layout: panes
+- Worktrees: repo
+- Session name: `<task>-<repo>`
+```
+
+Definita la mappa dell'hub, il master può decidere come smistare ogni nuovo task.
+
+## <a id="dispatch" />4. Decidere chi fa cosa: `dispatch`
+
+Non tutte le operazioni su un repository giustificano una sessione figlia: per leggere due file basta il master, mentre per scrivere codice o interpretare convenzioni locali serve l'ambiente completo del progetto. Nel master, questa valutazione spetta alla skill `dispatch`.
+
+Quando riceve un task che coinvolge i repository dell'hub, `dispatch` legge la configurazione, allinea il registro con le sessioni attive e individua i repository interessati; se c'è un dubbio chiede conferma, senza mai tirare a indovinare. Per ogni repository applica la prima regola corrispondente:
+
+| Situazione                                                                                 | Azione                                                                               |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| È già in esecuzione una sessione figlia per quel repository e quel task                    | Invia un messaggio a quella sessione figlia (`[master] …`); non ne avvia una seconda |
+| Serve qualsiasi modifica nel repository                                                    | Avvia una sessione figlia con `session-hub:spawn`                                    |
+| Serve una lettura che richiede le skill o le regole del repository per essere interpretata | Avvia una sessione figlia in sola lettura                                            |
+| Serve una lettura ampia il cui risultato è una sintesi o una conclusione                   | Delega a un subagent in sola lettura del master                                      |
+| Vanno letti solo pochi file già noti                                                       | Li legge direttamente il master                                                      |
+
+Oltre cinque file circa, oppure quando serve cercare nel repository o usare i suoi strumenti di build, il lavoro non rientra più nei "pochi file noti". Prima di agire, `dispatch` ti presenta il piano in una tabella sintetica e avvia poi tutte le sessioni figlie necessarie in un'unica chiamata a `spawn`, così che i rispettivi handoff elenchino subito le altre come **sessioni sorelle**.
+
+## <a id="spawn" />5. Avviare le sessioni figlie: `spawn`
+
+Una volta stabilito quali sessioni figlie servono, `spawn` prepara l'ambiente, definisce lo scope e le lancia in cinque passaggi:
+
+1. Risolve il repository e il relativo branch di base, poi allinea il registro delle sessioni figlie.
+2. Verifica se esiste già una sessione figlia attiva su quel repository e quel task: se la trova, le inoltra la richiesta invece di aprirne un duplicato.
+3. Determina ambiente di esecuzione, nome della sessione, eventuale worktree, radice di scrittura e scope di lettura.
+4. Sceglie modello ed effort in quest'ordine di priorità: prima ciò che hai indicato tu, poi le chiavi configurate nell'hub, poi `model-router:choose-model` (se installato); in mancanza d'altro eredita quelli del master.
+5. Scrive il file di handoff fuori dall'hub, avvia la sessione figlia con un primo prompt di una sola riga (titolo dell'handoff, una frase sull'obiettivo e percorso del file, nel caso in cui l'handoff non sia arrivato nel contesto), la registra come `running` insieme all'identità del master e stampa un riepilogo completo.
+
+L'ambiente rilevato determina come viene aperta la sessione figlia e se lo scope guard può essere attivato:
+
+| Ambiente    | Rilevato quando                                                    | Scope guard                                    |
+| ----------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| App desktop | È disponibile uno strumento di avvio sessione come `start_session` | Inattivo: lo scope è affidato al solo handoff  |
+| Herdr       | `HERDR_ENV` vale `1` e `herdr` è nel `PATH`                        | Attivo                                         |
+| tmux        | `TMUX` è impostata e `tmux` è nel `PATH`                           | Attivo                                         |
+| Terminale   | `claude --help` elenca `--bg`                                      | Attivo                                         |
+| Manuale     | Nessuno dei casi precedenti                                        | Attivo se esegui il comando così com'è fornito |
+
+### <a id="come-viene-lanciata-una-sessione-figlia" />Come viene lanciata una sessione figlia
+
+Perché master e sessione figlia possano scambiarsi messaggi, devono condividere account e cartella di configurazione (due sessioni con cartelle di configurazione diverse non riescono a parlarsi). Se avvii Claude Code con un alias o un wrapper che sceglie un profilo o aggiunge flag, le sessioni figlie devono partire allo stesso modo. Per questo `spawn` rileva tramite `scripts/launch.mjs` come è stato avviato il master (le variabili d'identità come `CLAUDE_CONFIG_DIR`, `HOME` e il profilo del wrapper, più i flag di configurazione) e avvia ogni sessione figlia con gli stessi parametri, aggiungendo i flag specifici della figlia (`-n`, `--model`, `--effort`, `--permission-mode`) e le variabili di ruolo `SESSION_HUB_*`.
+
+L'handoff resta nello scratchpad del master, una cartella nuova a ogni sessione. La figlia non lo legge da lì: è l'hook dell'handoff a inserirne il testo nel contesto. Per questo il comando di avvio non include `--add-dir`, che altrimenti farebbe comparire per ogni figlia una richiesta di fiducia su quella cartella.
+
+In tmux, per esempio, il comando di avvio ha questa forma:
+
+```text
+P=$(cat <<'EOF'
+T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow <dir>/t42-product-handoff.md</handoff>
+EOF
+)
+env SESSION_HUB_ROLE=child SESSION_HUB_MASTER=hub SESSION_HUB_MASTER_REF=8f2c1a \
+  SESSION_HUB_MASTER_SESSION_ID=<master session id> \
+  SESSION_HUB_SCOPE_ROOT=/work/hub/product SESSION_HUB_HANDOFF=<dir>/t42-product-handoff.md \
+  SESSION_HUB_REGISTRY=<config dir>/session-hub/children-<hub id>.json SESSION_HUB_GUARDS=on \
+  claude -n t42-product --model sonnet --effort medium --permission-mode default -- "$P"
+```
+
+Il primo prompt mostra a chi guarda la finestra della sessione figlia su cosa sta lavorando e viaggia sempre nel comando di avvio, anche in Herdr: se la sessione figlia si ferma sulla richiesta di fiducia del repository, parte sul suo compito appena rispondi. Sta su una sola riga perché Herdr rifiuta un prompt su più righe.
+
+Tre dettagli operativi da tenere presenti all'avvio:
+
+- **Modalità di permessi**: la sessione figlia eredita la stessa modalità del master, perché i messaggi tra sessioni con impostazioni diverse sull'aggiramento dei permessi resterebbero bloccati in attesa di conferma manuale. Se il master salta le richieste di permesso, `spawn` ti chiede a ogni avvio quale modalità dare alle figlie; con `Permissions: inherit` non chiede nulla e usa quella del master.
+- **Controllo dell'identità**: dopo l'avvio `spawn` verifica che la sessione figlia compaia nell'elenco delle sessioni. Se manca, gira sotto un altro account: `spawn` non le affida il lavoro e ti avvisa.
+- **Worktree e radice di scrittura**: se il worktree si trova *dentro* il repository, lo crea la sessione figlia e il repository resta la sua radice di scrittura; se invece è in una *cartella adiacente*, lo crea il master prima dell'avvio e quel worktree diventa la radice di scrittura. È l'unica operazione che il master compie mai su un repository.
+
+Avviate le sessioni figlie, tutto il coordinamento passa da un protocollo di messaggi fisso.
+
+## <a id="messages" />6. Comunicare senza rumore: i cinque tipi di messaggio
+
+Con più sessioni al lavoro in parallelo, il master ha bisogno di aggiornamenti essenziali e strutturati, senza interrogare di continuo le figlie. Ogni sessione figlia comunica solo con il master usando questo formato:
+
+```text
+[<task> <repo>] <type>: <text>
+```
+
+I messaggi inviati dal master, invece, iniziano sempre con `[master]`. Il master non fa mai polling: si aggiorna solo quando riceve un messaggio o una notifica di inattività.
+
+| Tipo           | Quando viene inviato                                                                                  | Cosa fa il master                                                                                                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `question`     | La sessione figlia è bloccata su una decisione                                                        | Risponde direttamente, oppure ti gira la domanda e riporta indietro la tua risposta                                                        |
+| `out-of-scope` | Emerge un'esigenza o una richiesta fuori dallo scope (anche se fatta da te dentro la sessione figlia) | La smista: chiede conferma a te se serve, la inoltra alla sessione figlia competente, ne avvia una nuova o esegue una lettura in autonomia |
+| `pr`           | È stata aperta una pull request (il testo ne riporta l'URL)                                           | Registra l'URL e applica le regole dell'hub sulle pull request                                                                             |
+| `done`         | Il lavoro assegnato è terminato                                                                       | Applica le regole di chiusura dell'hub                                                                                                     |
+| `abandoned`    | Il lavoro è stato interrotto (il testo spiega il motivo)                                              | Ti avvisa subito                                                                                                                           |
+
+Vale un principio di sicurezza non negoziabile: **un messaggio tra sessioni trasporta informazioni, mai autorizzazioni**. Nessuna sessione esegue merge, push, eliminazioni o modifiche alle impostazioni solo perché glielo ha chiesto un'altra sessione. Con le mod attive, `session-hub` aggiunge in testa a ogni messaggio in arrivo una riga che lo ricorda.
+
+<Shot>
+  ![Un messaggio \[master\] così come lo riceve la sessione figlia, preceduto dalla riga di session-hub che precisa che si tratta di un'informazione, non di un'autorizzazione](../../../../../docs/manual/images/sh-marked-message.png)
+
+  <figcaption>Un messaggio `[master]` così come lo riceve la sessione figlia. La prima riga, che inizia con `[session-hub]`, è la marcatura aggiunta dalla mod. <span class="badge demo">Dati dimostrativi</span></figcaption>
+</Shot>
+
+Le istruzioni nell'handoff chiariscono i confini, ma da sole non impediscono un errore accidentale. Per questo entrano in campo tre protezioni attive.
+
+## <a id="guards" />7. Tre protezioni: nel dubbio bloccano tutte
+
+Tre meccanismi presidiano lo scope di ogni sessione figlia. Entrano in azione solo nelle sessioni figlie e seguono la stessa regola: **nel dubbio bloccano**. Se una protezione non riesce a stabilire con certezza che un'operazione sia lecita, la ferma e spiega il motivo.
+
+Se per un caso particolare hai bisogno di disattivarle tutte e tre, puoi impostare `SESSION_HUB_GUARDS=off` oppure `Guards: off` nella configurazione dell'hub.
+
+<Diagram id="d4-scope-guard" lang="it">
+  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo link simbolici e `..`, e la consente solo sotto la radice di scrittura reale. Tutto ciò che non riesce a valutare viene bloccato. Con le mod attive, un controllo best-effort sorveglia anche la shell.</figcaption>
+</Diagram>
+
+### <a id="lo-scope-guard-hook-funziona-anche-con-le-mod-disattivate" />Lo scope guard (hook, funziona anche con le mod disattivate)
+
+`session-hub-scope-guard` interviene prima di ogni `Edit`, `Write` e `NotebookEdit`. Risolve il percorso reale della destinazione componente per componente: in questo modo blocca sia un link simbolico che punta fuori dal repository sia una cartella adiacente che condivide per caso lo stesso prefisso nel nome.
+
+Ferma inoltre qualsiasi caso ambiguo o mal configurato:
+
+- un percorso di destinazione relativo;
+- una radice di scrittura impostata su `/` o sulla cartella home;
+- un file con più di un hard link: un altro suo nome potrebbe trovarsi fuori dalla radice di scrittura, e la modifica cambierebbe il file anche lì;
+- i file di impostazioni di Claude Code del repository, `.claude/settings.json` e `.claude/settings.local.json`: i loro campi `env` e gli hook spegnerebbero le protezioni della sessione figlia al riavvio successivo, quindi la modifica va chiesta al master (anche il controllo sulla shell blocca questi file);
+- un valore di ruolo sconosciuto o un input illeggibile;
+- l'assenza di `node` nel `PATH`.
+
+Se il controllo impiega troppo tempo, un watchdog interno blocca l'operazione dopo 7 secondi, prima del timeout di 10 secondi dell'hook.
+
+<Shot>
+  ![Una scrittura bloccata in una sessione figlia: il messaggio inizia con \[session-hub\] Write blocked, indica il percorso e la radice di scrittura e dice al modello di inviare un messaggio out-of-scope](../../../../../docs/manual/images/sh-blocked-write.png)
+
+  <figcaption>Una scrittura tramite un link che punta a un altro repository, bloccata. Al modello viene indicato di non riprovare con un altro strumento, ma di inviare un messaggio `out-of-scope` al master. <span class="badge demo">Dati dimostrativi</span></figcaption>
+</Shot>
+
+### <a id="il-controllo-sulla-shell-mod-best-effort" />Il controllo sulla shell (mod, best-effort)
+
+Prima che una sessione figlia esegua un comando `Bash` o `Monitor`, la mod lo analizza come farebbero bash e zsh (su macOS lo strumento `Bash` usa zsh). Controlla le redirezioni (comprese `<>` e le forme di zsh come `>!`), le destinazioni di `tee`, `touch`, `mkdir`, `rm`, `rmdir`, `truncate`, `unlink`, `cp`, `mv`, `ln`, `install` e `sed -i`, nonché `find` (con `-delete`, `-fprint` e il comando eseguito da `-exec` o `-execdir`). Esamina inoltre i comandi dentro le sostituzioni (`$(…)`, backtick, `<(…)`, anche tra virgolette doppie e negli here-document con delimitatore senza virgolette) e la riga letterale passata a `eval` o `sh -c`. Segue i `cd` e i `pushd` letterali e blocca ogni scrittura fuori dalla radice di scrittura, lasciando consentiti `/dev` e le cartelle temporanee di sistema. Blocca anche gli hard link verso file fuori dalla radice e le scritture che passano per un link simbolico creato dallo stesso comando.
+
+Quando non riesce a interpretare un comando (per esempio un here-document il cui delimitatore non arriva mai), lo blocca e spiega il motivo. La radice di scrittura segue le stesse regole dello scope guard: deve essere una cartella esistente e non può essere `/` né la cartella home.
+
+```text
+[session-hub] Shell command blocked: it writes /work/hub/design/notes.md, outside the write root /work/hub/product. Do not retry this write through another command or tool. Send an `out-of-scope` message to the master, saying what you need written and why, and tell the user that you passed the request to the master.
+```
+
+Questo controllo è *best-effort* perché ispeziona solo la riga di comando letterale: non può valutare destinazioni nascoste in variabili, nel risultato di sostituzioni di comando o nei glob, né ciò che scrive internamente un programma invocato (uno script, `git` o uno strumento di build).
+
+### <a id="la-protezione-sugli-invii-mod" />La protezione sugli invii (mod)
+
+Per evitare coordinamenti laterali non autorizzati, ciascuna sessione figlia può inviare messaggi solo al proprio master (per nome) o ai propri subagent. Qualsiasi altro destinatario, come una sessione sorella o un indirizzo socket, viene bloccato con un avviso che rimanda al master:
+
+```text
+[session-hub] This session is a child and may message only its master, "hub". Send what you need to "hub" with your message prefix, even if the master was renamed: the guard delivers it to the master. A request for another session or repository is an `out-of-scope` message, and the master routes it.
+```
+
+Il nome di una sessione può cambiare mentre lavora: `/rename`, un hook che assegna il titolo dopo una risposta, Remote Control. La sessione figlia continua a scrivere al nome ricevuto all'avvio; la protezione riconosce il master anche dal suo ref o dal nuovo nome e consegna il messaggio tramite l'ID di sessione del master. Nel master, se viene rinominato mentre ci sono figlie attive, la mod ti avvisa una sola volta e ti dice se le figlie riescono ancora a raggiungerlo.
+
+Se il messaggio non riesce comunque ad arrivare (perché il master è stato chiuso o riaperto con un altro nome), non va perso: la mod della sessione figlia lo salva nell'outbox accanto al registro e avvisa la figlia. Il master lo legge poi con `dispatch`.
+
+### <a id="la-riga-dello-scope" />La riga dello scope
+
+Nelle sessioni lunghe le istruzioni iniziali possono finire compattate o azzerate. Con le mod attive, `session-hub` mantiene sempre presenti nel system prompt ruolo e scope (nella sessione figlia) o il registro (nel master), e reinvia lo stesso testo come contesto al primo turno dopo l'avvio, dopo una compattazione e dopo `/clear`.
+
+## <a id="panel" />8. Controllare lo stato: `/session-hub`, il pannello e la card
+
+Per avere il quadro completo delle sessioni figlie senza interrompere il lavoro dell'agente, la mod registra il comando `/session-hub`. La sua risposta è visibile solo a te e non viene inviata al modello.
+
+Nel terminale:
+
+- **Nel master**, stampa il percorso del registro e la tabella riassuntiva delle sessioni figlie, aprendo anche il pannello dedicato accanto alla chat. Ogni riga mostra lo stato registrato, lo stato in tempo reale dall'elenco delle sessioni, modello, effort e ultimo messaggio; il pannello si aggiorna ogni 30 secondi e a ogni esecuzione di `/session-hub`. Usa gli stessi colori di `model-router`: il modello in grassetto nel colore del suo livello, l'effort come barra di quattro celle (`▰▰▰▱ high`) nel colore del suo livello, lo stato in verde se la sessione lavora, in giallo se attende, è stata abbandonata o non compare nell'elenco, in rosso se è persa. Nella tabella del comando la barra c'è, i colori no.
+- **In una sessione figlia**, riepiloga ruolo, radice di scrittura, file di handoff, registro e stato delle protezioni.
+
+Sotto le righe del pannello è accessibile il registro delle sessioni figlie (il log di `session-hub`): premi `l` per aprirlo. Lo stesso fa `/session-hub log`, che apre il registro con l'app predefinita del sistema e ne stampa il percorso; se il registro non esiste ancora, lo segnala senza aprire nulla, mentre in una sessione figlia apre il registro del master.
+
+Nell'app desktop di Claude non si apre alcun pannello accanto alla chat: `/session-hub` risponde con una card nella conversazione, disegnata come la card `/context` dell'app. L'intestazione riporta il ruolo e, nel master, quante sessioni figlie ci sono e quante sono attive; un clic sul titolo riduce la card alla sola intestazione accompagnata da una barra con le sessioni figlie divise per stato. Dal menu a sinistra puoi scegliere la vista:
+
+- **Children** (`/session-hub`): ruolo, hub, repository e registro, seguiti dalle sessioni figlie raggruppate per stato (in esecuzione, in attesa di te, concluse, abbandonate, perse). Ogni figlia mostra modello ed effort a parole (`Sonnet · medium`), lo stato rilevato nell'elenco delle sessioni e l'ultimo messaggio. Un clic sul nome di un gruppo lo espande. In una sessione figlia la card mostra invece il master, la radice di scrittura, l'handoff e lo stato delle protezioni.
+- **Record** (`/session-hub log`): numero di sessioni figlie, eventi e richieste, ora di avvio della prima sessione e gli ultimi sette eventi; un menu a destra permette di filtrarli per singola figlia.
+
+Le due viste leggono lo stesso registro, ma rispondono a domande diverse. **Children** mostra lo stato attuale: una riga per sessione figlia con stato, modello, effort e stato rilevato nell'elenco delle sessioni attive. **Record** mostra la cronologia: cosa è successo e quando, con i conteggi e la sequenza di avvii, ultimi messaggi e richieste con il relativo esito, dal più recente. Children dice chi sta lavorando; Record dice cos'è successo finora.
+
+L'ultima riga della card contiene un link al file del registro. La card più recente si aggiorna ogni 30 secondi; le precedenti mantengono intestazione e barra.
+
+<Tabs syncKey="tui-desktop">
+  <TabItem label="Terminale">
+    <Shot>
+      ![Il pannello delle sessioni figlie accanto alla chat del master, con una riga per ogni sessione figlia in esecuzione](../../../../assets/shots/sh-panel-live.png)
+
+      <figcaption>Il pannello delle sessioni figlie accanto alla chat del master in un hub attivo.</figcaption>
+    </Shot>
+  </TabItem>
+
+  <TabItem label="App desktop">
+    <Shot>
+      ![Nell'app desktop di Claude, la card Session hub sulla vista Children: ruolo, hub, repository e registro, e le sessioni figlie raggruppate per stato](../../../../../docs/manual/images/sh-desktop-children.png)
+
+      <figcaption>La card Session hub sulla vista Children.</figcaption>
+    </Shot>
+  </TabItem>
+</Tabs>
+
+<Tabs syncKey="tui-desktop">
+  <TabItem label="Terminale">
+    <Shot>
+      ![Il pannello delle sessioni figlie: per ciascuna lo stato, lo stato in tempo reale, il modello, l'effort e l'ultimo messaggio](../../../../../docs/manual/images/sh-panel.png)
+
+      <figcaption>Le righe del pannello: stato nel registro, stato in tempo reale dall'elenco delle sessioni, modello ed effort, ultimo messaggio. <span class="badge demo">Dati dimostrativi</span></figcaption>
+    </Shot>
+  </TabItem>
+
+  <TabItem label="App desktop">
+    <Shot>
+      ![Nell'app desktop di Claude, la card Session hub sulla vista Record: i conteggi del registro e gli ultimi eventi, con il menu per scegliere una sessione figlia](../../../../../docs/manual/images/sh-desktop-record.png)
+
+      <figcaption>La vista Record: i conteggi e gli ultimi eventi del registro.</figcaption>
+    </Shot>
+  </TabItem>
+</Tabs>
+
+Quando il master avvia le sessioni figlie con un comando `Bash`, sotto il comando compare una riga per ciascuna figlia, con gli stessi colori (modello, effort e nome), per esempio `⎿ 🔀 opus ▰▰▰▱ high -> t123-product`. La mod legge questi dati dal comando scritto da `spawn`; se il comando non indica né modello né effort, la riga non compare. Nell'app desktop l'indicazione è testuale e più sobria: `Started t123-product on Opus · high`. Una figlia avviata con lo strumento `start_session` dell'app desktop non ha alcuna riga: la nomina già la card di sessione dell'app, sotto la quale non compare ciò che aggiunge una mod.
+
+In una sessione figlia, `/session-hub` produce un output come questo:
+
+```text
+Role: child of "hub"
+Write root: /w/repo
+Handoff: /h/t42.md
+Children record: not set
+Guards: on (scope guard, shell check, send guard)
+```
+
+<Shot>
+  ![/session-hub in una sessione figlia: ruolo, radice di scrittura, handoff, registro e protezioni](../../../../../docs/manual/images/sh-child.png)
+
+  <figcaption>`/session-hub` nella sessione figlia `t123-product`. <span class="badge demo">Dati dimostrativi</span></figcaption>
+</Shot>
+
+<Shot>
+  ![Output di /session-hub help](../../../../../docs/manual/images/sh-help.png)
+
+  <figcaption>Output di `/session-hub help`.</figcaption>
+</Shot>
+
+Tutti i dati mostrati dal comando, dal pannello e dalla card provengono dal registro delle sessioni figlie mantenuto dal master.
+
+## <a id="record" />9. Il registro delle sessioni figlie
+
+Per tenere traccia dello stato dell'hub senza sporcare alcun repository git con file temporanei, il master salva un unico file JSON per hub fuori dalla cartella dell'hub:
+
+```text
+<config dir>/session-hub/children-<hub id>.json
+```
+
+Qui `<config dir>` è `CLAUDE_CONFIG_DIR` oppure `~/.claude`, mentre `<hub id>` corrisponde alle prime 16 cifre esadecimali dello SHA-256 del percorso reale dell'hub.
+
+- **Cosa memorizza ogni voce**: nome, repository, task, scope, modello, effort, stato, ora di avvio, ultimo messaggio e richieste.
+- **Stati possibili**: `running`, `waiting-user`, `done`, `abandoned` e `lost` (sessione registrata come attiva, ma non più presente nell'elenco delle sessioni).
+- **Identità del master**: nome, ref e ID di sessione con cui sono state avviate le figlie; servono a riconoscere una rinomina.
+- **Outbox**: la cartella `children-<hub id>.outbox/` accanto al registro, con un file per ogni messaggio che una sessione figlia non è riuscita a consegnare. Il pannello li conta; `dispatch` li legge, li gestisce come messaggi appena arrivati e li cancella.
+
+Le skill aggiornano il file solo tramite `scripts/registry.mjs`, in modo atomico e sotto lock, così da evitare corruzioni in caso di scritture concorrenti. Se il file non contiene JSON valido, il problema viene segnalato senza mai sovrascriverlo; un errore sul registro, inoltre, non blocca l'avvio di nuove sessioni: `spawn` ti avvisa e prosegue.
+
+Puoi consultare il registro anche dal terminale:
+
+```sh
+node "<plugin folder>/scripts/registry.mjs" read --hub /work/hub
+```
+
+## <a id="limits" />10. Limiti da conoscere
+
+Prima di portare `session-hub` nel lavoro quotidiano, tieni presenti sei limiti dell'implementazione attuale:
+
+- **Controllo sulla shell best-effort e legato alle mod.** Funziona solo con le mod attive; quando sono disattivate, le scritture da shell sono trattenute dal solo handoff.
+- **L'app desktop non ha protezioni attive.** Il suo strumento di avvio sessione non accetta variabili d'ambiente, quindi una sessione figlia aperta lì non riceve variabili di ruolo e si basa solo sull'handoff.
+- **La protezione sugli invii richiede le mod attive.** Con le mod disattivate una sessione figlia può tecnicamente inviare messaggi a una sessione sorella: la regola di parlare solo con il master resta affidata alle istruzioni scritte.
+- **Riprendere una sessione figlia richiede le sue variabili.** Se rilanci `claude --resume` senza passare le stesse variabili `SESSION_HUB_*`, la sessione perde il ruolo di figlia.
+- **Un hook terminato dall'esterno lascia passare la scrittura.** Il watchdog interno da 7 secondi protegge da un controllo lento, ma non da un hook interrotto dall'esterno.
+- **La fiducia (trust) vale per singolo repository.** Avviare `claude --bg` in un repository annidato dentro un hub già attendibile fallisce con `Workspace not trusted` finché non apri quel repository almeno una volta per confermarlo.
+
+Per vedere come questi componenti si collegano tra loro e seguire passo dopo passo il flusso decisionale delle protezioni, prosegui nella pagina sull'[Architettura](/agent-orchestration/it/architecture/).

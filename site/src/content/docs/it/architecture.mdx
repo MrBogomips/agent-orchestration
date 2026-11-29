@@ -1,0 +1,272 @@
+---
+title: "Architettura"
+description: "Come sono costruiti i due plugin: componenti, flussi, protezioni, griglia, judge e stato su disco."
+---
+
+import Diagram from '../../../components/Diagram.astro';
+import Version from '../../../components/Version.astro';
+
+<p class="lede">Questa pagina descrive come sono costruiti i due plugin nella versione rilasciata (session-hub <Version of="session-hub" /> e model-router <Version of="model-router" />): da quali componenti sono formati, come interagiscono, quali file salvano su disco e come reagiscono quando qualcosa va storto.</p>
+
+## <a id="overview" />Due plugin, due problemi
+
+Quando lavori su più repository in Claude Code ti trovi davanti a due esigenze distinte: coordinare più sessioni isolate senza che si pestino i piedi e scegliere modello ed effort adatti a ogni attività delegata senza andare a intuito. Per tenere le responsabilità separate, il sistema è diviso in due plugin autonomi.
+
+<Diagram id="d1-hub" lang="it">
+  <figcaption>Il master nella radice dell'hub avvia una sessione figlia per ogni repository; ciascuna è vincolata alla propria radice di scrittura, mentre `model-router` sceglie modello ed effort a ogni avvio.</figcaption>
+</Diagram>
+
+| Plugin         | In una riga                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session-hub`  | Una sessione master nella radice dell'hub avvia una sessione figlia per repository, assegna a ciascuna uno scope, smista le richieste e tiene aggiornato il registro delle sessioni figlie.                    |
+| `model-router` | Un'unica griglia decide modello ed effort per ogni subagent, sessione figlia o agente di workflow; una mod instrada gli avvii di subagent privi di modello e misura in locale i risultati di ogni scelta.      |
+
+Poiché risolvono problemi diversi, i due plugin sono progettati per restare indipendenti pur collaborando senza attriti quando li installi insieme.
+
+## <a id="independence" />Indipendenza e contratto condiviso
+
+Puoi usare ciascun plugin da solo oppure installarli insieme: `session-hub` non richiede mai `model-router`, e `model-router` non sa nulla dell'esistenza di un hub. Nei pochi punti di contatto, una skill richiama l'altra per esteso (`<plugin>:<skill>`) e verifica a runtime se è presente.
+
+La griglia sta in un solo posto, `model-router:choose-model`, e `session-hub` non ne tiene alcuna copia. Quando `session-hub:spawn` deve stabilire modello ed effort per una sessione figlia, applica la prima regola in ordine di precedenza che restituisce un valore:
+
+1. Ciò che hai indicato esplicitamente nella conversazione.
+2. Le chiavi *Model* ed *Effort* configurate nell'hub, per repository o per tipo di lavoro.
+3. `model-router:choose-model`, se installata, applicata all'handoff della sessione figlia.
+4. Il `--model` e l'`--effort` del master; il resoconto segnala esplicitamente che la sessione figlia li eredita.
+
+Per evitare che una modifica a un plugin rompa l'altro, tutto ciò che l'uno può dare per scontato sull'altro è fissato in un contratto condiviso nei documenti di design del repository. Ogni cambiamento passa prima dal contratto, in una pull request dedicata, e solo dopo i plugin si adeguano. Il contratto definisce:
+
+- l'ordine di precedenza appena visto;
+- i flag di avvio `--model` e `--effort`;
+- i nomi fissi delle variabili d'ambiente `SESSION_HUB_*`;
+- le regole di nomenclatura e i percorsi in cui ciascun plugin salva il proprio stato.
+
+Ogni elemento visibile all'esterno porta il nome del plugin a cui appartiene, così sai sempre da dove arriva un messaggio o un file: l'hook `session-hub-scope-guard`, le mod e i comandi `session-hub` e `model-router`, il prefisso `[session-hub]` nei messaggi di blocco, l'indicatore `🔀` nell'output del router, le variabili `SESSION_HUB_*` e le cartelle di stato `session-hub/` e `model-router/`.
+
+## <a id="components" />Componenti
+
+Ogni plugin combina skill testuali, script Node senza dipendenze esterne e, quando le mod sono attive, una mod che estende l'interfaccia e gli hook di Claude Code.
+
+### <a id="session-hub" />`session-hub`
+
+| Componente                | Tipo   | Ruolo                                                                                                                                                                                  |
+| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session-hub:dispatch`    | skill  | Lato master: per ogni repository decide se legge il master, se legge un subagent oppure se serve una sessione figlia; gestisce i messaggi in arrivo e smista le richieste fuori scope. |
+| `session-hub:spawn`       | skill  | Avvia una sessione figlia per repository nell'ambiente rilevato, con scope, modello, effort, variabili di ruolo e handoff, e la aggiunge al registro delle sessioni figlie.            |
+| `session-hub:setup`       | skill  | Crea o aggiorna la sezione `## Child sessions` dell'hub solo dopo una tua conferma esplicita.                                                                                          |
+| `session-hub-scope-guard` | hook   | `PreToolUse` su `Edit`, `Write` e `NotebookEdit`, definito in `hooks/hooks.json` e implementato in `hooks/scope-guard.mjs`.                                                            |
+| `scripts/registry.mjs`    | script | Unico componente che scrive il registro delle sessioni figlie: legge il file, unisce le modifiche e lo riscrive in modo atomico sotto lock.                                            |
+| `session-hub`             | mod    | Caricata dallo stesso `hooks.json`: aggiunge guardia di invio, controllo sulla shell, marcatura dell'origine, riga di scope, pannello delle sessioni figlie e comando `/session-hub`.  |
+
+### <a id="model-router" />`model-router`
+
+| Componente                                       | Tipo   | Ruolo                                                                                                                                                                          |
+| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model-router:choose-model`                      | skill  | Definisce la griglia e guida l'agente a passare modello ed effort espliciti a ogni avvio.                                                                                      |
+| `model-router:setup`                             | skill  | Crea o aggiorna la sezione `## Model routing` di un progetto solo dopo una tua conferma esplicita.                                                                             |
+| `model-router:report`                            | skill  | Esegue `scripts/report.mjs` senza calcolare nulla in proprio.                                                                                                                  |
+| `model-router`                                   | mod    | `hooks/model-router.tsx`: instrada gli avvii senza modello, mostra la riga `🔀` sotto le chiamate `Agent`, registra gli eventi del ciclo di qualità ed espone `/model-router`. |
+| `lib/*.mjs`                                      | moduli | Moduli ES condivisi tra la mod e gli script: prompt e risposta del judge, tabella di routing, esiti, aggregati, righe della vista d'uso e pagina del report.                   |
+| `scripts/compact.mjs`, `report.mjs`, `usage.mjs` | script | Script Node senza dipendenze per la compattazione, la pagina del report e i dati della vista d'uso.                                                                            |
+| `grid.json`                                      | dati   | La griglia in formato leggibile da programma, con la scelta abituale di ogni classe di attività; da qui viene generato il prompt del judge.                                    |
+
+In entrambi i plugin, le skill e l'hook classico funzionano anche con le mod disattivate. Per usare le funzioni introdotte dalle mod occorre invece attivarle su Claude Code `2.1.329` o successivo.
+
+## <a id="roles" />Ruoli
+
+Per applicare i controlli solo dove servono, lasciando intatte le normali sessioni fuori dall'hub, i plugin devono sapere con certezza quale ruolo ha la sessione corrente. Un controllo di sicurezza non può indovinarlo leggendo la conversazione: ogni sessione è quindi classificata in modo esplicito come **sessione figlia**, **master** oppure **nessuna delle due**.
+
+| Ruolo             | Come lo assume una sessione                                                                                                                                                                                                                                 | Cosa fanno i plugin                                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sessione figlia   | Il comando di avvio imposta `SESSION_HUB_ROLE=child` (se ne occupa `spawn`).                                                                                                                                                                                | Lo scope guard controlla ogni modifica ai file; con le mod attive si aggiungono la guardia di invio, il controllo sulla shell, la marcatura dell'origine e la riga di scope. |
+| Master            | Non serve alcuna variabile: è una sessione nell'hub che esegue `dispatch` o `spawn`. Con le mod attive, lo è anche una sessione che invoca lo script del registro con un percorso assoluto letterale o la cui cartella ha già sessioni figlie nel registro. | Le skill avviano le sessioni figlie e aggiornano il registro; con le mod attive si aggiungono il pannello delle sessioni figlie e la riga di scope.                          |
+| Nessuna delle due | Qualsiasi altro caso.                                                                                                                                                                                                                                       | Lo scope guard esce subito senza leggere l'input; la mod non blocca e non marca nulla.                                                                                       |
+
+La lettura delle variabili d'ambiente segue una regola prudente, così un refuso non può mai disattivare i controlli:
+
+- il valore viene letto ignorando la differenza tra maiuscole e minuscole e gli spazi iniziali o finali;
+- qualsiasi valore diverso da stringa vuota, `none`, `master` o `child` fa scattare il blocco su tutte le guardie.
+
+Alla sessione figlia vengono propagate anche `SESSION_HUB_MASTER`, `SESSION_HUB_MASTER_REF`, `SESSION_HUB_MASTER_SESSION_ID`, `SESSION_HUB_SCOPE_ROOT`, `SESSION_HUB_HANDOFF`, `SESSION_HUB_REGISTRY` e `SESSION_HUB_GUARDS`. Nome, ref e ID di sessione identificano il master: il nome può cambiare, l'ID di sessione no.
+
+## <a id="spawn-flow" />Il flusso di spawn
+
+Quando chiedi al master di intervenire su uno o più repository, l'avvio di una sessione figlia segue otto passaggi:
+
+1. Affidi al master un lavoro che coinvolge uno o più repository; `dispatch` stabilisce che serve una sessione figlia.
+2. Il master riconcilia il registro delle sessioni figlie con i nomi delle sessioni effettivamente attive: quelle che non risultano più in esecuzione vengono segnate come `lost`.
+3. Verifica che non esista già un duplicato attivo, poi determina ambiente, nome, eventuale worktree, radice di scrittura e scope.
+4. Ricava modello ed effort da quanto hai chiesto o dalle chiavi dell'hub; se mancano, interpella `model-router:choose-model` (se installata); se manca anche questa, eredita modello ed effort del master.
+5. Scrive l'handoff fuori dall'hub (su file, oppure inline per l'app desktop).
+6. Avvia la sessione figlia con i flag propagati, i flag specifici della sessione figlia e le variabili `SESSION_HUB_*`; Claude Code parte nel repository e l'hook dell'handoff inserisce il testo dell'handoff nel contesto.
+7. Registra la sessione figlia come `running` e ti mostra il resoconto per ciascuna: repository, radice di scrittura, modello ed effort, ambiente ed eventuali avvertenze.
+8. Da quel momento, ogni chiamata `Edit`, `Write` e `NotebookEdit` della sessione figlia passa per lo scope guard.
+
+Il registro delle sessioni figlie non blocca mai un avvio: se `registry.mjs` restituisce un errore, `spawn` ti avvisa e fa partire comunque la sessione figlia.
+
+Quando invece una sessione figlia ha bisogno di qualcosa fuori dal proprio scope, la richiesta percorre il tragitto inverso passando sempre dal master.
+
+<Diagram id="d5-out-of-scope" lang="it">
+  <figcaption>Smistamento di una richiesta fuori scope: se serve una decisione viene chiesta a te; se si tratta di un compito riservato al master o di una lettura consentita, se ne occupa il master; negli altri casi si invia un follow-up a una sessione figlia attiva titolare del repository, oppure ne avvia una nuova. La sessione figlia richiedente riceve sempre conferma di cosa succederà.</figcaption>
+</Diagram>
+
+## <a id="scope-guard" />Lo scope guard
+
+Le istruzioni nell'handoff indicano alla sessione figlia dove lavorare, ma non impediscono di fatto una scrittura fuori posto. Per trasformare lo scope in un confine reale, l'hook esegue `node "${CLAUDE_PLUGIN_ROOT}/hooks/scope-guard.mjs"` prima di ogni chiamata a `Edit`, `Write` e `NotebookEdit`, con un timeout di 10 secondi. Gira in tutte le sessioni, ma interviene solo nelle sessioni figlie: esce con codice `0` per consentire la chiamata, oppure con codice `2` per bloccarla spiegando il motivo al modello.
+
+<Diagram id="d4-scope-guard" lang="it">
+  <figcaption>Decisione dello scope guard: fuori da una sessione figlia consente subito; al suo interno ogni controllo non superato blocca la chiamata ed è ammesso solo un percorso reale sotto la radice di scrittura reale.</figcaption>
+</Diagram>
+
+- **Percorsi reali.** Sia la radice di scrittura sia la destinazione vengono risolte componente per componente seguendo i link simbolici: un link dentro la radice che punta all'esterno viene bloccato. Un percorso è considerato interno solo se coincide con la radice o inizia con la radice seguita da un separatore.
+- **Solo percorsi assoluti.** Una destinazione relativa o che inizia con `~` viene bloccata; impostare `/` o la cartella home come radice di scrittura è trattato come un errore di configurazione.
+- **Nel dubbio blocca.** Ruolo sconosciuto, radice mancante o non valida, input illeggibile, chiamata priva di percorso, percorso non risolvibile o errore interno causano sempre un blocco. Se `node` stesso non riesce a partire, il wrapper di shell in `hooks.json` controlla il ruolo e blocca la chiamata a meno che la sessione non sia una sessione figlia oppure le guardie siano disattivate.
+- **Anticipo sul timeout.** Claude Code tratta un hook che supera il timeout come un errore non bloccante; per non lasciare passare nulla, lo scope guard blocca di propria iniziativa dopo 7 secondi.
+
+Lo scope guard protegge gli strumenti di modifica dei file anche senza mod. Quando le mod sono attive, `session-hub` estende la copertura ai messaggi tra sessioni, alla shell e all'interfaccia.
+
+## <a id="sh-mod" />La mod `session-hub`
+
+Una sessione figlia può comunque tentare di scrivere tramite shell o di contattare direttamente una sessione sorella, mentre dal master hai bisogno di tenere d'occhio lo stato delle sessioni avviate. A tutto questo pensa la mod di `session-hub`, caricata dalla voce `modules` dello stesso `hooks/hooks.json`, con la logica scritta in semplici moduli `.mjs`.
+
+La mod non scrive alcun file su disco: legge il registro delle sessioni figlie, conserva il resto nella memoria della sessione e lo ricostruisce quando la sessione viene ripresa.
+
+| Funzione                       | Dove                    | Evento                             | Comportamento                                                                                                                                                                                                                                                                                                       |
+| ------------------------------ | ----------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guardia di invio               | sessione figlia         | `session.send`                     | Consente l'invio solo al master e ai subagent della sessione stessa; riconosce il master anche dopo una rinomina e gli consegna i messaggi tramite il suo ID di sessione; salva nell'outbox i messaggi che non riesce a consegnare; rifiuta qualsiasi altro destinatario indicando il master nella motivazione.     |
+| Controllo sulla shell          | sessione figlia         | `tool.call` su `Bash`              | Best-effort: blocca le redirezioni e i comandi che scrivono file con destinazione fuori dalla radice di scrittura.                                                                                                                                                                                                  |
+| Marcatura dell'origine         | sessione figlia         | `session.receive`, `prompt.submit` | Aggiunge una riga a ogni messaggio ricevuto da un'altra sessione per ricordare che ha valore informativo, mai di autorizzazione.                                                                                                                                                                                    |
+| Riga di scope                  | sessione figlia, master | `prompt.compose`, `prompt.submit`  | Inserisce ruolo e scope (o il registro) nel prompt di sistema e come contesto dopo l'avvio, la compattazione e `/clear`.                                                                                                                                                                                            |
+| Pannello delle sessioni figlie | master                  | `ui.render`, `command.run`         | Mostra una riga per sessione figlia con lo stato in tempo reale ricavato dall'elenco delle sessioni e conta i messaggi in attesa nell'outbox; si aggiorna con `/session-hub` e ogni 30 secondi.                                                                                                                     |
+| Avviso di rinomina             | master                  | `command.run`, timer               | Se il master è stato rinominato mentre le sessioni figlie lavorano, lo segnala una volta e indica se riescono ancora a raggiungerlo.                                                                                                                                                                                |
+
+La guardia di invio e il controllo sulla shell nel dubbio bloccano; la marcatura dell'origine, la riga di scope e il pannello si limitano a informare e non bloccano mai. Se una mod gestita dall'organizzazione viene eseguita per prima e salta un evento, la mod ripiega inviando la riga di scope come contesto.
+
+Sia le skill sia la mod di `session-hub` leggono e aggiornano un solo archivio condiviso: il registro delle sessioni figlie.
+
+## <a id="record" />Il registro delle sessioni figlie
+
+Per tracciare le sessioni figlie senza sporcare l'hub o i repository, ed evitare corruzioni quando più comandi accedono allo stesso file, `session-hub` salva il registro in:
+
+```text
+<config dir>/session-hub/children-<hub id>.json
+```
+
+L'identificativo `<hub id>` corrisponde alle prime 16 cifre esadecimali dello SHA-256 del percorso reale dell'hub normalizzato in Unicode NFC, così lo stesso hub raggiunto tramite un link simbolico ottiene sempre lo stesso ID. La cartella viene creata con permessi `0700`, il file del registro e il relativo lock con `0600`.
+
+- **Comandi:** `path`, `read`, `upsert`, `status`, `request` e `reconcile`, ciascuno con `--hub` (e `--file` per un registro in un altro percorso). Un'opzione non prevista dal comando fa terminare l'esecuzione con errore senza scrivere nulla, e un percorso che ricade dentro l'hub, anche attraverso un link o una cartella non ancora creata, viene rifiutato.
+- **Lock:** un file esclusivo `<record>.lock`; chi scrive attende fino a 5 secondi. Un lock più vecchio di 30 secondi, o il cui processo è terminato, viene considerato obsoleto e rilevato in modo atomico, così due processi non possono cancellarsi il lock a vicenda.
+- **Scritture atomiche:** scrittura su un file temporaneo nella stessa cartella, flush su disco e rinomina sopra il registro.
+- **Mai sovrascritto se illeggibile:** un file che non contiene JSON valido, o che appartiene a una versione più recente del formato, viene segnalato e lasciato intatto così puoi esaminarlo.
+- **Stati:** `running` → `waiting-user`, `done`, `abandoned` o `lost`; `reconcile` segna come `lost` ogni voce attiva assente dall'elenco delle sessioni e rifiuta un elenco vuoto.
+
+## <a id="grid" />La griglia e `grid.json`
+
+In `model-router`, le regole di scelta del modello servono in tre punti: nelle skill in prosa, nel prompt del judge e nel ciclo di qualità. Tenerle allineate a mano sarebbe fragile, quindi `grid.json` fa da sorgente leggibile da programma per tutto il plugin. Contiene:
+
+- i livelli in ordine di verifica e l'ordine di prezzo;
+- i valori di effort e le relative domande;
+- le sei classi di attività con la scelta abituale di ciascuna;
+- il formato dei tag e la mappatura del judge (`fast` = `haiku`, `balanced` = `sonnet`, `deep` = `opus`).
+
+<Diagram id="d7-grid" lang="it">
+  <figcaption>La griglia: quattro livelli, quattro domande per l'effort, sei classi di attività.</figcaption>
+</Diagram>
+
+`choose-model` espone la stessa griglia in prosa per l'agente, mentre `setup` elenca i valori che un progetto può configurare. Per impedire che i tre file divergano, `grid.test.mjs` fallisce non appena si disallineano: ogni modifica alla griglia aggiorna quindi `grid.json` ed entrambe le skill insieme.
+
+A runtime, la mod del router legge livelli, domande sull'effort e classi di attività da `grid.json` per costruire il prompt del judge, mentre il ciclo di qualità usa la scelta abituale di ogni classe di attività come stima a priori.
+
+## <a id="router-mod" />La mod del router
+
+La mod di `model-router` svolge tre compiti: instrada gli avvii privi di modello esplicito, interpella il judge per classificare il lavoro e registra gli eventi che alimentano il ciclo di qualità.
+
+### <a id="routing" />Routing
+
+Quando parte un subagent tramite il tool `Agent`, la mod non può limitarsi a riscrivere l'input in un solo hook: in modalità di permessi automatica, Claude Code rifiuta una chiamata il cui input è stato modificato da un hook dopo la revisione. Per questo il lavoro è diviso in tre passaggi:
+
+1. Un hook `tool.call` valuta il caso, interpella il judge se necessario e inoltra la chiamata invariata.
+2. Il successivo hook `agent.spawn` imposta il modello rispetto a quello del chiamante e registra la decisione.
+3. Un hook `turn.step` applica l'effort scelto a ogni richiesta al modello inviata dal subagent.
+
+<Diagram id="d8-routing" lang="it">
+  <figcaption>I casi di routing: modello esplicito, fork, ripresa, agente a modello fisso o di un plugin e routing disattivato restano invariati; un avvio senza modello passa dal judge e si applicano le soglie.</figcaption>
+</Diagram>
+
+### <a id="il-judge" />Il judge
+
+Classificare un'attività al volo deve costare poco, finire in pochi secondi e non farsi manipolare dal testo del compito. Il judge rispetta questi vincoli in quattro modi:
+
+- **Budget stretto:** una singola chiamata sul livello `fast`, con effort `low`, limitata a 300 token e a un timeout di 8 secondi.
+- **Prompt sicuro:** generato da `grid.json`; il testo del compito viene troncato a 4.000 caratteri, racchiuso come blocco dati con l'escape dei tag di chiusura.
+- **Risposta strutturata:** un oggetto JSON con livello, confidenza, effort, confidenza sull'effort, rischio e classe di attività.
+- **Soglie prudenti:** per scendere di livello serve una confidenza ≥ 0,6, per salire basta ≥ 0,3; un rischio superiore a 0,7, oppure un tag `!`, forza il livello `deep` e un effort almeno `high`.
+
+<Diagram id="d11-judge" lang="it">
+  <figcaption>Il judge dall'input alla decisione.</figcaption>
+</Diagram>
+
+### <a id="il-ciclo-di-qualita" />Il ciclo di qualità
+
+Una scelta di routing va giudicata dai risultati reali, non solo dall'intuito iniziale. Per questo la mod accoda eventi `decision`, `spawn`, `signal`, `report` e `session-end` in `events.jsonl`.
+
+La compattazione (eseguita all'apertura della sessione, dalla vista d'uso e dal report) trasforma questi eventi in statistiche utilizzabili:
+
+1. Determina l'esito di ogni attività la cui finestra di rilavorazione si è chiusa e lo accoda come voce `outcome`.
+2. Incorpora gli esiti in celle classe di attività × livello × effort su due ambiti (utente e progetto), con decadimento temporale e la griglia come stima a priori.
+
+La pagina del report e la vista d'uso condividono la stessa logica di aggregazione (`lib/usage-data.mjs`), così i numeri coincidono sempre. Fino alla versione `0.3` il router si limita a raccogliere e mostrare questi dati, senza usarli per modificare le decisioni.
+
+<Diagram id="d9-stats" lang="it">
+  <figcaption>Eventi, esiti, celle: come il ciclo di qualità trasforma le esecuzioni dei subagent in numeri.</figcaption>
+</Diagram>
+
+**Previsto per una versione successiva (ancora provvisorio):** con `adapt` attivo, selezione tramite Thompson sampling tra la scelta della griglia e le celle adiacenti, usando la griglia come stima a priori; esplorazione limitata al 10% delle decisioni recenti di una classe di attività e nessuna esplorazione sugli avvii rischiosi; scrittura di `recommendations.json` durante la compattazione così `choose-model` può leggerlo.
+
+## <a id="state" />Stato su disco
+
+Nessuno dei due plugin scrive file di stato dentro un hub o un repository, così gli alberi di lavoro restano puliti. Tutto lo stato risiede nella cartella di configurazione attiva (`CLAUDE_CONFIG_DIR` se impostata, altrimenti `~/.claude`), a eccezione degli handoff temporanei.
+
+| Percorso                                                       | Plugin         | Contenuto                                                                                                                         |
+| -------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `session-hub/children-<hub id>.json` e `.lock`                 | `session-hub`  | Il registro delle sessioni figlie e il relativo lock                                                                              |
+| `<scratchpad or mktemp -d>/<name>-handoff.md`                  | `session-hub`  | Un file di handoff per sessione figlia, salvato fuori dall'hub                                                                    |
+| `model-router/events.jsonl`                                    | `model-router` | Decisioni, avvii, segnali, report, chiusure di sessione ed esiti (solo in accodamento)                                            |
+| `model-router/archive/`                                        | `model-router` | Il log degli eventi ruotato dalla compattazione oltre i 32 MB: conserva esiti, decisioni e avvii, e dopo 90 giorni solo gli esiti |
+| `model-router/quality/user.json`, `quality/projects/<id>.json` | `model-router` | Aggregati di qualità per utente e per progetto                                                                                    |
+| `model-router/quality/state.json`, `quality/.lock`             | `model-router` | Posizione della compattazione e relativo lock (obsoleto dopo 2 minuti)                                                            |
+| `model-router/options.json`                                    | `model-router` | Le opzioni usate dalla compattazione e dal report                                                                                 |
+| `model-router/report.html`                                     | `model-router` | La pagina locale del report                                                                                                       |
+| `model-router/quality/recommendations.json`                    | `model-router` | Suggerimenti per classe di attività, letti se presenti; nessuna versione li scrive ancora                                         |
+
+Le uniche scritture che possono toccare un hub o un progetto riguardano due sezioni di configurazione (`## Child sessions` nell'hub e `## Model routing` nel progetto), create solo dopo una tua conferma esplicita e senza mai farne il commit.
+
+## <a id="failure" />Comportamento in caso di errore
+
+Non tutti gli errori hanno lo stesso peso: violare lo scope di un repository può danneggiare del codice, mentre saltare un'ottimizzazione di modello al massimo rallenta o rende più costosa una chiamata. Per questo i due plugin reagiscono in modo opposto.
+
+### <a id="session-hub-nel-dubbio-blocca" />`session-hub`: nel dubbio blocca
+
+Una guardia che non riesce a valutare una chiamata in una sessione figlia la blocca spiegando il motivo. Un registro corrotto, un formato più recente o un lock impossibile da acquisire fermano la scrittura e lasciano il file intatto. Un problema del registro però non ferma mai il lavoro: le skill ti avvisano e proseguono senza registrare.
+
+### <a id="model-router-in-caso-di-errore-lascia-passare" />`model-router`: in caso di errore lascia passare
+
+Un errore non ferma mai il lavoro. Un guasto del judge, un timeout o una risposta illeggibile lasciano l'avvio invariato; ogni hook ha un `catch` che lascia proseguire l'evento. Se manca il file dei suggerimenti, decide solo la griglia. Una compattazione interrotta può essere ripetuta senza rischi.
+
+Il principio è semplice: una guardia che lascia passare per sbaglio una scrittura viola lo scope che deve difendere, mentre un router che blocca per sbaglio un avvio ferma un lavoro che doveva solo ottimizzare.
+
+## <a id="compatibility" />Compatibilità
+
+Qui trovi i requisiti minimi dell'ambiente e ciò che è stato verificato sulle versioni recenti di Claude Code.
+
+| Requisito                                       | Valore                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Versione di Claude Code testata                 | `2.1.329` e `2.1.330`                                                                                                     |
+| Messaggistica tra sessioni (per `session-hub`)  | Claude Code `2.1.224` o successivo                                                                                        |
+| Mod                                             | Disponibili da Claude Code `2.1.287`; entrambe dichiarano `engines["claude-code"]: ">=2.1.329"`                           |
+| `node`                                          | Nel `PATH`, per lo scope guard, lo script del registro, il pannello e tutti gli script di `model-router`; zero dipendenze |
+| Sistema operativo                               | macOS e Linux: il wrapper dell'hook è un comando POSIX `sh` e il report si apre con `open` o `xdg-open`                   |
+
+- **Verificato sulla `2.1.329`:** `--effort` nel comando di avvio e le variabili `SESSION_HUB_*` raggiungono la sessione figlia in `-p`, `--bg`, tmux e Herdr; una sessione in un repository annidato nell'hub carica sia il file di istruzioni dell'hub sia il proprio.
+- **Verificato sulla `2.1.330`:** il routing funziona sia in modalità di permessi automatica sia in modalità predefinita.
+- **Non verificato:** il tool di avvio dell'app desktop (variabili di ruolo, modello ed effort).

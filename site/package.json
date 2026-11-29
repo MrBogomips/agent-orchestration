@@ -1,0 +1,28 @@
+{
+  "name": "agent-orchestration-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare:content": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && astro dev",
+    "build": "node scripts/prepare.mjs && astro build --force",
+    "preview": "astro preview",
+    "test": "node --test check.test.mjs scripts/prepare.test.mjs src/lib/diagrams.test.mjs",
+    "check:sources": "node check.mjs",
+    "check:static": "mrbogomips-seo check:static dist --site agent-orchestration",
+    "check:browser": "mrbogomips-seo check:browser dist --site agent-orchestration",
+    "check:previews": "mrbogomips-seo check:previews dist --site agent-orchestration"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.0.3",
+    "@astrojs/starlight": "^0.43.2",
+    "@mrbogomips/seo": "^0.6.0",
+    "@mrbogomips/theme": "^0.7.1",
+    "astro": "^7.4.13"
+  }
+}
