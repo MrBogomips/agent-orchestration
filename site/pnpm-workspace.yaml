@@ -5,5 +5,5 @@ onlyBuiltDependencies: "['sharp','esbuild']"
 minimumReleaseAgeExclude:
   - '@astrojs/starlight@0.43.2'
   - '@mrbogomips/components@0.6.1'
-  - '@mrbogomips/seo@0.6.1'
-  - '@mrbogomips/theme@0.7.8'
+  - '@mrbogomips/seo@0.6.2'
+  - '@mrbogomips/theme@0.8.1'
