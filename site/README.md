@@ -25,6 +25,19 @@ The harness packages are private on GitHub Packages: a developer reads them with
 only `read:packages`, in the user-level `~/.npmrc`, never in the repository; the site's own `.npmrc` only
 names the registry of the `@mrbogomips` scope.
 
+## The site-kit plugin
+
+The repository requires the `site-kit` Claude Code plugin (it draws the site's images). The declaration is
+committed in `.claude/settings.json` at the repository root: the `web-platform` marketplace, the plugin enabled,
+and a SessionStart hook that checks it is installed. `check:static` fails with the rule `site-kit-declaration`
+while the declaration is incomplete. Each checkout installs the plugin once, from `site/`, then restarts the
+session:
+
+```bash
+pnpm exec mrbogomips-seo site-kit install   # reads github.com/MrBogomips/web-platform
+pnpm exec mrbogomips-seo site-kit setup     # writes or completes the declaration; a repeat run changes nothing
+```
+
 ## Gates
 
 ```bash
