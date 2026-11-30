@@ -19,6 +19,19 @@ herdr pane split --current --direction right --cwd <dir> --no-focus <env>
 herdr pane split <last-child-pane-id> --direction down --cwd <dir> --no-focus <env>
 ```
 
+Then tell Herdr which pane is the master's, so that tools that group agents (such as herdr-jump's sub-sessions)
+read the tree instead of guessing it. `$HERDR_PANE_ID` is the master's own pane, set in its shell. Give the child's
+pane ID first, then the options (with `--source` first Herdr 0.9.5 answers `unknown option: session-hub`):
+
+```bash
+herdr pane report-metadata <pane-id> --source session-hub --token parent_pane=$HERDR_PANE_ID
+```
+
+Run it in both layouts, right after the pane exists and before `agent start`. It is best effort: if it fails, start
+the child anyway and say in your report that the child has no `parent_pane` token. The token shows in `tokens` of
+`herdr pane list` and `herdr agent list`, survives an agent detaching and attaching again, and is lost when the
+Herdr server restarts, together with the pane IDs.
+
 Then start the child in that pane, with its first prompt (*First prompt* in [environments.md](../environments.md))
 as the last argument, in the same Bash call as the `P=…` heredoc that builds it:
 

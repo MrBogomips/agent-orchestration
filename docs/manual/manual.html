@@ -338,7 +338,7 @@ starts all the children in one <code>spawn</code> call, so that their handoffs n
 <table>
   <thead><tr><th style="width:16%">Environment</th><th style="width:30%">Detected when</th><th>Starts the child with</th><th style="width:14%">Scope guard</th></tr></thead>
   <tr><td>Desktop app</td><td>a session-starting tool such as <code>start_session</code> is available</td><td>the tool, with the repository as working folder</td><td><strong>inactive</strong></td></tr>
-  <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, then <code>herdr agent start</code></td><td>active</td></tr>
+  <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, the <code>parent_pane</code> token, then <code>herdr agent start</code></td><td>active</td></tr>
   <tr><td>tmux</td><td><code>TMUX</code> is set and <code>tmux</code> is on <code>PATH</code></td><td>a window or pane running the command, given as arguments</td><td>active</td></tr>
   <tr><td>Terminal</td><td><code>claude --help</code> lists <code>--bg</code></td><td><code>claude --bg</code> from the repository</td><td>active</td></tr>
   <tr><td>Manual</td><td>none of the above</td><td>commands and a handoff handed to you</td><td>active if run as given</td></tr>
@@ -427,10 +427,14 @@ for the master's later checks; the pane title is not used, because Claude Code r
 <pre><code># Herdr: the variables go on the pane, then the agent starts in it
 herdr pane split --current --direction right --cwd /work/hub/product --no-focus \
   --env SESSION_HUB_ROLE=child --env SESSION_HUB_MASTER=hub ...
+herdr pane report-metadata &lt;pane-id&gt; --source session-hub --token parent_pane=$HERDR_PANE_ID
 herdr agent start t42-product --kind claude --pane &lt;pane-id&gt; -- -n t42-product --model sonnet ... -- "$P"
 
 # Terminal: a background session, opened with `claude attach t42-product`
 cd /work/hub/product &amp;&amp; env SESSION_HUB_ROLE=child ... claude --bg -n t42-product --model sonnet ... -- "$P"</code></pre>
+<p>In Herdr the second command records the master's pane on the child's pane, so that a tool such as herdr-jump
+groups the child under its master from <code>herdr agent list</code> (field <code>tokens</code>) instead of guessing.
+If it fails, the child starts anyway and the master says so in its report.</p>
 <p><code>$P</code> is the first prompt built above, in the same Bash call, on one line: Herdr refuses a prompt with
 line breaks. <code>scripts/launch.mjs</code> prints the
 master's session id; the name and the ref come from the first line of <code>ListAgents</code>.</p>

@@ -237,6 +237,21 @@ default profile (issue #72): they used another subscription and could not be rea
 - **Every session, not only in a hub.** `spawn`'s description also covers a session started outside a hub (a
   second session in a worktree of the same repository): the launch rules apply there too.
 
+## The master in Herdr
+
+In Herdr the master's pane is recorded on each child's pane, so that a tool grouping agents (herdr-jump's
+sub-sessions) reads the tree instead of guessing it from names and pane order. Decided in 0.8.0 with the tool's
+owner; the contract is:
+
+- Right after the child's pane exists (`tab create` or `pane split`, both layouts) and before `agent start`:
+  `herdr pane report-metadata <pane-id> --source session-hub --token parent_pane=$HERDR_PANE_ID`. The pane ID goes
+  before the options: with `--source` first, Herdr 0.9.5 answers `unknown option: session-hub`.
+- `$HERDR_PANE_ID` is the master's pane, set in its shell by Herdr.
+- Best effort: a failure does not stop the child; the master says in its report that the token is missing.
+- Seen on Herdr 0.9.5: the token is in `tokens` of `herdr pane list` and `herdr agent list`, stays when the agent
+  detaches and attaches again, sits next to tokens of other sources, and is lost when the server restarts, with the
+  pane IDs.
+
 ## Children record
 
 One JSON file, written whole by the master on every change. Proposal for an entry:
@@ -409,6 +424,7 @@ Constraints:
 | 0.5.0 | On the desktop app `/session-hub` is one card in the transcript, with the views Children and Record; the log pane is gone. No start line or notice for the app's session tool while the app shows the session. |
 | 0.6.0 | The master's identity: a child is pinned to its master's session id and ref, so a rename does not cut it off; a message the master cannot receive goes to the outbox; the master is told when it was renamed while children run. The first prompt names the work and rides the start command in every environment, Herdr included (#20). |
 | 0.7.0 | The handoff reaches a child through a classic `SessionStart` hook, at the start and after a compaction: no `--add-dir` and no trust dialog for the handoff's folder; the first prompt is one line (#101). |
+| 0.8.0 | In Herdr the master's pane is recorded on each child's pane as the token `parent_pane` (*The master in Herdr*). |
 | 0.4.0 | Launch identity: `scripts/launch.mjs` reads how the master was started, the keys `Permissions` and `Carry`, the identity check after a start and the child's own notice. |
 
 ## Open points
