@@ -379,15 +379,9 @@ figcaption {
 }
 
 
-/* The home page's hero: a title sized for the docs column, and the illustration in the image column */
+/* The home page's hero: a title sized for the docs column */
 .hero h1 {
   font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem);
-}
-.hero .hero-html img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--color-line);
 }
 .hero-extra {
   margin-top: 0;

@@ -4,8 +4,6 @@
 // - src/content/docs/changelog.md, the changelog page, from CHANGELOG.md: its intro becomes the page
 //   description, its title the page title and its newest release date the page date; the Italian site shows it as an untranslated page;
 // - public/downloads/user-manual.pdf, from docs/manual/user-manual.pdf;
-// - public/images/illus-hero.jpg, from assets/img/: the home page's hero shows it through raw HTML,
-//   because Starlight's hero image is served as WebP only, which the image rules refuse.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,10 +38,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const pdf = join(site, "public/downloads/user-manual.pdf");
     mkdirSync(dirname(pdf), { recursive: true });
     copyFileSync(join(repo, "docs/manual/user-manual.pdf"), pdf);
-    const hero = join(site, "public/images/illus-hero.jpg");
-    mkdirSync(dirname(hero), { recursive: true });
-    copyFileSync(join(site, "assets/img/illus-hero.jpg"), hero);
-    console.log("prepare: changelog page, user manual and hero image written");
+    console.log("prepare: changelog page and user manual written");
   } catch (err) {
     console.error(`prepare: ${err.message}`);
     process.exit(1);
