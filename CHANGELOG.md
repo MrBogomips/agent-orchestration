@@ -3,6 +3,17 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 0.8.0
+
+2026-11-30
+
+### Added
+
+- In Herdr, `spawn` writes the token `parent_pane=$HERDR_PANE_ID` on each child's pane
+  (`herdr pane report-metadata <pane> --source session-hub --token parent_pane=…`), after the pane is created and
+  before `herdr agent start`, in both layouts. Tools that group Herdr agents, such as herdr-jump, read the master of
+  a child from `herdr agent list` instead of guessing it. Best effort: a failure does not stop the child.
+
 ## session-hub 0.7.1
 
 2026-11-25

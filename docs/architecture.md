@@ -246,7 +246,7 @@ says so in its scope line and in `/session-hub`.
 | Environment | Detected when | How the role variables reach the child | Scope guard |
 |---|---|---|---|
 | Claude desktop app | a session-starting tool such as `start_session` is available | they cannot: the tool takes no environment | **inactive**; the scope holds by the handoff alone |
-| Herdr | `HERDR_ENV` is `1` and `herdr` is on `PATH` | `--env KEY=VALUE` on `herdr tab create` or `herdr pane split`, then `herdr agent start` | active |
+| Herdr | `HERDR_ENV` is `1` and `herdr` is on `PATH` | `--env KEY=VALUE` on `herdr tab create` or `herdr pane split`, then the `parent_pane` token (`herdr pane report-metadata`), then `herdr agent start` | active |
 | tmux | `TMUX` is set and `tmux` is on `PATH` | `-e` variables on the new pane, which runs the command given as arguments | active |
 | Terminal | `claude --help` lists `--bg` | an `env …` prefix on `claude --bg`, run from the repository | active |
 | Manual | none of the above, or a start failed | an `env …` prefix in the command block handed to the user | active only if the user runs the command as given |

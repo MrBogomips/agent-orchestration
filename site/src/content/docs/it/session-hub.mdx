@@ -148,6 +148,8 @@ L'ambiente rilevato determina come viene aperta la sessione figlia e se lo scope
 | Terminale   | `claude --help` elenca `--bg`                                      | Attivo                                         |
 | Manuale     | Nessuno dei casi precedenti                                        | Attivo se esegui il comando così com'è fornito |
 
+In Herdr, `spawn` registra anche il master sul pane di ogni figlia: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, prima dell'avvio della sessione. Uno strumento che raggruppa gli agenti, come herdr-jump, legge così l'albero master–figlie da `herdr agent list` invece di indovinarlo. Se questo passo fallisce, la figlia parte comunque e il master lo segnala.
+
 ### <a id="come-viene-lanciata-una-sessione-figlia" />Come viene lanciata una sessione figlia
 
 Perché master e sessione figlia possano scambiarsi messaggi, devono condividere account e cartella di configurazione (due sessioni con cartelle di configurazione diverse non riescono a parlarsi). Se avvii Claude Code con un alias o un wrapper che sceglie un profilo o aggiunge flag, le sessioni figlie devono partire allo stesso modo. Per questo `spawn` rileva tramite `scripts/launch.mjs` come è stato avviato il master (le variabili d'identità come `CLAUDE_CONFIG_DIR`, `HOME` e il profilo del wrapper, più i flag di configurazione) e avvia ogni sessione figlia con gli stessi parametri, aggiungendo i flag specifici della figlia (`-n`, `--model`, `--effort`, `--permission-mode`) e le variabili di ruolo `SESSION_HUB_*`.
