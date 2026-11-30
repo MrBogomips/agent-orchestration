@@ -13,7 +13,7 @@
   <text x="70" y="336" class="d-note">one person</text>
 
   <!-- master -->
-  <rect x="330" y="24" width="280" height="96" rx="14" class="d-node d-primary"/>
+  <rect x="330" y="24" width="280" height="96" rx="4" class="d-node d-primary"/>
   <text x="470" y="56" class="d-title">Master session</text>
   <text x="470" y="80" class="d-note">coordinates the children</text>
   <text x="470" y="98" class="d-note">and keeps a record of them</text>
@@ -44,31 +44,31 @@
   <text x="906" y="40" class="d-elabel d-end">in another repository</text>
 
   <!-- child panes -->
-  <rect x="210" y="250" width="220" height="150" rx="12" class="d-node"/>
+  <rect x="210" y="250" width="220" height="150" rx="4" class="d-node"/>
   <path d="M210 274V262a12 12 0 0 1 12-12h196a12 12 0 0 1 12 12v12z" class="d-bar"/>
   <circle cx="226" cy="262" r="4" class="d-dot"/><circle cx="240" cy="262" r="4" class="d-dot"/><circle cx="254" cy="262" r="4" class="d-dot"/>
   <text x="420" y="266" class="d-cap d-end">pane 1</text>
-  <rect x="222" y="284" width="196" height="104" rx="10" class="d-zone"/>
+  <rect x="222" y="284" width="196" height="104" rx="4" class="d-zone"/>
   <text x="320" y="312" class="d-title">Child · api</text>
   <text x="320" y="333" class="d-note">its own rules</text>
   <text x="320" y="350" class="d-note">already loaded</text>
   <text x="230" y="376" class="d-zone-label" style="font-size:11px">write root: api/</text>
 
-  <rect x="445" y="250" width="220" height="150" rx="12" class="d-node"/>
+  <rect x="445" y="250" width="220" height="150" rx="4" class="d-node"/>
   <path d="M445 274V262a12 12 0 0 1 12-12h196a12 12 0 0 1 12 12v12z" class="d-bar"/>
   <circle cx="461" cy="262" r="4" class="d-dot"/><circle cx="475" cy="262" r="4" class="d-dot"/><circle cx="489" cy="262" r="4" class="d-dot"/>
   <text x="655" y="266" class="d-cap d-end">pane 2</text>
-  <rect x="457" y="284" width="196" height="104" rx="10" class="d-zone"/>
+  <rect x="457" y="284" width="196" height="104" rx="4" class="d-zone"/>
   <text x="555" y="312" class="d-title">Child · web</text>
   <text x="555" y="333" class="d-note">its own rules</text>
   <text x="555" y="350" class="d-note">already loaded</text>
   <text x="465" y="376" class="d-zone-label" style="font-size:11px">write root: web/</text>
 
-  <rect x="680" y="250" width="220" height="150" rx="12" class="d-node"/>
+  <rect x="680" y="250" width="220" height="150" rx="4" class="d-node"/>
   <path d="M680 274V262a12 12 0 0 1 12-12h196a12 12 0 0 1 12 12v12z" class="d-bar"/>
   <circle cx="696" cy="262" r="4" class="d-dot"/><circle cx="710" cy="262" r="4" class="d-dot"/><circle cx="724" cy="262" r="4" class="d-dot"/>
   <text x="890" y="266" class="d-cap d-end">pane 3</text>
-  <rect x="692" y="284" width="196" height="104" rx="10" class="d-zone"/>
+  <rect x="692" y="284" width="196" height="104" rx="4" class="d-zone"/>
   <text x="790" y="312" class="d-title">Child · docs</text>
   <text x="790" y="333" class="d-note">its own rules</text>
   <text x="790" y="350" class="d-note">already loaded</text>

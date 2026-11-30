@@ -48,7 +48,7 @@ Se, rifinendo l'analisi, cambia un dettaglio da cui dipende il prototipo, la ses
 In questo modo chi lavora sull'analisi mantiene un unico filo logico, senza cambiare continuamente contesto, mentre una sessione parallela porta avanti l'altro ruolo, resta allineata e riporta gli aggiornamenti.
 
 <figure class="illus">
-  ![Illustrazione: una persona con due cappelli, uno per l'analisi e uno per il design, con due sessioni al lavoro in parallelo](../../../../assets/img/illus-double-hat.jpg)
+  ![Illustrazione: una persona con due cappelli, uno per l'analisi e uno per il design, con due sessioni al lavoro in parallelo](../../../../assets/img/illus-double-hat.png)
 </figure>
 
 ## <a id="three-hats" />2. Sviluppatore, analista e UI/UX designer
@@ -112,7 +112,7 @@ Il motivo dipende da come comunicano le sessioni: una sessione figlia eredita lo
 </Shot>
 
 <figure class="illus">
-  ![Illustrazione: due persone, ciascuna in coppia con un agente, collegate tramite un agente coordinatore](../../../../assets/img/illus-pair.jpg)
+  ![Illustrazione: due persone, ciascuna in coppia con un agente, collegate tramite un agente coordinatore](../../../../assets/img/illus-pair.png)
 </figure>
 
 ## <a id="team" />4. Il team di prodotto assistito e mediato dall'IA
@@ -154,16 +154,16 @@ Il percorso di una funzionalità dall'avvio alla chiusura mostra come collaboran
 3. **L'approvazione e la propagazione.** Il product manager approva l'API direttamente nel master. Qui vale una regola generale: ogni modifica a un'interfaccia condivisa passa al suo responsabile e viene poi propagata a tutte le sessioni sorelle interessate. Il master invia quindi un follow-up `[master]` sia a `prototype` sia a `product`.
 4. **L'esecuzione in parallelo.** La sessione figlia `prototype` collega la nuova vista settimanale all'interfaccia eseguibile. Intanto il builder, nella sessione figlia `product`, legge la specifica approvata dell'API, apre nel browser il prototipo aggiornato (entrambi inclusi nel suo scope di lettura) e implementa l'endpoint seguendo le convenzioni e i test del prodotto.
 
-<Shot bar="prototipo · browser">
-  ![Il prototipo costruito dalla sessione figlia prototype, aperto in un browser web](../../../../assets/shots/prototype-browser.png)
+<figure class="illus">
+  ![Illustrazione: una mano sul mouse davanti a un monitor che mostra il prototipo, una griglia settimanale di persone e giorni con una colonna segnalata da un avviso](../../../../assets/shots/prototype-browser.png)
 
-  <figcaption>Il prototipo costruito dalla sessione figlia prototype, aperto nel browser. Il builder lo consulta accanto alla documentazione mentre sviluppa il prodotto.</figcaption>
-</Shot>
+  <figcaption>Il prototipo costruito dalla sessione figlia prototype, disegnato su uno schermo. Il builder lo consulta accanto alla documentazione mentre sviluppa il prodotto.</figcaption>
+</figure>
 
 5. **La chiusura senza riunioni di stato.** Appena una sessione figlia apre una pull request, invia un messaggio `pr` con il link; quando completa il lavoro, invia `done`. Il master registra entrambi nel **registro delle sessioni figlie** e applica le regole di chiusura dell'hub. Il product manager segue l'avanzamento dell'intera funzionalità dal pannello delle sessioni figlie, senza dover rincorrere nessuno per chiedere aggiornamenti.
 
 <figure class="illus">
-  ![Illustrazione: un team di prodotto in cui ogni persona lavora con un agente, coordinato attraverso una sessione centrale](../../../../assets/img/illus-team.jpg)
+  ![Illustrazione: un team di prodotto in cui ogni persona lavora con un agente, coordinato attraverso una sessione centrale](../../../../assets/img/illus-team.png)
 </figure>
 
 ## <a id="limits" />Cosa tenere a mente

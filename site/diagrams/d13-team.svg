@@ -16,7 +16,7 @@
   <path d="M204 152Q204 128 230 128Q256 128 256 152Z" class="d-human"/>
   <text x="230" y="174" class="d-label d-mid b">Product Manager</text>
   <g class="d-edge cyan"><path d="M262 134H316" marker-end="url(#c)"/></g>
-  <rect x="320" y="84" width="280" height="106" rx="14" class="d-node d-primary"/>
+  <rect x="320" y="84" width="280" height="106" rx="4" class="d-node d-primary"/>
   <text x="460" y="110" class="d-title">Master session</text>
   <text x="460" y="134" class="d-note">coordinates the three children,</text>
   <text x="460" y="152" class="d-note">relays decisions and requests,</text>
@@ -29,42 +29,42 @@
   </g>
 
   <!-- design -->
-  <rect x="20" y="232" width="270" height="252" rx="16" class="d-zone"/>
+  <rect x="20" y="232" width="270" height="252" rx="4" class="d-zone"/>
   <circle cx="48" cy="256" r="12" class="d-human"/>
   <path d="M26 292Q26 272 48 272Q70 272 70 292Z" class="d-human"/>
   <text x="80" y="262" class="d-label b">Analyst · Architect</text>
   <text x="80" y="280" class="d-label b">UI/UX Designer</text>
-  <rect x="30" y="300" width="250" height="96" rx="12" class="d-node"/>
+  <rect x="30" y="300" width="250" height="96" rx="4" class="d-node"/>
   <text x="155" y="324" class="d-title">Child · design</text>
   <text x="155" y="345" class="d-note">requirements, PRD,</text>
   <text x="155" y="362" class="d-note">architecture,</text>
   <text x="155" y="379" class="d-note">UI/UX design</text>
-  <rect x="30" y="408" width="250" height="50" rx="12" class="d-node d-accent"/>
+  <rect x="30" y="408" width="250" height="50" rx="4" class="d-node d-accent"/>
   <text x="155" y="429" class="d-title">Design System</text>
   <text x="155" y="448" class="d-note">+ Principles &amp; Patterns</text>
   <text x="36" y="476" class="d-zone-label">write root design/</text>
 
   <!-- prototype -->
-  <rect x="325" y="232" width="270" height="252" rx="16" class="d-zone"/>
+  <rect x="325" y="232" width="270" height="252" rx="4" class="d-zone"/>
   <text x="460" y="262" class="d-note">fed by the PM, analysts</text>
   <text x="460" y="280" class="d-note">and designers, via the master</text>
-  <rect x="335" y="300" width="250" height="96" rx="12" class="d-node"/>
+  <rect x="335" y="300" width="250" height="96" rx="4" class="d-node"/>
   <text x="460" y="340" class="d-title">Child · prototype</text>
   <text x="460" y="362" class="d-note">the UI, without mock-ups</text>
-  <rect x="340" y="416" width="240" height="32" rx="16" class="d-node d-accent"/>
+  <rect x="340" y="416" width="240" height="32" rx="4" class="d-node d-accent"/>
   <text x="460" y="437" class="d-elabel ink d-mid">follows the Design System</text>
   <text x="341" y="476" class="d-zone-label">write root prototype/</text>
 
   <!-- product -->
-  <rect x="630" y="232" width="270" height="252" rx="16" class="d-zone"/>
+  <rect x="630" y="232" width="270" height="252" rx="4" class="d-zone"/>
   <circle cx="658" cy="256" r="12" class="d-human"/>
   <path d="M636 292Q636 272 658 272Q680 272 680 292Z" class="d-human"/>
   <text x="690" y="262" class="d-label b">Fullstack Developer</text>
   <text x="690" y="280" class="d-note d-start">the Builder</text>
-  <rect x="640" y="300" width="250" height="96" rx="12" class="d-node"/>
+  <rect x="640" y="300" width="250" height="96" rx="4" class="d-node"/>
   <text x="765" y="340" class="d-title">Child · product</text>
   <text x="765" y="362" class="d-note">builds the product</text>
-  <rect x="645" y="416" width="240" height="32" rx="16" class="d-node d-accent"/>
+  <rect x="645" y="416" width="240" height="32" rx="4" class="d-node d-accent"/>
   <text x="765" y="437" class="d-elabel ink d-mid">follows the Design System</text>
   <text x="646" y="476" class="d-zone-label">write root product/</text>
 
