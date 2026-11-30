@@ -6,9 +6,9 @@
   </defs>
 
   <!-- hats -->
-  <rect x="20" y="64" width="200" height="34" rx="17" class="d-weak"/>
+  <rect x="20" y="64" width="200" height="34" rx="4" class="d-weak"/>
   <text x="120" y="86" class="d-elabel d-mid">hat 2 · UI/UX designer</text>
-  <rect x="20" y="108" width="200" height="34" rx="17" class="d-human"/>
+  <rect x="20" y="108" width="200" height="34" rx="4" class="d-human"/>
   <text x="120" y="130" class="d-elabel ink d-mid">hat 1 · analyst</text>
 
   <!-- you -->
@@ -18,16 +18,16 @@
   <text x="108" y="294" class="d-note">one person, two hats</text>
 
   <!-- master -->
-  <rect x="360" y="24" width="260" height="84" rx="14" class="d-node d-primary"/>
+  <rect x="360" y="24" width="260" height="84" rx="4" class="d-node d-primary"/>
   <text x="490" y="58" class="d-title">Master session</text>
   <text x="490" y="82" class="d-note">keeps both sides aligned</text>
 
   <!-- children -->
-  <rect x="230" y="296" width="260" height="100" rx="14" class="d-node"/>
+  <rect x="230" y="296" width="260" height="100" rx="4" class="d-node"/>
   <text x="360" y="330" class="d-title">Child · specs</text>
   <text x="360" y="352" class="d-note">the analysis</text>
   <text x="360" y="376" class="d-cap">write root: specs/</text>
-  <rect x="640" y="296" width="260" height="100" rx="14" class="d-node"/>
+  <rect x="640" y="296" width="260" height="100" rx="4" class="d-node"/>
   <text x="770" y="330" class="d-title">Child · prototype</text>
   <text x="770" y="352" class="d-note">the UI prototype</text>
   <text x="770" y="376" class="d-cap">write root: prototype/</text>

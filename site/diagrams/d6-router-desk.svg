@@ -5,31 +5,31 @@
   </defs>
 
   <!-- five steps -->
-  <rect x="20" y="24" width="164" height="124" rx="14" class="d-node"/>
+  <rect x="20" y="24" width="164" height="124" rx="4" class="d-node"/>
   <circle cx="44" cy="48" r="12" class="d-fill"/><text x="44" y="53" class="d-num">1</text>
   <text x="102" y="86" class="d-title">A task</text>
   <text x="102" y="108" class="d-note">the agent hands</text>
   <text x="102" y="125" class="d-note">work to a helper</text>
 
-  <rect x="199" y="24" width="164" height="124" rx="14" class="d-node d-primary"/>
+  <rect x="199" y="24" width="164" height="124" rx="4" class="d-node d-primary"/>
   <circle cx="223" cy="48" r="12" class="d-fill"/><text x="223" y="53" class="d-num">2</text>
   <text x="281" y="86" class="d-title">The grid</text>
   <text x="281" y="108" class="d-note">picks the model</text>
   <text x="281" y="125" class="d-note">and the effort</text>
 
-  <rect x="378" y="24" width="164" height="124" rx="14" class="d-weak"/>
+  <rect x="378" y="24" width="164" height="124" rx="4" class="d-weak"/>
   <circle cx="402" cy="48" r="12" class="d-fill"/><text x="402" y="53" class="d-num">3</text>
   <text x="460" y="86" class="d-title">A quick judge</text>
   <text x="460" y="108" class="d-note">only when no</text>
   <text x="460" y="125" class="d-note">model was given</text>
 
-  <rect x="557" y="24" width="164" height="124" rx="14" class="d-node"/>
+  <rect x="557" y="24" width="164" height="124" rx="4" class="d-node"/>
   <circle cx="581" cy="48" r="12" class="d-fill"/><text x="581" y="53" class="d-num">4</text>
   <text x="639" y="86" class="d-title">Helper at work</text>
   <text x="639" y="108" class="d-note">a subagent,</text>
   <text x="639" y="125" class="d-note">on that model</text>
 
-  <rect x="736" y="24" width="164" height="124" rx="14" class="d-node d-allow"/>
+  <rect x="736" y="24" width="164" height="124" rx="4" class="d-node d-allow"/>
   <circle cx="760" cy="48" r="12" class="d-fill"/><text x="760" y="53" class="d-num">5</text>
   <text x="818" y="80" class="d-title">Measured</text>
   <text x="818" y="101" class="d-note">was it right</text>
@@ -48,13 +48,13 @@
 
   <!-- model scale -->
   <text x="20" y="252" class="d-head">Model: who does the work</text>
-  <rect x="20" y="268" width="200" height="50" rx="25" class="d-node d-tier1"/>
+  <rect x="20" y="268" width="200" height="50" rx="4" class="d-node d-tier1"/>
   <text x="120" y="299" class="d-title">haiku</text>
-  <rect x="246" y="268" width="200" height="50" rx="25" class="d-node d-tier2"/>
+  <rect x="246" y="268" width="200" height="50" rx="4" class="d-node d-tier2"/>
   <text x="346" y="299" class="d-title">sonnet</text>
-  <rect x="472" y="268" width="200" height="50" rx="25" class="d-node d-tier3"/>
+  <rect x="472" y="268" width="200" height="50" rx="4" class="d-node d-tier3"/>
   <text x="572" y="299" class="d-title">opus</text>
-  <rect x="698" y="268" width="200" height="50" rx="25" class="d-node d-tier4"/>
+  <rect x="698" y="268" width="200" height="50" rx="4" class="d-node d-tier4"/>
   <text x="798" y="299" class="d-title">fable</text>
   <g class="d-edge"><path d="M30 338H884" marker-end="url(#a)"/></g>
   <text x="30" y="358" class="d-label">cheaper and quicker</text>
