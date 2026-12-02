@@ -203,12 +203,14 @@ Written instructions in the handoff spell out each child session's boundaries, b
 If you need to turn all three off for a specific case, set `SESSION_HUB_GUARDS=off` or `Guards: off` in the hub configuration.
 
 <Diagram id="d4-scope-guard" lang="en">
-  <figcaption>The scope guard resolves the real path of every edit, following symbolic links and `..`, and allows it only under the real write root. Anything it cannot evaluate is blocked. With mods active, a best-effort check watches the shell as well.</figcaption>
+  <figcaption>The scope guard resolves the real path of every edit, following symbolic links and `..`, and allows it only under the real write root or in a system temporary directory. Anything it cannot evaluate is blocked. With mods active, a best-effort check watches the shell as well.</figcaption>
 </Diagram>
 
 ### <a id="the-scope-guard-hook-works-even-with-mods-disabled" />The scope guard (hook, works even with mods disabled)
 
 `session-hub-scope-guard` runs before every `Edit`, `Write`, and `NotebookEdit`. It resolves the target's real path component by component, blocking both a symbolic link pointing outside the repository and an adjacent folder sharing the same name prefix.
+
+System temporary directories (`/tmp`, `/var/folders`, and on macOS `/private/tmp` and `/private/var/folders`) are an exception. A child session keeps throwaway files there, such as the session scratchpad or a pull request body, and writes them with `Write` and `Edit`, just as it already could from the shell. Even in these directories, paths are followed to their real target, and the rule on hard links still applies.
 
 It also stops any ambiguous or misconfigured case:
 
