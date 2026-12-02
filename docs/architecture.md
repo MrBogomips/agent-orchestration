@@ -484,7 +484,10 @@ How it decides:
 - **Real paths.** The scope root is resolved to its real path. The target is resolved part by part, following
   symbolic links in the parts that exist, so a link inside the root that points outside is blocked, a `..` after
   a link goes to the link target's parent as the file system does, and a link outside the root that points inside
-  is allowed. Parts that do not exist yet are kept as written. A path is inside when it equals the root or starts
+  is allowed. Parts that do not exist yet are kept as written. The file tools fold `..` in the text of the path
+  before they write, so the target is judged a second time with its `..` folded first, and both readings must be
+  allowed: a link followed by enough `..` cannot make the guard judge one place while the tool writes another.
+  A path is inside when it equals the root or starts
   with the root followed by a separator, so a sibling folder whose name starts with the root's name is outside.
 - **Temporary folders allowed.** A real path in a system temporary folder (`/tmp`, `/private/tmp`, `/var/folders`,
   `/private/var/folders`) is allowed as if it were inside the root, so a child writes its session scratchpad with

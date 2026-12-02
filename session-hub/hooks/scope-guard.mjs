@@ -96,7 +96,8 @@ function exists(path) {
 }
 
 // Resolves an absolute path component by component, following symbolic links in the parts that exist, so that
-// `..` after a link goes to the link target's parent, as the file system does. Parts that do not exist yet are
+// `..` after a link goes to the link target's parent, as the file system does (the file tools fold `..` as text
+// instead, so `evaluate` also judges the path with its `..` folded first). Parts that do not exist yet are
 // kept as written. A dangling link makes realpath fail, which the caller turns into a block.
 // The walk starts from the path's own root (`/`, a drive such as `C:\`, or a share `\\server\share\`), never from a
 // part of it (issue #89). `path`, `realpath` and `exists` are replaceable so that tests can walk Windows paths.
@@ -127,6 +128,21 @@ function targetPath(input) {
   return raw;
 }
 
+// Where one reading of the target lands: under the root or in a temporary folder, not the repository's settings,
+// and not a file with several names. Returns the block, or undefined when this reading is allowed.
+function judgeTarget(raw, target, root, tempFolders) {
+  if (!isUnder(target, root) && !isTempPlace(target, tempFolders)) {
+    return block(`${raw} is outside this child's write root ${root}. ${outOfScopeAdvice}`);
+  }
+  if (isRootSettings(target, root)) return block(`${settingsReason(raw)} ${outOfScopeAdvice}`);
+  const names = hardLinks(target);
+  if (names <= 1) return undefined;
+  return block(
+    `${raw} is a hard link (the file has ${names} names), and the guard cannot tell whether another name is ` +
+      `outside this child's write root ${root}: a write here would change the file under every name. ${outOfScopeAdvice}`,
+  );
+}
+
 // `tempFolders` is replaceable so that tests whose fixtures sit in the temporary folder can judge the root alone.
 export function evaluate(input, env, { tempFolders = TEMP_FOLDERS } = {}) {
   const mode = guardMode(env);
@@ -141,18 +157,19 @@ export function evaluate(input, env, { tempFolders = TEMP_FOLDERS } = {}) {
     }
     if (!Object.hasOwn(WRITE_TOOLS, input.tool_name)) return ALLOW;
     const raw = targetPath(input);
-    const target = resolveTarget(raw);
-    if (!isUnder(target, root) && !isTempPlace(target, tempFolders)) return block(`${raw} is outside this child's write root ${root}. ${outOfScopeAdvice}`);
-    // Checked on the real path and as written, against the root as resolved and as configured.
-    if (isRootSettings(target, root) || isRootSettings(asWritten(raw), asWritten(env.SESSION_HUB_SCOPE_ROOT))) {
+    // Checked as written, against the root as configured.
+    if (isRootSettings(asWritten(raw), asWritten(env.SESSION_HUB_SCOPE_ROOT))) {
       return block(`${settingsReason(raw)} ${outOfScopeAdvice}`);
     }
-    const names = hardLinks(target);
-    if (names <= 1) return ALLOW;
-    return block(
-      `${raw} is a hard link (the file has ${names} names), and the guard cannot tell whether another name is ` +
-        `outside this child's write root ${root}: a write here would change the file under every name. ${outOfScopeAdvice}`,
-    );
+    // The file system reads `..` after a link from the link's target; the file tools fold `..` in the text of the
+    // path first. Both readings are judged, so a link followed by `..` cannot make the guard judge one place while
+    // the tool writes another.
+    const readings = [...new Set([resolveTarget(raw), resolveTarget(nodePath.normalize(raw))])];
+    for (const target of readings) {
+      const refused = judgeTarget(raw, target, root, tempFolders);
+      if (refused) return refused;
+    }
+    return ALLOW;
   } catch (error) {
     return block(
       `the scope guard could not evaluate this call (${error.message}). A guard that cannot evaluate does not ` +

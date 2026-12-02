@@ -14,6 +14,9 @@ listed newest first. The format follows Keep a Changelog, and both plugins use s
   keep its session scratchpad (a pull request body, a throwaway script) without an `out-of-scope` request
   (issue #108). Both guards read the list from `TEMP_FOLDERS` in `write-root.mjs`. The path is still judged where it
   really lands, and the hard link and settings rules still apply.
+- The scope guard judges a target with `..` both as the file system reads it (from a link's target) and as the
+  file tools read it (folded as text), and allows the write only when both are allowed. A link followed by enough
+  `..` could make the guard judge a place inside the root while `Write` wrote outside it.
 
 ## session-hub 0.8.0
 

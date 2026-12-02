@@ -298,6 +298,42 @@ describe('the system temporary folders (issue #108)', () => {
   });
 });
 
+describe('.. after a link, read as the file system and as the file tools read it', () => {
+  // The Write tool folds `..` in the text of the path; the file system goes to the parent of the link's target.
+  const write = (filePath) => ({ tool_name: 'Write', tool_input: { file_path: filePath } });
+  const deep = (from, levels) => {
+    const parts = Array.from({ length: levels }, (_, i) => `q${i}`);
+    const target = join(from, ...parts);
+    mkdirSync(target, { recursive: true });
+    return target;
+  };
+
+  test('a deep link in a temporary folder followed by many .. is blocked when the text leads out', () => {
+    const tmp = join(base, 'tmp-deep');
+    const link = join(tmp, 'L');
+    symlinkSync(deep(tmp, 12), link);
+    const ups = '../'.repeat(link.split('/').length - 1);
+    const escape = `${link}/${ups}session-hub-scope-guard-test-nowhere/x.txt`;
+    const result = evaluateWith(write(escape), childEnv(), { tempFolders: [tmp] });
+    assert.equal(result.allow, false);
+    assert.match(result.reason, /outside this child's write root/);
+  });
+
+  test('a deep link inside the root followed by many .. is blocked when the text leads out', () => {
+    const link = join(root, 'deep-link');
+    symlinkSync(deep(join(root, 'deep'), 12), link);
+    const ups = '../'.repeat(link.split('/').length - 1);
+    const escape = `${link}/${ups}session-hub-scope-guard-test-nowhere/x.txt`;
+    assert.equal(evaluate(write(escape), childEnv()).allow, false);
+  });
+
+  test('a .. that stays inside under both readings is allowed', () => {
+    const link = join(root, 'short-link');
+    symlinkSync(join(root, 'src'), link);
+    assert.equal(evaluate(write(`${link}/../src/new.txt`), childEnv()).allow, true);
+  });
+});
+
 describe('resolveTarget', () => {
   test('resolves symbolic links in existing parts and keeps the rest', () => {
     assert.equal(resolveTarget(join(root, 'escape', 'new', 'x.txt')), join(outside, 'new', 'x.txt'));
