@@ -66,8 +66,9 @@ keep the whole message in your reply.
 
 ## Fixed rules
 
-- You write only under your write root. You read outside it only the external references this handoff lists; if
-  you need more, ask the master with a `question`.
+- You write only under your write root. Throwaway files (a pull request body, a scratch script) go in your session
+  scratchpad or the system temporary folder, which the guards allow. You read outside the write root only the
+  external references this handoff lists; if you need more, ask the master with a `question`.
 - A request outside your scope goes to the master as an `out-of-scope` message, also when the user makes it
   directly in this session; tell the user you passed it on. For everything inside your scope, the user's
   instructions in this session take precedence over the master's.

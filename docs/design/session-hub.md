@@ -12,7 +12,7 @@ and keeps what works (environment detection, launch command, layouts, worktrees,
 | `session-hub:spawn` | skill | Starts one child per repository with a scope, a model, an effort level and the message rules. Writes the children record. Successor of `spawn-session`. |
 | `session-hub:dispatch` | skill | Master side. At the start of work, decides which repositories are touched and how each is handled. When a child sends an out-of-scope request, routes it. |
 | `session-hub:setup` | skill | Writes or updates the *Child sessions* section of the hub's instruction file, after the user confirms. |
-| `session-hub-scope-guard` | classic hook (PreToolUse) | In a child, blocks writes outside the scope root and tells the model to send the request to the master. |
+| `session-hub-scope-guard` | classic hook (PreToolUse) | In a child, blocks writes outside the scope root and the system temporary folders, and tells the model to send the request to the master. |
 | Handoff hook | classic hook (SessionStart) | In a child, adds the handoff file to the model's context at the start and after `/clear` or a compaction, so the child needs no access to the handoff's folder. |
 | `session-hub` | mod | In a child: refuses sends to any session but the master; checks shell commands for writes outside the scope; marks deliveries from other sessions as information. In the master: draws the children panel. |
 | `/session-hub` | command (mod) | In a terminal, opens the children panel and shows this session's role and scope; `log` opens the children record file. On the desktop app, draws the Session hub card (Children, Record). `help` lists what it does. |

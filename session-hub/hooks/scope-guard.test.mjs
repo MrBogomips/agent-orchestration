@@ -364,7 +364,7 @@ describe('hook process', () => {
   });
 
   test('allows a write in the system temporary folder (issue #108)', () => {
-    const r = run(edit(join(outside, 'scratchpad', 'pr-body.md')), childEnv());
+    const r = run(edit('/tmp/session-hub-scope-guard-test/scratchpad/pr-body.md'), childEnv());
     assert.equal(r.status, 0, r.stderr);
   });
 
