@@ -302,8 +302,11 @@ One JSON file, written whole by the master on every change. Proposal for an entr
 A PreToolUse hook on the file-writing tools (`Edit`, `Write`, `NotebookEdit`).
 
 - Active only when the role variable says `child`.
-- Resolves the target path and blocks it when it is not under the write root. Compare real paths, so that a
-  symbolic link cannot step outside.
+- Resolves the target path and blocks it when it is neither under the write root nor in a system temporary folder
+  (`/tmp`, `/private/tmp`, `/var/folders`, `/private/var/folders`). Compare real paths, so that a symbolic link
+  cannot step outside. The temporary folders hold a child's session scratchpad and other throwaway material; the
+  shell check allows the same folders (`TEMP_FOLDERS` in `write-root.mjs`), so that the file tools and the shell
+  agree (issue #108).
 - Blocks a write to an existing file with more than one hard link. A hard link has no real path that leads
   elsewhere, so the guard cannot tell whether another name of the file is outside the write root, and a write
   changes the file under every name.
@@ -425,6 +428,7 @@ Constraints:
 | 0.6.0 | The master's identity: a child is pinned to its master's session id and ref, so a rename does not cut it off; a message the master cannot receive goes to the outbox; the master is told when it was renamed while children run. The first prompt names the work and rides the start command in every environment, Herdr included (#20). |
 | 0.7.0 | The handoff reaches a child through a classic `SessionStart` hook, at the start and after a compaction: no `--add-dir` and no trust dialog for the handoff's folder; the first prompt is one line (#101). |
 | 0.8.0 | In Herdr the master's pane is recorded on each child's pane as the token `parent_pane` (*The master in Herdr*). |
+| 0.8.1 | The scope guard allows the system temporary folders, as the shell check does: the two read `TEMP_FOLDERS` from `write-root.mjs` (issue #108). |
 | 0.4.0 | Launch identity: `scripts/launch.mjs` reads how the master was started, the keys `Permissions` and `Carry`, the identity check after a start and the child's own notice. |
 
 ## Open points

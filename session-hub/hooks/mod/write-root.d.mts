@@ -10,3 +10,7 @@ export function checkRootFolder(found: {
   kind: 'dir' | 'other' | 'missing'
   home?: string
 }): string
+
+export const TEMP_FOLDERS: readonly string[]
+
+export function isTempPlace(path: string, folders?: readonly string[]): boolean

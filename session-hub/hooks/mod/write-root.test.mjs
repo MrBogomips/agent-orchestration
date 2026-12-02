@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkRootFolder, checkRootSetting, isRootSettings } from './write-root.mjs';
+import { TEMP_FOLDERS, checkRootFolder, checkRootSetting, isRootSettings, isTempPlace } from './write-root.mjs';
 
 test('the setting must be an absolute path', () => {
   assert.equal(checkRootSetting('/w/repo'), '/w/repo');
@@ -43,4 +43,16 @@ test('the repository settings are found with Windows separators', () => {
   assert.equal(isRootSettings('C:\\w\\repo\\src\\settings.json', 'C:\\w\\repo'), false);
   assert.equal(isRootSettings('/w/repo/.claude/settings.json', '/w/repo/'), true);
   assert.equal(isRootSettings('/.claude/settings.json', '/'), true);
+});
+
+test('the temporary folders: the folder itself and what is in it, not a name that only starts the same', () => {
+  assert.deepEqual([...TEMP_FOLDERS], ['/tmp', '/private/tmp', '/var/folders', '/private/var/folders']);
+  for (const path of ['/tmp', '/tmp/x', '/private/tmp/claude-501/s/scratchpad/a.md', '/private/var/folders/wv/T/x']) {
+    assert.equal(isTempPlace(path), true, path);
+  }
+  for (const path of ['/tmpfoo/x', '/private/tmp-x', '/var', '/Users/me/tmp/x', '/dev/null']) {
+    assert.equal(isTempPlace(path), false, path);
+  }
+  assert.equal(isTempPlace('/w/scratch/x', ['/w/scratch']), true);
+  assert.equal(isTempPlace('/tmp/x', []), false);
 });

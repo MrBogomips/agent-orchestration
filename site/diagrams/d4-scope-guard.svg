@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 736" role="img">
-  <title>The scope guard checks every file edit: outside a child it allows at once; in a child it blocks whenever it cannot decide, finds where the path really leads, allows the edit inside the write root and blocks it outside, telling the child to ask the master. With mods on, a best-effort check also watches the shell.</title>
+  <title>The scope guard checks every file edit: outside a child it allows at once; in a child it blocks whenever it cannot decide, finds where the path really leads, allows the edit inside the write root or in a system temporary folder and blocks it elsewhere, telling the child to ask the master. With mods on, a best-effort check also watches the shell.</title>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-arrowhead"/></marker>
   </defs>
@@ -25,8 +25,8 @@
 
   <rect x="20" y="420" width="450" height="84" rx="4" class="d-node"/>
   <text x="245" y="450" class="d-title">Is it inside the write root?</text>
-  <text x="245" y="472" class="d-note">the real path, compared with</text>
-  <text x="245" y="489" class="d-note">the real write root</text>
+  <text x="245" y="472" class="d-note">or in a system temporary folder,</text>
+  <text x="245" y="489" class="d-note">where the child keeps its scratchpad</text>
 
   <rect x="20" y="528" width="450" height="56" rx="4" class="d-node d-allow"/>
   <text x="245" y="561" class="d-title">Allowed: the edit goes ahead</text>

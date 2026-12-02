@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // session-hub-scope-guard: PreToolUse hook on Edit, Write and NotebookEdit.
 //
-// In a child session (SESSION_HUB_ROLE=child) it blocks a file write whose real path is not under
-// SESSION_HUB_SCOPE_ROOT, and a write to an existing file with more than one hard link (a hard link has no real path
+// In a child session (SESSION_HUB_ROLE=child) it blocks a file write whose real path is neither under
+// SESSION_HUB_SCOPE_ROOT nor in a system temporary folder (where the shell check lets it write too, issue #108), and a write to an existing file with more than one hard link (a hard link has no real path
 // that leads elsewhere, so another name of the file may be outside the root), and a write to the repository's Claude
 // Code settings, <root>/.claude/settings*.json, whose env and hook settings could turn the guards off. It does
 // nothing in any other session, or when SESSION_HUB_GUARDS=off.
@@ -16,7 +16,14 @@ import { homedir } from 'node:os';
 import * as nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { checkRootFolder, checkRootSetting, isRootSettings, settingsReason } from './mod/write-root.mjs';
+import {
+  TEMP_FOLDERS,
+  checkRootFolder,
+  checkRootSetting,
+  isRootSettings,
+  isTempPlace,
+  settingsReason,
+} from './mod/write-root.mjs';
 
 // A path without `.`, `..` or a trailing separator, as written.
 const asWritten = (path) => nodePath.normalize(String(path)).replace(/(.)[\\/]+$/, '$1');
@@ -120,7 +127,8 @@ function targetPath(input) {
   return raw;
 }
 
-export function evaluate(input, env) {
+// `tempFolders` is replaceable so that tests whose fixtures sit in the temporary folder can judge the root alone.
+export function evaluate(input, env, { tempFolders = TEMP_FOLDERS } = {}) {
   const mode = guardMode(env);
   if (mode === 'inactive') return ALLOW;
   try {
@@ -134,7 +142,7 @@ export function evaluate(input, env) {
     if (!Object.hasOwn(WRITE_TOOLS, input.tool_name)) return ALLOW;
     const raw = targetPath(input);
     const target = resolveTarget(raw);
-    if (!isUnder(target, root)) return block(`${raw} is outside this child's write root ${root}. ${outOfScopeAdvice}`);
+    if (!isUnder(target, root) && !isTempPlace(target, tempFolders)) return block(`${raw} is outside this child's write root ${root}. ${outOfScopeAdvice}`);
     // Checked on the real path and as written, against the root as resolved and as configured.
     if (isRootSettings(target, root) || isRootSettings(asWritten(raw), asWritten(env.SESSION_HUB_SCOPE_ROOT))) {
       return block(`${settingsReason(raw)} ${outOfScopeAdvice}`);

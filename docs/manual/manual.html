@@ -541,6 +541,11 @@ and <code>NotebookEdit</code>. It resolves the target's real path, following sym
 is not under the real write root. In the example below, <code>product/api-docs</code> is a link to
 <code>design/docs/api</code>: the path looks inside <code>product</code>, but lands in <code>design</code>, so the write
 is blocked and the child sends the request to the master instead.</p>
+<p>The system temporary folders (<code>/tmp</code>, <code>/var/folders</code> and, on macOS, <code>/private/tmp</code>
+and <code>/private/var/folders</code>) are the exception: a child keeps its throwaway files there, such as its session
+scratchpad or the body of a pull request, and may write them with <code>Write</code> and <code>Edit</code> as it
+already may through the shell. There too the guard follows the path to where it really lands, and a file with a
+second hard link stays blocked.</p>
 <figure>
   <img src="images/sh-blocked-write.png" alt="A Write call in the product child blocked by the session-hub scope guard">
   <figcaption>Figure 1. A blocked write in the child <code>t123-product</code>. The message starts with

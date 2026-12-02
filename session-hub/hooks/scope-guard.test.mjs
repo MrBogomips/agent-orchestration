@@ -6,9 +6,14 @@ import { tmpdir, homedir } from 'node:os';
 import { join, dirname, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { evaluate, isUnder, resolveTarget } from './scope-guard.mjs';
+import { evaluate as evaluateWith, isUnder, resolveTarget } from './scope-guard.mjs';
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), 'scope-guard.mjs');
+// The fixtures live in the system temporary folder, where a child may write (issue #108): these tests judge the
+// root and the links with no temporary folders allowed, and the tests of the temporary folders pass them.
+const evaluate = (input, env) => evaluateWith(input, env, { tempFolders: [] });
+// A path outside the root and outside every temporary folder, for the tests that run the hook itself.
+const NOWHERE = '/session-hub-scope-guard-test-nowhere/b.txt';
 
 let base;
 let root;
@@ -238,6 +243,61 @@ describe('evaluate', () => {
   });
 });
 
+describe('the system temporary folders (issue #108)', () => {
+  const TEMP = ['/tmp', '/private/tmp', '/var/folders', '/private/var/folders'];
+  const write = (filePath) => ({ tool_name: 'Write', tool_input: { file_path: filePath } });
+
+  test('allows the file tools in a temporary folder outside the root, as the shell check does', () => {
+    for (const tool of ['Write', 'Edit']) {
+      const input = { tool_name: tool, tool_input: { file_path: join(outside, 'scratchpad', 'pr-body.md') } };
+      assert.equal(evaluateWith(input, childEnv(), { tempFolders: [base] }).allow, true, tool);
+    }
+    const notebook = { tool_name: 'NotebookEdit', tool_input: { notebook_path: join(outside, 'n.ipynb') } };
+    assert.equal(evaluateWith(notebook, childEnv(), { tempFolders: [base] }).allow, true);
+  });
+
+  test('by default allows the system temporary folders, and the real temporary folder of this machine', () => {
+    const scratchpad = '/private/tmp/claude-501/x/scratchpad/pr-body.md';
+    assert.equal(evaluateWith(write(scratchpad), childEnv()).allow, true);
+    assert.equal(evaluateWith(write('/tmp/claude-501/x/scratchpad/pr-body.md'), childEnv()).allow, true);
+    assert.equal(evaluateWith(write(join(outside, 'fresh.txt')), childEnv()).allow, TEMP.some((t) => isUnder(base, t)));
+  });
+
+  test('judges where the path really lands: a link in a temporary folder that leads elsewhere is blocked', () => {
+    const away = join(base, 'away');
+    mkdirSync(away, { recursive: true });
+    const tmp = join(base, 'tmp');
+    mkdirSync(tmp, { recursive: true });
+    symlinkSync(away, join(tmp, 'out'));
+    const result = evaluateWith(write(join(tmp, 'out', 'x.txt')), childEnv(), { tempFolders: [tmp] });
+    assert.equal(result.allow, false);
+    assert.match(result.reason, /outside this child's write root/);
+    assert.equal(evaluateWith(write(`${tmp}/out/../away/x.txt`), childEnv(), { tempFolders: [tmp] }).allow, false);
+  });
+
+  test('a folder whose name only starts with a temporary folder is not one', () => {
+    assert.equal(evaluateWith(write('/tmpfoo/x.txt'), childEnv()).allow, false);
+    assert.equal(evaluateWith(write('/private/tmp-x/x.txt'), childEnv()).allow, false);
+  });
+
+  test('keeps the hard link rule in a temporary folder', () => {
+    const tmp = join(base, 'tmp-hard');
+    mkdirSync(tmp, { recursive: true });
+    writeFileSync(join(root, 'src', 'shared.txt'), 's');
+    linkSync(join(root, 'src', 'shared.txt'), join(tmp, 'a-link.txt'));
+    const result = evaluateWith(write(join(tmp, 'a-link.txt')), childEnv(), { tempFolders: [tmp] });
+    assert.equal(result.allow, false);
+    assert.match(result.reason, /hard link/);
+  });
+
+  test("keeps the settings rule when the root itself is in a temporary folder", () => {
+    mkdirSync(join(root, '.claude'), { recursive: true });
+    const result = evaluateWith(write(join(root, '.claude', 'settings.json')), childEnv(), { tempFolders: [base] });
+    assert.equal(result.allow, false);
+    assert.match(result.reason, /settings/);
+  });
+});
+
 describe('resolveTarget', () => {
   test('resolves symbolic links in existing parts and keeps the rest', () => {
     assert.equal(resolveTarget(join(root, 'escape', 'new', 'x.txt')), join(outside, 'new', 'x.txt'));
@@ -297,10 +357,15 @@ describe('hook process', () => {
   });
 
   test('exits 2 with the reason on stderr for a write outside the root', () => {
-    const r = run(edit(join(outside, 'b.txt')), childEnv());
+    const r = run(edit(NOWHERE), childEnv());
     assert.equal(r.status, 2);
     assert.match(r.stderr, /^\[session-hub\]/);
     assert.match(r.stderr, /out-of-scope/);
+  });
+
+  test('allows a write in the system temporary folder (issue #108)', () => {
+    const r = run(edit(join(outside, 'scratchpad', 'pr-body.md')), childEnv());
+    assert.equal(r.status, 0, r.stderr);
   });
 
   test('blocks malformed stdin in a child', () => {
@@ -320,7 +385,7 @@ describe('hook process', () => {
   });
 
   test('allows when guards are off', () => {
-    const r = run(edit(join(outside, 'b.txt')), childEnv({ SESSION_HUB_GUARDS: 'off' }));
+    const r = run(edit(NOWHERE), childEnv({ SESSION_HUB_GUARDS: 'off' }));
     assert.equal(r.status, 0);
   });
 

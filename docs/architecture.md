@@ -140,7 +140,7 @@ flowchart LR
 | `session-hub:dispatch` | skill | Master side. Decides, per repository a piece of work touches, whether the master reads it, a subagent reads it, or a child works in it. Handles the children's messages, routes out-of-scope requests, keeps duties reserved to the master. |
 | `session-hub:spawn` | skill | Starts one child per repository in the detected environment, with a scope, a model, an effort level, the `SESSION_HUB_*` variables and a handoff file. Records each child. |
 | `session-hub:setup` | skill | Writes or updates the `## Child sessions` section of the hub's instruction file (`AGENTS.md`, else `CLAUDE.md`), only after the user's explicit yes. |
-| `session-hub-scope-guard` | hook | `PreToolUse` hook on `Edit`, `Write` and `NotebookEdit`, defined in `hooks/hooks.json` and implemented in `hooks/scope-guard.mjs`. In a child, blocks a write outside the write root. |
+| `session-hub-scope-guard` | hook | `PreToolUse` hook on `Edit`, `Write` and `NotebookEdit`, defined in `hooks/hooks.json` and implemented in `hooks/scope-guard.mjs`. In a child, blocks a write outside the write root, except in the system temporary folders. |
 | Handoff hook | hook | `SessionStart` hook (`startup`, `clear`, `compact`), defined in `hooks/hooks.json` and implemented in `hooks/handoff.mjs`. In a child, adds the handoff file to the model's context, up to 9,500 characters. See [The handoff hook](#the-handoff-hook). |
 | `scripts/launch.mjs` | script | Reads how the session was started: identity variables, carried flags, model, effort and whether it bypasses permission prompts. Used by `spawn` and `setup`; prints named variables only. |
 | `scripts/registry.mjs` | script | The only writer of the children record: reads, merges and writes it atomically under a lock taken over atomically when stale. Refuses options a command does not take, and any path that lands inside the hub. |
@@ -469,7 +469,7 @@ flowchart TD
   path -->|no| b4["Block"]
   path -->|yes| res{"Real path resolved?<br/>(dangling link fails)"}
   res -->|no| b5["Block"]
-  res -->|yes| under{"Real path under the<br/>real scope root?"}
+  res -->|yes| under{"Real path under the real scope root,<br/>or in a system temporary folder?"}
   under -->|yes| cfg{"Repository's .claude/settings*.json?<br/>(either separator)"}
   cfg -->|yes| b8["Block: the settings can turn the guards off.<br/>Send an out-of-scope message to the master"]
   cfg -->|no| hard{"An existing file with<br/>more than one hard link?"}
@@ -486,6 +486,10 @@ How it decides:
   a link goes to the link target's parent as the file system does, and a link outside the root that points inside
   is allowed. Parts that do not exist yet are kept as written. A path is inside when it equals the root or starts
   with the root followed by a separator, so a sibling folder whose name starts with the root's name is outside.
+- **Temporary folders allowed.** A real path in a system temporary folder (`/tmp`, `/private/tmp`, `/var/folders`,
+  `/private/var/folders`) is allowed as if it were inside the root, so a child writes its session scratchpad with
+  the file tools as it does through the shell. The list is `TEMP_FOLDERS` in `hooks/mod/write-root.mjs`, which the
+  shell check reads too (with `/dev` added). The settings and hard link rules still apply.
 - **Absolute paths only.** A relative target or a path starting with `~` is blocked. Absolute means `/…`, or on
   Windows `\…`, a drive path (`C:\…`, `C:/…`) or a network share (`\\server\share`). The walk to the real path starts
   from the path's own root, a drive or a share included, never from a part of it.
