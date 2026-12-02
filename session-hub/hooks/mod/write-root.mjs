@@ -6,6 +6,22 @@ const NAME = 'SESSION_HUB_SCOPE_ROOT';
 
 const SETTINGS_NAME = /^settings[^/]*\.json$/;
 
+/**
+ * The system temporary folders of macOS and Linux, where a child may write its throwaway material (a session
+ * scratchpad, a pull request body) outside its write root. The scope guard and the shell check allow the same folders
+ * (issue #108); both compare the real path, with links resolved.
+ */
+export const TEMP_FOLDERS = Object.freeze(['/tmp', '/private/tmp', '/var/folders', '/private/var/folders']);
+
+/**
+ * Whether the real path `path` is in one of `folders` (by default the system temporary folders), not merely beside
+ * one whose name starts the same way.
+ * @param {string} path
+ * @param {readonly string[]} [folders]
+ */
+export const isTempPlace = (path, folders = TEMP_FOLDERS) =>
+  folders.some((folder) => path === folder || path.startsWith(`${folder}/`));
+
 // An absolute path on macOS, Linux or Windows: `/…`, `\…`, `C:\…`, `C:/…` or a network share `\\server\share`.
 // `C:repo` is relative to the current folder of drive C:, so it is not absolute.
 const ABSOLUTE = /^(?:[\\/]|[A-Za-z]:[\\/])/;

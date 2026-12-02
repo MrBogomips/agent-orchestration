@@ -68,7 +68,7 @@ Written instructions alone are not enough to enforce that boundary, because a mo
 The guard **fails closed**: whenever it cannot prove that a write is allowed, it blocks the operation and explains why.
 
 <Diagram id="d4-scope-guard" lang="en">
-  <figcaption>The scope guard resolves the real path of every modification, following symlinks, and allows it only under the real write root. Anything it cannot verify is blocked.</figcaption>
+  <figcaption>The scope guard resolves the real path of every modification, following symlinks, and allows it only under the real write root or in a system temporary directory. Anything it cannot verify is blocked.</figcaption>
 </Diagram>
 
 When a child session genuinely needs a change in another repository, it does not make the edit itself or ask a sibling session directly. Instead, it sends an `out-of-scope` message to the master. The master then decides how to proceed: ask you for confirmation if needed, forward the request to the relevant child session, spin up a new child session, or run a simple read itself.

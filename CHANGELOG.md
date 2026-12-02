@@ -3,6 +3,24 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 0.8.1
+
+2026-12-02
+
+### Fixed
+
+- The scope guard lets a child write in the system temporary folders (`/tmp`, `/private/tmp`, `/var/folders`,
+  `/private/var/folders`) with `Write`, `Edit` and `NotebookEdit`, as the shell check already did, so a child can
+  keep its session scratchpad (a pull request body, a throwaway script) without an `out-of-scope` request
+  (issue #108). Both guards read the list from `TEMP_FOLDERS` in `write-root.mjs`. The path is still judged where it
+  really lands, and the hard link and settings rules still apply.
+- The scope guard judges a target with `..` both as the file system reads it (from a link's target) and as the
+  file tools read it (folded as text), and allows the write only when both are allowed. A link followed by enough
+  `..` could make the guard judge a place inside the root while `Write` wrote outside it.
+- A child's scope line and the fixed rules of its handoff say that throwaway files may go in its session
+  scratchpad or the system temporary folder: with only "files only under the write root", a child refused such
+  writes before any guard was asked.
+
 ## session-hub 0.8.0
 
 2026-11-30

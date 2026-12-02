@@ -68,7 +68,7 @@ Le sole istruzioni nell'handoff, però, non danno una vera garanzia: un modello 
 Il criterio è semplice e prudente: **nel dubbio blocca**. Se non riesce a stabilire con certezza che un'operazione sia consentita, la ferma e spiega il motivo.
 
 <Diagram id="d4-scope-guard" lang="it">
-  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo i link, e la consente solo sotto la radice di scrittura reale. Tutto ciò su cui non riesce a decidere viene bloccato.</figcaption>
+  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo i link, e la consente solo sotto la radice di scrittura reale o in una cartella temporanea di sistema. Tutto ciò su cui non riesce a decidere viene bloccato.</figcaption>
 </Diagram>
 
 Se una sessione figlia ha davvero bisogno di una modifica in un altro repository, non la esegue e non la chiede direttamente a una sessione sorella: invia un messaggio `out-of-scope` al master. Spetta al master decidere come procedere: chiedendo conferma a te se serve, girando la richiesta alla sessione figlia competente, aprendone una nuova o eseguendo una semplice lettura.

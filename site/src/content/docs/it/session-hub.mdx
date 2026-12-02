@@ -215,12 +215,14 @@ Tre meccanismi presidiano lo scope di ogni sessione figlia. Entrano in azione so
 Se per un caso particolare hai bisogno di disattivarle tutte e tre, puoi impostare `SESSION_HUB_GUARDS=off` oppure `Guards: off` nella configurazione dell'hub.
 
 <Diagram id="d4-scope-guard" lang="it">
-  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo link simbolici e `..`, e la consente solo sotto la radice di scrittura reale. Tutto ciò che non riesce a valutare viene bloccato. Con le mod attive, un controllo best-effort sorveglia anche la shell.</figcaption>
+  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo link simbolici e `..`, e la consente solo sotto la radice di scrittura reale o in una cartella temporanea di sistema. Tutto ciò che non riesce a valutare viene bloccato. Con le mod attive, un controllo best-effort sorveglia anche la shell.</figcaption>
 </Diagram>
 
 ### <a id="lo-scope-guard-hook-funziona-anche-con-le-mod-disattivate" />Lo scope guard (hook, funziona anche con le mod disattivate)
 
 `session-hub-scope-guard` interviene prima di ogni `Edit`, `Write` e `NotebookEdit`. Risolve il percorso reale della destinazione componente per componente: in questo modo blocca sia un link simbolico che punta fuori dal repository sia una cartella adiacente che condivide per caso lo stesso prefisso nel nome.
+
+Fanno eccezione le cartelle temporanee di sistema (`/tmp`, `/var/folders` e, su macOS, `/private/tmp` e `/private/var/folders`). Lì una sessione figlia tiene i file usa e getta, come lo scratchpad della sessione o il testo di una pull request, e li scrive con `Write` ed `Edit` come già poteva fare dalla shell. Anche in queste cartelle il percorso viene seguito fino alla sua destinazione reale, e la regola sugli hard link resta valida.
 
 Ferma inoltre qualsiasi caso ambiguo o mal configurato:
 

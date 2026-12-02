@@ -31,11 +31,12 @@
 
 import { commandEffects, commandName, parseArgs, hasOption, shellLine, stripPrefix } from './shell-commands.mjs';
 import { tokenize } from './shell-words.mjs';
-import { checkRootFolder, checkRootSetting, isRootSettings, settingsReason } from './write-root.mjs';
+import { TEMP_FOLDERS, checkRootFolder, checkRootSetting, isRootSettings, settingsReason } from './write-root.mjs';
 
 const PREFIX = '[session-hub]';
 const ALLOW = Object.freeze({ allow: true });
-const ALLOWED_ROOTS = Object.freeze(['/dev', '/tmp', '/private/tmp', '/var/folders', '/private/var/folders']);
+// `/dev` (`> /dev/null`) and the temporary folders the scope guard allows too.
+const ALLOWED_ROOTS = Object.freeze(['/dev', ...TEMP_FOLDERS]);
 const DIRECTORY_CHANGES = Object.freeze(['cd', 'chdir', 'pushd', 'popd']);
 const MAX_DEPTH = 32;
 const MAX_LINK_HOPS = 40;

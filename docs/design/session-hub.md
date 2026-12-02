@@ -12,7 +12,7 @@ and keeps what works (environment detection, launch command, layouts, worktrees,
 | `session-hub:spawn` | skill | Starts one child per repository with a scope, a model, an effort level and the message rules. Writes the children record. Successor of `spawn-session`. |
 | `session-hub:dispatch` | skill | Master side. At the start of work, decides which repositories are touched and how each is handled. When a child sends an out-of-scope request, routes it. |
 | `session-hub:setup` | skill | Writes or updates the *Child sessions* section of the hub's instruction file, after the user confirms. |
-| `session-hub-scope-guard` | classic hook (PreToolUse) | In a child, blocks writes outside the scope root and tells the model to send the request to the master. |
+| `session-hub-scope-guard` | classic hook (PreToolUse) | In a child, blocks writes outside the scope root and the system temporary folders, and tells the model to send the request to the master. |
 | Handoff hook | classic hook (SessionStart) | In a child, adds the handoff file to the model's context at the start and after `/clear` or a compaction, so the child needs no access to the handoff's folder. |
 | `session-hub` | mod | In a child: refuses sends to any session but the master; checks shell commands for writes outside the scope; marks deliveries from other sessions as information. In the master: draws the children panel. |
 | `/session-hub` | command (mod) | In a terminal, opens the children panel and shows this session's role and scope; `log` opens the children record file. On the desktop app, draws the Session hub card (Children, Record). `help` lists what it does. |
@@ -71,7 +71,8 @@ Each child has a scope with three parts, written in its handoff:
 
 Rules for the child:
 
-- It writes only under the write root.
+- It writes only under the write root. Its throwaway files (a pull request body, a scratch script) may go in its
+  session scratchpad or the system temporary folder, which the guards allow; results go in the write root.
 - It reads outside the write root only what the handoff lists. If it needs more, it asks the master.
 - A request outside the scope goes to the master as an `out-of-scope` message, **also when the user makes it
   directly in the child's session**. The child tells the user it has passed it on. This replaces the old rule
@@ -302,8 +303,12 @@ One JSON file, written whole by the master on every change. Proposal for an entr
 A PreToolUse hook on the file-writing tools (`Edit`, `Write`, `NotebookEdit`).
 
 - Active only when the role variable says `child`.
-- Resolves the target path and blocks it when it is not under the write root. Compare real paths, so that a
-  symbolic link cannot step outside.
+- Resolves the target path and blocks it when it is neither under the write root nor in a system temporary folder
+  (`/tmp`, `/private/tmp`, `/var/folders`, `/private/var/folders`). Compare real paths, so that a symbolic link
+  cannot step outside. The file tools fold `..` as text, the file system follows it from a link's target: the
+  guard judges both readings and allows the write only when both are allowed. The temporary folders hold a child's session scratchpad and other throwaway material; the
+  shell check allows the same folders (`TEMP_FOLDERS` in `write-root.mjs`), so that the file tools and the shell
+  agree (issue #108).
 - Blocks a write to an existing file with more than one hard link. A hard link has no real path that leads
   elsewhere, so the guard cannot tell whether another name of the file is outside the write root, and a write
   changes the file under every name.
@@ -425,6 +430,7 @@ Constraints:
 | 0.6.0 | The master's identity: a child is pinned to its master's session id and ref, so a rename does not cut it off; a message the master cannot receive goes to the outbox; the master is told when it was renamed while children run. The first prompt names the work and rides the start command in every environment, Herdr included (#20). |
 | 0.7.0 | The handoff reaches a child through a classic `SessionStart` hook, at the start and after a compaction: no `--add-dir` and no trust dialog for the handoff's folder; the first prompt is one line (#101). |
 | 0.8.0 | In Herdr the master's pane is recorded on each child's pane as the token `parent_pane` (*The master in Herdr*). |
+| 0.8.1 | The scope guard allows the system temporary folders, as the shell check does: the two read `TEMP_FOLDERS` from `write-root.mjs` (issue #108). A target with `..` is judged as the file system and as the file tools read it. |
 | 0.4.0 | Launch identity: `scripts/launch.mjs` reads how the master was started, the keys `Permissions` and `Carry`, the identity check after a start and the child's own notice. |
 
 ## Open points
