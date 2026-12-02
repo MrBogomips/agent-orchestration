@@ -120,7 +120,7 @@ On Windows, give the paths as Windows paths with forward slashes (`C:/hub/repo`)
 looks like a POSIX path (`/hub/repo`) before the child sees it, and a backslash needs quoting.
 
 With these variables, the `session-hub-scope-guard` hook blocks the child's `Edit`, `Write` and `NotebookEdit`
-calls outside the write root. It does not see writes made through the shell. Without them (the desktop app),
+calls outside the write root and the system temporary folders. It does not see writes made through the shell. Without them (the desktop app),
 the scope holds only by the handoff's prose.
 
 ## First run in a repository

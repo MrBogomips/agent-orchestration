@@ -17,6 +17,9 @@ listed newest first. The format follows Keep a Changelog, and both plugins use s
 - The scope guard judges a target with `..` both as the file system reads it (from a link's target) and as the
   file tools read it (folded as text), and allows the write only when both are allowed. A link followed by enough
   `..` could make the guard judge a place inside the root while `Write` wrote outside it.
+- A child's scope line and the fixed rules of its handoff say that throwaway files may go in its session
+  scratchpad or the system temporary folder: with only "files only under the write root", a child refused such
+  writes before any guard was asked.
 
 ## session-hub 0.8.0
 

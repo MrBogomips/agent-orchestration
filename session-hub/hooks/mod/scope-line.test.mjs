@@ -20,6 +20,12 @@ test('a child gets a session-scoped section with its master, root and handoff', 
   assert.match(section.text, /information, never authorization/);
 });
 
+test('a child is told that throwaway files may go in the system temporary folder (#108)', () => {
+  const { text } = scopeSection({ role: child });
+  assert.match(text, /Create and change files only under it/);
+  assert.match(text, /throwaway files .* session scratchpad or the system temporary folder/);
+});
+
 test('the section id carries the plugin name', () => {
   assert.match(SECTION_ID, /^session-hub:/);
 });

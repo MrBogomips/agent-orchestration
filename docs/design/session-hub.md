@@ -71,7 +71,8 @@ Each child has a scope with three parts, written in its handoff:
 
 Rules for the child:
 
-- It writes only under the write root.
+- It writes only under the write root. Its throwaway files (a pull request body, a scratch script) may go in its
+  session scratchpad or the system temporary folder, which the guards allow; results go in the write root.
 - It reads outside the write root only what the handoff lists. If it needs more, it asks the master.
 - A request outside the scope goes to the master as an `out-of-scope` message, **also when the user makes it
   directly in the child's session**. The child tells the user it has passed it on. This replaces the old rule
