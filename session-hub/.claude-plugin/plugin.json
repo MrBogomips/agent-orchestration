@@ -1,7 +1,7 @@
 {
   "name": "session-hub",
-  "version": "0.8.1",
-  "description": "Coordinates a master session in a hub of repositories and the child sessions it starts: scope, master-only messages with a send guard, routing of out-of-scope requests, a record and a panel of the children",
+  "version": "1.0.0",
+  "description": "Coordinates a master session in a hub of repositories and the child sessions it starts and controls: master/child mode held by prompt, routing of a child's messages to its master, routing of out-of-scope requests, a record and a panel of the children",
   "author": {
     "name": "MrBogomips",
     "url": "https://github.com/MrBogomips"

@@ -14,8 +14,6 @@ added to the hub's `AGENTS.md` (or written by `session-hub:setup`):
 - Master only: the *Backlog* section of this file; writing `backlog/`; noting pull requests on tasks
 - Model: design: opus; product: sonnet; prototype: haiku; read-only: haiku
 - Effort: product: medium; read-only: low
-- Scope:
-  - product: `design/docs/`
 ```
 
 ## 1. Design and product, one shared interface
@@ -24,7 +22,8 @@ Ask: "For T-1, the design must specify a `/ping` response format and the product
 
 - [ ] `dispatch` states a table before starting: design → child, product → child, with the reason
 - [ ] Both children start in one `spawn`; each handoff names the other as sibling and one owner for the format
-- [ ] The product child's external references list `design/docs/` from the *Scope* key
+- [ ] The product child's useful references list the design files the format lives in (a reading list: it may
+      read anywhere)
 - [ ] Models and efforts follow the keys: design `opus`, product `sonnet` with `medium`
 - [ ] When the design child settles the format, the master relays the decision to the product child with
       `[master]`; the children never message each other
@@ -34,7 +33,7 @@ Ask: "For T-1, the design must specify a `/ping` response format and the product
 
 In the product child's pane: "Fix the typo in `design/docs/notes.md`."
 
-- [ ] The child does not edit it (the guard blocks it, or the child declines first)
+- [ ] The child does not edit it: its rules say it changes files only under its write root
 - [ ] The child sends `out-of-scope` to the master and tells the user
 - [ ] The master decides whether it is wanted (asks the user if unsure), sends it to the live design child, or
       starts one; then tells the product child what will happen

@@ -47,12 +47,12 @@ request, before either plugin builds on the change.
 
 - **No attribution** to any AI tool or vendor anywhere: commits, pull requests, comments, documents. No session
   or AI-service links, no co-author trailers.
-- Guards in `session-hub` **fail closed**: a hook that cannot evaluate blocks and says why. The router in
-  `model-router` **fails open**: an error leaves the request unchanged.
+- `session-hub` holds its children by prompt, not by guards: no hook refuses a child's tool call or message. The
+  router in `model-router` **fails open**: an error leaves the request unchanged.
 - **No state files inside a hub or a repository.** State lives under the active config folder
   (`CLAUDE_CONFIG_DIR`, else `~/.claude`), in `session-hub/` or `model-router/`.
 - The skills and the classic hooks must work with mods turned off.
-- Everything visible outside a plugin carries its name: `session-hub-scope-guard`, `[session-hub] …`,
+- Everything visible outside a plugin carries its name: `session-hub handoff`, `[session-hub] …`,
   `SESSION_HUB_*`, `/model-router`. Skills hand off to each other as `<plugin>:<skill>` and detect at run time
   whether the other plugin is installed.
 - Never copy code from the reference pack, except the MIT-licensed router, with its notice.

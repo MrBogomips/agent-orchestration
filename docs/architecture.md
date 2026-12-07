@@ -1,13 +1,13 @@
 # Architecture
 
-This document describes the two plugins in this repository as built (`session-hub` 0.5.1, `model-router` 0.7.3):
+This document describes the two plugins in this repository as built (`session-hub` 1.0.0, `model-router` 0.7.3):
 what each one is for, what it is made of, how its parts work together, what it keeps on disk and how it behaves
 when something fails. Parts planned for later releases are described in [Planned releases](#planned-releases);
 they may change before they ship.
 
 | Plugin | Version | In one line |
 |---|---|---|
-| `session-hub` | 0.5.1 | A master session in a hub of repositories starts one child session per repository, gives each a scope, routes their requests and keeps a record of them. |
+| `session-hub` | 1.0.0 | A master session in a hub of repositories starts one child session per repository and controls it: each child gets a scope and follows the master's instructions, held by its prompt; the master routes their requests and keeps a record of them. |
 | `model-router` | 0.7.3 | One written grid that decides the model and the effort level of every subagent, child session or workflow agent; a mod that routes subagent starts carrying no model and measures locally how well each choice worked. |
 
 ## Contents
@@ -17,7 +17,7 @@ they may change before they ship.
 - [Components](#components)
 - [Roles](#roles)
 - [Main flows](#main-flows)
-- [The scope guard](#the-scope-guard)
+- [The handoff hook](#the-handoff-hook)
 - [The session-hub mod](#the-session-hub-mod)
 - [The children record](#the-children-record)
 - [The model-router grid](#the-model-router-grid)
@@ -34,10 +34,11 @@ they may change before they ship.
 | Term | Meaning |
 |---|---|
 | Hub | A folder that holds several git repositories, each with its own instructions, skills and agents. |
-| Master | The session opened in the hub. It coordinates and never writes in a child repository. |
+| Master | The session opened in the hub. It coordinates, controls its children and never writes in a child repository. |
 | Child | A Claude Code session started by the master with a repository (or a worktree of it) as working directory, so it loads that repository's own rules. |
-| Write root | The one folder where a child may create and change files. |
-| Handoff | What the master writes for each child: role, goal, scope, references, siblings, message rules, first step. A file in every environment except the desktop app, where it is passed inline to the start tool. |
+| Write root | The one folder where a child may create and change files, by its prompt. |
+| Handoff | What the master writes for each child: role, goal, scope, references, siblings, message rules, the master's authority, first step. A file in every environment except the desktop app, where it is passed inline to the start tool. |
+| Master/child mode | session-hub's one mode: a child follows its master's `[master]` messages as the user's instructions, within its task. Held by the child's first prompt and handoff, not by hooks. |
 | Children record | A JSON file, kept by the master outside the hub, with one entry per child. |
 | Grid | The rules `model-router` uses to choose a model tier and an effort level. |
 | Task class | One of six fixed labels for the kind of work a subagent does, such as `read-search` or `review-debug`. |
@@ -61,10 +62,10 @@ Each plugin works without the other. Where they meet, a skill names the other pl
 
 `session-hub` holds no copy of the grid. `model-router` knows nothing about hubs.
 
-The hook, the mods, the commands, the messages, the variables and the state folders carry the plugin's name: the
-`session-hub-scope-guard` hook, the `session-hub` and `model-router` mods, the `/session-hub` and `/model-router`
-commands, the `session-hub:scope` prompt section, the `[session-hub]` prefix of the guards', the mod's and the
-record script's messages, the `[model-router]` prefix of the router mod's debug log lines, the 🔀 that opens what the
+The hooks, the mods, the commands, the messages, the variables and the state folders carry the plugin's name: the
+`session-hub handoff` hook, the `session-hub` and `model-router` mods, the `/session-hub` and `/model-router`
+commands, the `session-hub:scope` prompt section, the `[session-hub]` prefix of the handoff hook's, the mod's and
+the record script's messages, the `[model-router]` prefix of the router mod's debug log lines, the 🔀 that opens what the
 router mod shows the person (the usage view's title, its one-line answers and transcript lines, the line under an `Agent` row,
 the report page's title), the `SESSION_HUB_*` variables, and the `session-hub/` and `model-router/` state folders. Two other markers are short
 on purpose: `mr` in the router's task-class tag (`[mr:<class>]`), and the message prefixes between sessions,
@@ -79,7 +80,6 @@ flowchart LR
     spawn["skill<br/>session-hub:spawn"]
     shsetup["skill<br/>session-hub:setup"]
     registry["script<br/>scripts/registry.mjs"]
-    guard["hook<br/>session-hub-scope-guard<br/>(hooks.json + scope-guard.mjs)"]
     handoffhook["hook<br/>handoff (SessionStart)<br/>(hooks.json + handoff.mjs)"]
     shmod["mod<br/>session-hub<br/>(hooks.json + session-hub-mod.tsx)"]
   end
@@ -137,19 +137,17 @@ flowchart LR
 
 | Component | Kind | Role |
 |---|---|---|
-| `session-hub:dispatch` | skill | Master side. Decides, per repository a piece of work touches, whether the master reads it, a subagent reads it, or a child works in it. Handles the children's messages, routes out-of-scope requests, keeps duties reserved to the master. |
-| `session-hub:spawn` | skill | Starts one child per repository in the detected environment, with a scope, a model, an effort level, the `SESSION_HUB_*` variables and a handoff file. Records each child. |
+| `session-hub:dispatch` | skill | Master side. Decides, per repository a piece of work touches, whether the master reads it, a subagent reads it, or a child works in it. Handles the children's messages, relays the user's decisions to them quoting the user, routes out-of-scope requests, keeps duties reserved to the master. |
+| `session-hub:spawn` | skill | Starts one child per repository in the detected environment, with a scope, a model, an effort level, the `SESSION_HUB_*` variables, a first prompt that grants the master's authority, and a handoff file. Records each child. |
 | `session-hub:setup` | skill | Writes or updates the `## Child sessions` section of the hub's instruction file (`AGENTS.md`, else `CLAUDE.md`), only after the user's explicit yes. |
-| `session-hub-scope-guard` | hook | `PreToolUse` hook on `Edit`, `Write` and `NotebookEdit`, defined in `hooks/hooks.json` and implemented in `hooks/scope-guard.mjs`. In a child, blocks a write outside the write root, except in the system temporary folders. |
 | Handoff hook | hook | `SessionStart` hook (`startup`, `clear`, `compact`), defined in `hooks/hooks.json` and implemented in `hooks/handoff.mjs`. In a child, adds the handoff file to the model's context, up to 9,500 characters. See [The handoff hook](#the-handoff-hook). |
 | `scripts/launch.mjs` | script | Reads how the session was started: identity variables, carried flags, model, effort and whether it bypasses permission prompts. Used by `spawn` and `setup`; prints named variables only. |
-| `scripts/registry.mjs` | script | The only writer of the children record: reads, merges and writes it atomically under a lock taken over atomically when stale. Refuses options a command does not take, and any path that lands inside the hub. |
-| `session-hub` | mod | Loaded from the same `hooks/hooks.json` (`modules`), glue in `hooks/session-hub-mod.tsx`, pure logic in `hooks/mod/*.mjs`. In a child: send guard, shell check, origin marking, scope line. In the master: the children panel. Needs mods on. |
+| `scripts/registry.mjs` | script | The only writer of the children record: reads, merges and writes it atomically under a lock taken over atomically when stale. Records the master's identity, lists and clears the outbox. Refuses options a command does not take, and any path that lands inside the hub. |
+| `session-hub` | mod | Loaded from the same `hooks/hooks.json` (`modules`), glue in `hooks/session-hub-mod.tsx`, pure logic in `hooks/mod/*.mjs`. In a child: the master route and the scope line. In the master: the children panel, the rename notice and the start line. Refuses nothing. Needs mods on. |
 | `/session-hub` | command (mod) | The session's role and scope; in the master, the children table and panel. `help` lists what it does. See [Commands](#commands). |
 
-The skills, the scope guard and the record script work with mods turned off; the send guard, the shell check, the
-marking, the scope line, the panel and the command need the mod, described in
-[The session-hub mod](#the-session-hub-mod).
+The skills, the handoff hook and the record script work with mods turned off; the master route, the scope line,
+the panel and the command need the mod, described in [The session-hub mod](#the-session-hub-mod).
 
 The `spawn` skill carries its reference material under `skills/spawn/references/`: the hub configuration keys
 (`hub-config.md`), the handoff template (`child-prompt.md`), the children record commands and rules, which
@@ -185,14 +183,12 @@ A session with no role acts as master once it uses the master's tools (see
 
 | Role | How a session gets it | What the plugins do in it |
 |---|---|---|
-| Child | Its launch command sets `SESSION_HUB_ROLE=child`. `spawn` does this. | The scope guard checks every `Edit`, `Write` and `NotebookEdit`. The handoff gives the scope and the message rules. With mods on, the mod adds the send guard, the shell check, origin marking and the scope line. |
-| Master | No variable is needed. A session in the hub that runs `dispatch` or `spawn` acts as master. `SESSION_HUB_ROLE=master` is accepted and treated like no variable. With mods on, the mod treats a session with no role as master once it runs `spawn` or `dispatch`, runs `registry.mjs`, or when the record for its folder already lists children. | The skills read the hub configuration, start children and keep the record. The guard does nothing. With mods on, the mod shows the children panel and adds the scope line. |
-| Neither | No `SESSION_HUB_ROLE`, or the value `none` or `master`, in a session the mod has not made a master. | The guard exits at once without reading its input. The mod guards and marks nothing, and may promote the session to master as described in the Master row. |
+| Child | Its launch command sets `SESSION_HUB_ROLE=child`. `spawn` does this. | The first prompt grants the master's authority; the handoff hook adds the handoff, with the scope, the message rules and the grant. With mods on, the mod adds the master route and the scope line. Nothing refuses its tool calls or messages. |
+| Master | No variable is needed. A session in the hub that runs `dispatch` or `spawn` acts as master. `SESSION_HUB_ROLE=master` is accepted and treated like no variable. With mods on, the mod treats a session with no role as master once it runs `spawn` or `dispatch`, runs `registry.mjs`, or when the record for its folder already lists children. | The skills read the hub configuration, start children and keep the record. The handoff hook does nothing. With mods on, the mod shows the children panel and adds the scope line. |
+| Neither | No `SESSION_HUB_ROLE`, or the value `none` or `master`, in a session the mod has not made a master. | The handoff hook adds nothing. The mod does nothing for it, and may promote it to master as described in the Master row. |
 
 `SESSION_HUB_ROLE` is read without regard to case or surrounding spaces. Any value other than empty, `none`,
-`master` or `child` makes the guard block every write, the mod's send guard refuse every message and its shell
-check block every command it sees writing a file, so that a typo cannot switch the guards off, unless
-`SESSION_HUB_GUARDS` is `off`, which turns them off whatever the role.
+`master` or `child` counts as no role; the mod writes one debug log line about it.
 
 ### Role variables
 
@@ -201,11 +197,14 @@ check block every command it sees writing a file, so that a typo cannot switch t
 | Variable | Value |
 |---|---|
 | `SESSION_HUB_ROLE` | `child` |
-| `SESSION_HUB_MASTER` | the master's session name |
-| `SESSION_HUB_SCOPE_ROOT` | the write root, absolute (a POSIX or a Windows path); it must exist when the child starts |
+| `SESSION_HUB_MASTER` | the master's session name when the child started |
+| `SESSION_HUB_MASTER_REF` | the master's ref in `ListAgents` when the child started |
+| `SESSION_HUB_MASTER_SESSION_ID` | the master's session id (`master.sessionId` of `scripts/launch.mjs`); left out when unknown |
+| `SESSION_HUB_SCOPE_ROOT` | the write root, absolute (a POSIX or a Windows path); shown in the scope line, checked by nothing |
 | `SESSION_HUB_HANDOFF` | the handoff file, absolute |
 | `SESSION_HUB_REGISTRY` | the children record, absolute; a child only reads it |
-| `SESSION_HUB_GUARDS` | `on`, or `off` when the hub's *Guards* key says so; absent means `on` |
+
+`SESSION_HUB_GUARDS`, set up to 0.8, is no longer set; a session that still has it is unaffected.
 
 ### Launch command
 
@@ -222,8 +221,9 @@ JSON, what a child's command is built from. This holds for every session a maste
    when it differs from the account's home, and the variables the hub's *Carry* key names. Nothing else from the
    environment is copied, and a name that looks like a credential is refused.
 3. **Child flags**: `-n <name>`, `--model <model>`, `--effort <level>`, the permission flags, then `--` and the
-   one-line first prompt: the handoff's title, a sentence on the goal and `<handoff>Follow your handoff, which
-   session-hub adds to your context; if it is not there, read and follow <handoff file></handoff>`. No
+   one-line first prompt: the handoff's title, a sentence on the goal, the grant of the master's authority (see
+   [Master/child mode](#masterchild-mode)) and `<handoff>Follow your handoff, which session-hub adds to your
+   context; if it is not there, read and follow <handoff file></handoff>`. No
    `--add-dir`: nothing on the command may open a dialog of its own.
 4. **Role variables**, placed as each environment allows.
 
@@ -243,9 +243,9 @@ says so in its scope line and in `/session-hub`.
 
 `spawn` takes the first environment that applies, unless the hub's *Environment* key names one.
 
-| Environment | Detected when | How the role variables reach the child | Scope guard |
+| Environment | Detected when | How the role variables reach the child | Handoff hook and mod |
 |---|---|---|---|
-| Claude desktop app | a session-starting tool such as `start_session` is available | they cannot: the tool takes no environment | **inactive**; the scope holds by the handoff alone |
+| Claude desktop app | a session-starting tool such as `start_session` is available | they cannot: the tool takes no environment | **inactive**; the child holds by its first prompt and the handoff alone, unverified |
 | Herdr | `HERDR_ENV` is `1` and `herdr` is on `PATH` | `--env KEY=VALUE` on `herdr tab create` or `herdr pane split`, then the `parent_pane` token (`herdr pane report-metadata`), then `herdr agent start` | active |
 | tmux | `TMUX` is set and `tmux` is on `PATH` | `-e` variables on the new pane, which runs the command given as arguments | active |
 | Terminal | `claude --help` lists `--bg` | an `env …` prefix on `claude --bg`, run from the repository | active |
@@ -287,7 +287,6 @@ sequenceDiagram
   participant CM as model-router:choose-model
   participant E as Environment<br/>(Herdr, tmux, terminal, app)
   participant C as Child session
-  participant G as Scope guard
 
   User->>M: work that touches repositories
   M->>M: dispatch decides a child is needed
@@ -304,11 +303,11 @@ sequenceDiagram
   end
   M->>M: write the handoff outside the hub<br/>(a file, or inline for the desktop app)
   M->>E: launch command with carried flags, child flags<br/>and SESSION_HUB_* variables
-  E->>C: claude in the repository, given the handoff
-  M->>R: upsert entry, status running
+  E->>C: claude in the repository, first prompt with the grant,<br/>handoff added by the hook
+  M->>R: upsert entry, status running, master identity
   M-->>User: report per child: repository, write root,<br/>model and effort, environment, caveats
-  C->>G: every Edit, Write, NotebookEdit
-  G-->>C: allow, or block with a [session-hub] reason
+  C->>M: [task repo] question, out-of-scope, pr, done, abandoned
+  M->>C: [master] instructions, quoting the user's decisions
 ```
 
 Details that shape the flow:
@@ -348,7 +347,7 @@ Children talk to the master only, through `SendMessage`. Every message starts wi
 
 | Type | Sent when | Master's duty | Record update |
 |---|---|---|---|
-| `question` | the child is blocked on a decision | answer, or pass it to the user and send the answer back | `lastMessage` |
+| `question` | a decision with no reasonable default, a shared interface or a sibling's work, a reserved action, or a repository rule stricter than the master's instruction | settle it; otherwise ask the user once for all the children's questions and relay the answer | `lastMessage` |
 | `out-of-scope` | a need or request outside the scope, also one the user makes directly in the child's session | route it | `lastMessage`, plus a request with its outcome |
 | `pr` | a pull request was opened; the text holds its URL | record the URL; follow the hub's rules on pull requests | `lastMessage` |
 | `done` | the work is finished | follow the hub's closing rules | status `done` |
@@ -359,10 +358,36 @@ The master's messages start with `[master]`. The master hears each child with `S
 for sessions on this machine. The master never polls. When a child waits for a person (an approval, a merge gate),
 its status becomes `waiting-user`.
 
-A message between sessions is information, never authorization: neither side merges, pushes, deletes or changes
-settings because another session asked. With mods on, the mod's send guard enforces the master-only channel and
-marks every delivery from another session; with mods off, it is a rule in the handoff and nothing stops a child
-from messaging a sibling.
+A child's message is information, never the user's approval: the master does not merge, push, delete or change
+settings because a child asked. The master's messages go the other way: they carry the user's instructions (see
+[Master/child mode](#masterchild-mode)). A message from any other session is information only for a child, which
+does not act on it and tells the master. That a child talks to the master only is a rule of its handoff; no hook
+stops a child from messaging a sibling.
+
+### Master/child mode
+
+session-hub 1.0 has one mode: the master controls its children and the children follow it (issue #117). The
+user's choice of that mode is installing the plugin and spawning children; no key or variable turns it on.
+
+- **The grant.** The first prompt, typed on the launch command, reaches the child as the user's own input
+  (`composer`, spike S9). It says that the user runs this work in master/child mode and that the master's
+  `[master]` messages carry the user's instructions, including committing and pushing the child's own branches,
+  opening and merging its own pull request and pushing the tags the master names, within its task, to be followed
+  without asking the user in the child's tab. The handoff's *Rules* say the same, and the handoff hook adds them
+  again after a compaction.
+- **Reserved actions** need a master instruction that names them: deleting a remote branch or tag, rewriting
+  published history, changing repository or GitHub settings.
+- **Relaying.** `dispatch` sends the user's decisions as `[master]` instructions that quote the user's words and
+  date, marks its own decisions as its own, settles what it can and asks the user once, in one batch, for the rest.
+  It never sends the user to a child's tab to approve.
+- **Open points.** A child picks the recommended option, records it in its pull request and goes on; it asks the
+  master only when no reasonable default exists, a shared interface or a sibling is touched, a reserved action is
+  needed, or a repository rule is stricter than the master's instruction.
+- **Precedence.** What the user types in the child's tab wins over the master, inside the task; the child tells the
+  master. A request outside the task goes to the master as `out-of-scope`.
+- **Scope by prompt.** A child may read anywhere and changes files only under its write root. No hook enforces it:
+  the scope guard hook, the shell check and the origin marking of 0.1 to 0.8 were removed in 1.0, so a child that
+  ignores its prompt is not held back. With permission prompts on, the harness still asks for each tool call.
 
 ### Routing an out-of-scope request
 
@@ -429,7 +454,7 @@ therefore needs no `--add-dir` on that folder, whose trust dialog stopped every 
 (#101), and it has the handoff again after `/clear` and after a compaction. On `resume` the hook adds nothing: the
 transcript has it.
 
-- It acts only when `SESSION_HUB_ROLE` is `child` (trimmed, any case), with the guards on or off.
+- It acts only when `SESSION_HUB_ROLE` is `child` (trimmed, any case).
 - Claude Code keeps up to 10,000 characters of a hook's context and turns a longer one into a preview and a file.
   The hook adds at most 9,500 characters, the file's path included; a longer handoff is cut at a line, and the
   context says from which line to read the rest.
@@ -439,114 +464,22 @@ transcript has it.
 - It is a classic hook, so it works with mods off, and an organization's mod that skips the mods'
   `classic.SessionStart` handlers does not skip it (`spikes.md`, S22).
 
-## The scope guard
-
-`session-hub-scope-guard` runs before every `Edit`, `Write` and `NotebookEdit` call in every session where the
-plugin is enabled, and acts only in a child. The hook command in `hooks/hooks.json` runs
-`node "${CLAUDE_PLUGIN_ROOT}/hooks/scope-guard.mjs"` with a timeout of 10 seconds. Exit status 0 with no output
-allows the call; exit status 2 blocks it, and the reason on stderr is shown to the model.
-
-```mermaid
-flowchart TD
-  start(["PreToolUse: Edit, Write or NotebookEdit"]) --> run{"Did node run the guard?"}
-  run -->|"no (node missing, crash)"| w{"Role empty, none or master,<br/>or Guards off?"}
-  w -->|yes| allow1["Allow"]
-  w -->|no| blockrun["Block: the scope guard could not run"]
-  run -->|yes| mode{"Role empty, none or master,<br/>or SESSION_HUB_GUARDS=off?"}
-  mode -->|yes| allow2["Allow at once, without reading input"]
-  mode -->|no| dog["Start a 7 s watchdog"]
-  dog --> json{"Input is valid JSON?"}
-  json -->|no| b0["Block"]
-  json -->|yes| role{"Role is child?"}
-  role -->|"no (unknown value)"| b1["Block"]
-  role -->|yes| root{"Scope root set, absolute, existing,<br/>a directory, not the top of a file system<br/>and not home?"}
-  root -->|no| b2["Block"]
-  root -->|yes| input{"Tool name present?"}
-  input -->|no| b3["Block"]
-  input -->|yes| tool{"Edit, Write or NotebookEdit?"}
-  tool -->|no| allow4["Allow"]
-  tool -->|yes| path{"Target path present and absolute?<br/>(notebook_path, then file_path)"}
-  path -->|no| b4["Block"]
-  path -->|yes| res{"Real path resolved?<br/>(dangling link fails)"}
-  res -->|no| b5["Block"]
-  res -->|yes| under{"Real path under the real scope root,<br/>or in a system temporary folder?"}
-  under -->|yes| cfg{"Repository's .claude/settings*.json?<br/>(either separator)"}
-  cfg -->|yes| b8["Block: the settings can turn the guards off.<br/>Send an out-of-scope message to the master"]
-  cfg -->|no| hard{"An existing file with<br/>more than one hard link?"}
-  hard -->|no| allow3["Allow"]
-  hard -->|yes| b7["Block: another name may be outside.<br/>Send an out-of-scope message to the master"]
-  under -->|no| out["Block: outside the write root.<br/>Send an out-of-scope message to the master"]
-  dog -.->|"7 s elapsed"| b6["Block: did not finish in time"]
-```
-
-How it decides:
-
-- **Real paths.** The scope root is resolved to its real path. The target is resolved part by part, following
-  symbolic links in the parts that exist, so a link inside the root that points outside is blocked, a `..` after
-  a link goes to the link target's parent as the file system does, and a link outside the root that points inside
-  is allowed. Parts that do not exist yet are kept as written. The file tools fold `..` in the text of the path
-  before they write, so the target is judged a second time with its `..` folded first, and both readings must be
-  allowed: a link followed by enough `..` cannot make the guard judge one place while the tool writes another.
-  A path is inside when it equals the root or starts
-  with the root followed by a separator, so a sibling folder whose name starts with the root's name is outside.
-- **Temporary folders allowed.** A real path in a system temporary folder (`/tmp`, `/private/tmp`, `/var/folders`,
-  `/private/var/folders`) is allowed as if it were inside the root, so a child writes its session scratchpad with
-  the file tools as it does through the shell. The list is `TEMP_FOLDERS` in `hooks/mod/write-root.mjs`, which the
-  shell check reads too (with `/dev` added). The settings and hard link rules still apply.
-- **Absolute paths only.** A relative target or a path starting with `~` is blocked. Absolute means `/…`, or on
-  Windows `\…`, a drive path (`C:\…`, `C:/…`) or a network share (`\\server\share`). The walk to the real path starts
-  from the path's own root, a drive or a share included, never from a part of it.
-- **Too-wide roots refused.** A scope root that is the top of a file system (`/`, a drive root such as `C:\`) or the
-  home folder is a configuration error and blocks. The
-  rules for the root live in `hooks/mod/write-root.mjs`, which the mod's shell check uses too.
-- **The repository's settings blocked.** A write to `<root>/.claude/settings*.json` blocks, with either separator
-  and whatever the case: the `env` and hook settings in those files can turn the child's guards off, so only the
-  master changes them.
-- **Hard links blocked.** A write to an existing file with more than one hard link blocks: a hard link has no real
-  path that leads elsewhere, so another name of the file may be outside the root, and the write would change it.
-- **Block message.** Every message starts with `[session-hub] Write blocked:`. For a write outside the root, it
-  tells the model not to retry through the shell or another tool, to send an `out-of-scope` message to the
-  master, and to tell the user.
-- **`SESSION_HUB_GUARDS`.** Only `off` (in any case, with spaces around it) turns the guard off; any other value
-  counts as `on`.
-
-### Fail-closed policy
-
-In a child, a guard that cannot decide blocks and says why. This covers an unknown role value, a missing or
-invalid scope root, unreadable input, a call with no path, a path that cannot be resolved, an internal error,
-and a guard that cannot start at all: when `node` exits with a status other than 0 or 2, the shell wrapper in
-`hooks.json` checks the role and the *Guards* value itself and blocks unless the session is not a child or guards
-are off. Claude Code treats a hook that exceeds its timeout as a non-blocking error, so the guard blocks on its own
-after 7 seconds, ahead of the 10-second timeout.
-
-Outside a child, the guard never gets in the way: it allows at once, even when it would fail.
-
-### Limits
-
-- **Shell writes are not covered by the hook.** The guard sees `Edit`, `Write` and `NotebookEdit` only. With mods
-  on, the mod's best-effort shell check covers the common cases (see [The session-hub mod](#the-session-hub-mod));
-  with mods off, the handoff alone forbids it.
-- **The desktop app has no guard.** Its session tool takes no environment variables, so a child started there
-  has no role: its scope holds by the handoff alone, and `spawn` says so in its report.
-- **A hook killed from outside lets the write through.** The watchdog covers a slow guard, not a hook process
-  killed before it answers.
-- **`node` must be on `PATH`.** If it is not, the wrapper blocks every write in a child.
-
 ## The session-hub mod
 
 Release 0.2 adds a mod to `session-hub`. It loads from the `modules` entry of the same `hooks/hooks.json` as the
-classic hook, needs mods turned on and declares `engines["claude-code"]` `>=2.1.329`. With mods off, the skills,
-the hook and the record behave as in 0.1.
+handoff hook, needs mods turned on and declares `engines["claude-code"]` `>=2.1.329`. With mods off, the skills,
+the handoff hook and the record work without it. From 1.0 the mod refuses nothing.
 
 ```mermaid
 flowchart LR
   env["SESSION_HUB_* variables"] --> role["role.mjs<br/>readRole"]
-  role --> send["send-guard.mjs<br/>session.send"]
-  role --> shell["shell-guard.mjs<br/>tool.call Bash"]
-  role --> origin["origin.mjs<br/>session.receive, prompt.submit"]
+  role --> route["master-route.mjs<br/>session.send"]
+  list["ListAgents tool"] --> route
+  route --> outbox["outbox.mjs<br/>the outbox"]
   role --> line["scope-line.mjs<br/>prompt.compose, prompt.submit"]
   registry["registry.mjs read"] --> panel["panel.mjs<br/>ui.render Pane, /session-hub"]
-  list["ListAgents tool"] --> panel
+  list --> panel
+  registry --> rename["master-rename.mjs<br/>rename notice"]
   bash["tool.call Bash"] --> start["start-line.mjs<br/>ui.render ToolUse"]
   look["look.mjs<br/>the shared look"] --> panel
   look --> start
@@ -554,34 +487,33 @@ flowchart LR
 
 | Function | Where | Event | Behaviour |
 |---|---|---|---|
-| Send guard | child | `session.send` | Delivers only to the master, by name with or without ` [<ref>]` (sent on to the bare name), and to the session's own subagents and teammates (a subagent's `main` too). Any other recipient, a `uds:` or `bridge:` address included, is refused; the reason names the master and the `out-of-scope` route. |
-| Shell check | child | `tool.call` on `Bash` | Best effort. Reads the command as bash or zsh would (`shell-words.mjs`, the lexer; `shell-commands.mjs`, what each command writes), zsh's `>!`, `noglob`, `repeat` and `=command` included. Reads redirections and the targets of `tee`, `touch`, `mkdir`, `rm`, `rmdir`, `truncate`, `unlink`, `cp`, `mv`, `ln`, `install`, `sed -i` and `find` (`-delete`, the `-fprint` family, and the command of `-exec`, `-execdir`, `-ok`, `-okdir`, with `{}` standing for the starting points), resolves them (relative ones against the session's folder, symbolic links through the file system) and denies a target outside the write root. The commands inside substitutions (`$(…)`, backticks, `<(…)`, in double quotes, `${…}`, arithmetic and here-documents with an unquoted delimiter) are judged as subshells, the literal line of `eval` as part of the command and that of `sh -c` as a new shell. A hard link (`ln`, `cp -l`) to a file outside the root is denied, and a write through a symbolic link made in the same command is judged where the link points. A command the lexer cannot read is denied with the reason; the write root follows `write-root.mjs`. `/dev` and the system temporary folders are allowed. It follows `cd` and `pushd` to a literal folder through the rest of the list (not out of a subshell, a pipeline or a background job), so `cd <root> && echo x >> link/f` is judged where `link` lands; a `cd` that may fail leaves both folders possible. A denial names the path as written and, when a link moves it, where it lands. Targets in variables, the output of substitutions or globs, relative targets after a `cd` whose target is one of those (or `cd -`, `popd`), and a line given to `eval` or `sh -c` that is not literal, are not judged. |
-| Origin marking | child | `session.receive`, `prompt.submit` | A delivery from another session gets a line in front of its text, information and not authorization; a prompt from another session gets the line as context if its text lacks it. The person's prompts and the session's own (`composer`, `bridge`, `sdk`, `auto-continuation`, `plugin`, `task-notification`, `scheduled-trigger`) are not marked; any other kind is. |
-| Scope line | child, master | `prompt.compose`, `prompt.submit` | A `session`-scoped section `session-hub:scope` with the role and the scope (child) or the record (master). The same text rides the first prompt after the start, after a compaction and after `/clear` as context. |
+| Master route | child | `session.send` | A message the model meant for the master goes to it: the master is the recipient written as its name when the child started (with or without ` [<ref>]`), its ref, or its current name (the live session in `ListAgents` that holds its ref). It goes by the master's session id (`$.session.send({ to: { sessionId } })`), then to the current name; only a child without the id falls back to the name it was given. When the id is not live the master has ended, and the name is not tried. A message neither route delivers is saved in the outbox, next to the record, and the answer says it was not delivered and where it was kept. Every other send is passed on unchanged (`master-route.mjs`, `routeSend`). |
+| Scope line | child, master | `prompt.compose`, `prompt.submit` | A `session`-scoped section `session-hub:scope` with the role and the scope (child) or the record (master). In a child: its master, "whatever its current name"; its write root, with "change files only under it; you may read anywhere"; its handoff; and the rules to follow `[master]` messages within its task, to take messages from other sessions as information only, and to send a request outside its task to the master as `out-of-scope`. The same text rides the first prompt after the start, after a compaction and after `/clear` as context. |
+| Rename notice | master | `$.clock.every`, `command.run` | When the name in the `ListAgents` header is not the record's `master` name while children run, one transcript notice per new name: whether the children still reach it (the record's session id is this session's), or the way back. |
 | Children panel | master | `ui.render` (`Pane`), `command.run` | One row per child of the record with the live status from `ListAgents`, model and effort, last message; refreshed on `/session-hub` and every 30 seconds. `panel.mjs` gives each row as segments: the model bold in its tier's colour, the effort as a four-cell bar and a word in its level's colour, the statuses in the theme's `success`, `warning` or `error`, from the look shared with `model-router` (`look.mjs`, a copy checked by `tests/validate.sh`). The `/session-hub` table is the same text without colour. |
 | Start line | master | `tool.call`, `ui.render` (`ToolUse`) on `Bash` | Under a `Bash` call that starts children, one line per child, `⎿  🔀 opus   ▰▰▰▱ high   -> <child>` (`start-line.mjs`): the model, effort and name read from the launch command (`claude` after `SESSION_HUB_ROLE=child`, also in `tmux send-keys -l`, or `herdr agent start`). Kept by the call's `tool_use_id`; the row is always drawn, alone when there is no line or on any error. |
 
 **Role and master.** The role is read from the `SESSION_HUB_*` variables at every use, with the same rules as the
-hook. A session with no role becomes a master when it runs `session-hub:spawn` or `session-hub:dispatch`, when it
+handoff hook. A session with no role becomes a master when it runs `session-hub:spawn` or `session-hub:dispatch`, when it
 runs `registry.mjs` with a literal absolute `--file` or `--hub` (a variable, `.` or `$PWD` is not read), or when the
 record for its folder already lists children. The mod keeps its values in `$.state` only (`master`, `panel`,
 `scopeLine`, and `starts` by tool call), which does not survive a restart, so they are rebuilt after a resume. It
-writes no file.
+writes one kind of file only: in a child, a message its master could not receive, in the outbox.
 
-**Failures.** The send guard and the shell check fail closed: each has a `.catch` that refuses with a reason when
-the hook throws, and an unknown role or a missing master or write root refuses. `SESSION_HUB_GUARDS=off` turns
-both off. The marking, the scope line and the panel only inform and never block; a panel that cannot read the
-record says so in the panel.
+**Failures.** Nothing in the mod refuses a tool call or a message. For a child, a recipient that is not the master,
+a missing `SESSION_HUB_MASTER`, an unknown role and any error in the route all hand the send on as written; the
+route's `.catch` writes one debug line. A send that fails after the engine had it is answered as not sent, never
+sent again. The scope line, the panel and the notices only inform; a panel that cannot read the record says so in
+the panel.
 
 **Organization mods.** A managed mod that runs first can pass an event on without the user mods' hooks. Seen on
 2.1.329 with a security mod for `prompt.compose`, `session.compact` and `classic.SessionStart`. The mod therefore
 also sends the scope line as context after the start, a compaction or `/clear`, and takes as a compaction a context
 size that is unknown, or smaller than at the previous prompt.
 
-**Limits.** The shell check reads the command line only; a program that writes files on its own is not seen, and
-`CDPATH` is not applied to a relative `cd`. A
-child replies to the master by its name; a reply to the `from` address is refused. A child resumed without its
-variables is no longer a child. In the desktop app, which passes no variables, the mod is inactive like the hook.
+**Limits.** The mod keeps no scope: a child's writes and its messages to other sessions are held by its prompt
+only. A child resumed without its variables is no longer a child. In the desktop app, which passes no variables,
+the mod is inactive like the handoff hook.
 
 ## The children record
 
@@ -607,6 +539,7 @@ The folder is created with mode `0700`, and the record and its lock with mode `0
 {
   "version": 1,
   "hub": "/abs/path/hub",
+  "master": { "name": "hub", "ref": "8f2c1a", "sessionId": "<session id>", "updatedAt": "2026-11-20T10:00:00.000Z" },
   "children": [
     {
       "name": "t42-product",
@@ -640,9 +573,11 @@ or `--file <path>` (absolute):
 | `path --hub <dir>` | prints the default path |
 | `read` | prints the record; a missing file reads as an empty record, with a note on stderr |
 | `upsert --entry '<json>'` | creates the entry, by default with status `running`, the start time and no requests, which values in `--entry` replace; or merges the fields into the entry of the same name, where `started` and `requests` are kept |
-| `status --name <child> --status <status>` | sets one entry's status |
+| `status --name <child> --status <status> [--reason <why>]` | sets one entry's status, with the reason kept until the next status |
 | `request --name <child> --text <text> [--outcome <text>]` | appends a request with its time |
 | `reconcile (--live <name,…> \| --live-none)` | marks as `lost` every `running` or `waiting-user` entry missing from the live list, and prints which changed |
+| `master --name <master> --ref <ref> --session-id <id>` | records the master's identity as given to the children (`master`: `name`, `ref`, `sessionId`, `updatedAt`), at every start of children |
+| `outbox [--remove <file,…>]` | lists the messages children could not deliver, oldest first, and removes the named ones once handled |
 
 The script exits with status 0 and its result on stdout (a plain path for `path`, JSON for the other commands),
 or with status 1 and a message starting with `[session-hub] registry:` on stderr.
@@ -872,12 +807,12 @@ sequenceDiagram
 
 ## Commands
 
-Both commands are registered by the mods, so neither exists with mods turned off: the skills, the classic hook and
+Both commands are registered by the mods, so neither exists with mods turned off: the skills, the handoff hook and
 the report skill still work then. Every answer is for the person (`isTextDisplayOnly`); the model does not read it.
 
 | Command | Arguments | Shows or does | With mods off |
 |---|---|---|---|
-| `/session-hub` | none | The session's role and scope; in a master, the children table (sized to the terminal) and the children panel opened beside the chat. In the Claude desktop app, the Session hub card in the transcript instead (Children, Record). | No command; the scope guard hook still guards writes in a child. |
+| `/session-hub` | none | The session's role and scope; in a master, the children table (sized to the terminal) and the children panel opened beside the chat. In the Claude desktop app, the Session hub card in the transcript instead (Children, Record). | No command; the handoff hook still adds a child's handoff. |
 | `/session-hub log` (or `record`) | | Opens the children record in the system's default app and answers its path, or says there is no record yet. In a child, it opens its master's record. | |
 | `/session-hub help` | | What the command does. Any other argument prints the same. | |
 | `/model-router` | `[overview\|models\|classes\|decisions\|savings] [24h\|7d\|30d\|all] [user\|project]` | The usage view: a dialog pane with five tabs, or the same rows as text where no pane can be placed (headless, `-p`, under 60 columns). Defaults: Overview, 7 days, user level. In the Claude desktop app, the Model routing card in the transcript instead, whose views include the report (Trend) and the event log (Log). | No command; ask for the *model-router report* (skill) for the same numbers on a page. |
@@ -902,6 +837,7 @@ No plugin keeps state inside a hub or a repository. State lives under the active
 | `<config dir>/session-hub/children-<hub id>.json.lock` | session-hub | `registry.mjs`, during a write | the lock | 0.1 |
 | a path named by the hub's *Registry* key | session-hub | the master, through `registry.mjs` | the children record, when the hub moves it; never inside the hub | 0.1 |
 | `<scratchpad or mktemp -d>/<name>-handoff.md` | session-hub | `spawn` | one handoff per child; none for a desktop app child, whose handoff is passed inline | 0.1 |
+| `<record without .json>.outbox/` | session-hub | a child's mod (`$.fs.write`); `registry.mjs outbox --remove` clears it | one JSON file per message a child could not deliver to its master | 0.6.0 |
 | `<config dir>/model-router/quality/recommendations.json` | model-router | nothing yet (read only, if present) | per-class model and effort hints | not written by any release; adaptive selection is planned |
 | `<config dir>/model-router/events.jsonl` | model-router | the router mod and compaction, append only; compaction renames it into `archive/` from 32 MB | routing decisions, spawns, signals, reports, session ends; outcomes (compaction) | 0.2 |
 | `<config dir>/model-router/archive/` | model-router | compaction | rotated logs (`raw-<ms>.jsonl` until settled, then `events-<ms>.jsonl` with outcomes, decisions and spawns only), and `outcomes.jsonl` with the outcomes of rotated logs older than 90 days | 0.3.11 |
@@ -918,15 +854,13 @@ they edit `AGENTS.md`. The master may also create a sibling worktree outside the
 
 ## Failure policy
 
-The two plugins fail in opposite directions, on purpose.
+Neither plugin stops work on an error.
 
-**`session-hub` fails closed.** A guard that cannot evaluate a call in a child blocks it and says why (see
-[Fail-closed policy](#fail-closed-policy)). The children record is protected the same way: a corrupt record, a
-record from a newer format, or a lock that cannot be taken stops the write and leaves the file as it is. The
-record never stops the work, though: when `registry.mjs` fails, `spawn` and `dispatch` tell the user and carry on
-without recording. The mod's send guard and shell check fail closed in the same way (see
-[The session-hub mod](#the-session-hub-mod)); its origin marking, scope line and panel only inform and never
-block.
+**`session-hub` holds its children by prompt, not by guards.** No hook refuses a child's tool call or message: the
+mod's master route hands a send on unchanged on any error (see [The session-hub mod](#the-session-hub-mod)), and
+the handoff hook never blocks a start. Only the children record is protected: a corrupt record, a record from a
+newer format, or a lock that cannot be taken stops the write and leaves the file as it is. The record never stops
+the work, though: when `registry.mjs` fails, `spawn` and `dispatch` tell the user and carry on without recording.
 
 **`model-router` fails open.** An error never stops work. In the skills, a missing or unreadable
 `recommendations.json`, or one with no entry for the class, means the grid alone decides, silently. The router mod
@@ -945,8 +879,8 @@ file remembers the tasks it folded.
 | Claude Code version tested | 2.1.329 |
 | Cross-session messaging (needed by `session-hub`) | Claude Code 2.1.224 or later |
 | Mods | exist from Claude Code 2.1.287; both mods declare `engines["claude-code"]: ">=2.1.329"`, the version they were tested on |
-| `node` | on `PATH`, for the scope guard, the record script, the `session-hub` mod's panel (it reads the record through `registry.mjs`), the `model-router` scripts and the `model-router` mod (it starts `compact.mjs`); no dependencies |
-| Operating system | The `session-hub` scope guard also works for a Windows child under Git Bash: it accepts Windows write roots and target paths, and the hook command in `hooks.json` sets `MSYS2_ENV_CONV_EXCL` so that Git Bash leaves the `SESSION_HUB_*` values as they are. Everything else is written for macOS and Linux: the hook wrapper in `hooks.json` is a POSIX `sh` command, and the `model-router` mod runs `sh`, `node`, `mkdir`, `dirname`, `cat`, `mv` and `tail`, and its report opens the page with `open` (macOS) or `xdg-open` (Linux) |
+| `node` | on `PATH`, for the handoff hook, the record script, the `session-hub` mod's panel (it reads the record through `registry.mjs`), the `model-router` scripts and the `model-router` mod (it starts `compact.mjs`); no dependencies |
+| Operating system | A `session-hub` child also runs under Git Bash on Windows: the handoff hook's command in `hooks.json` sets `MSYS2_ENV_CONV_EXCL` so that Git Bash leaves the `SESSION_HUB_*` values as they are. Everything else is written for macOS and Linux: the hook wrapper in `hooks.json` is a POSIX `sh` command, and the `model-router` mod runs `sh`, `node`, `mkdir`, `dirname`, `cat`, `mv` and `tail`, and its report opens the page with `open` (macOS) or `xdg-open` (Linux) |
 
 What was verified on 2.1.329:
 
@@ -956,8 +890,8 @@ What was verified on 2.1.329:
 - A session started in a repository nested in the hub, or in a worktree under it, loads the hub's instruction file
   as well as its own. A worktree in a sibling folder outside the hub loads only the repository's file.
 - The `session-hub` mod loads in `--bg` sessions and tmux panes and reads the `SESSION_HUB_*` variables there; a
-  child's message to a session other than its master is not delivered; a mod's `$.state` does not survive a
-  restart and resume; `ListAgents`, called by a mod, lists peer sessions with their status.
+  mod's `$.state` does not survive a restart and resume; `ListAgents`, called by a mod, lists peer sessions with
+  their status. On 2.1.332 a mod delivers a message by session id (spike S21).
 - At `agent.spawn` a model fixed by an agent's definition is not shown, and a hook's model overrides it; a
   subagent's effort is set by rewriting `effort` on the `Agent` tool call.
 - On 2.1.330, in auto permission mode, that tool call rewrite makes the engine refuse the start; a `turn.step`
@@ -967,7 +901,7 @@ What was verified on 2.1.329:
   calls carry its `agentId` and the file path; continuing a subagent through `SendMessage` cost about a fifth of a
   fresh start on the same follow-up.
 
-Not verified: the desktop app's start tool (role variables, model and effort). A hub under the system temporary
+Not verified: the desktop app's start tool (role variables, model and effort, the origin of the first prompt), and whether a child follows the master's grant with sonnet and opus, before and after a compaction (spike S23, pending). A hub under the system temporary
 folder loaded no project instruction file at all, so test hubs belong under the home folder.
 
 ## Planned releases
@@ -988,9 +922,9 @@ Everything in this section is provisional: names, defaults and behaviour may cha
 - Repository layout: one top-level folder per plugin, each with `.claude-plugin/plugin.json`, `skills/`,
   `hooks/`, `scripts/` and `types/`. A plugin uses nothing outside its own folder, because only that folder is
   installed.
-  - `session-hub/`: `hooks/` holds the classic hook (`hooks.json`, `scope-guard.mjs`) and the mod
+  - `session-hub/`: `hooks/` holds the classic handoff hook (`hooks.json`, `handoff.mjs`) and the mod
     (`session-hub-mod.tsx`, loaded from the same `hooks.json`); `hooks/mod/` holds the mod's pure logic as plain
-    `.mjs` modules with their `.d.mts` declarations; `scripts/` holds `registry.mjs`; `types/` and `tsconfig.json`
+    `.mjs` modules with their `.d.mts` declarations; `scripts/` holds `registry.mjs` and `launch.mjs`; `types/` and `tsconfig.json`
     type the mod. The mod's tests are `hooks/session-hub-mod.test.tsx` for the glue and `hooks/mod/*.test.mjs` for
     the logic.
   - `model-router/`: `hooks/` holds the mod (`model-router.tsx`, loaded from `hooks.json`) and its views

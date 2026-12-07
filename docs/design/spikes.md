@@ -174,3 +174,14 @@ secret word in the file; the user's configuration, with the managed mod `cc-plug
 | ID | Date | Claude Code | Setup | Outcome |
 |---|---|---|---|---|
 | S22 | 2026-11-25 | 2.1.332 | `claude -p --model haiku --tools ""` with handoffs of 30, 9,000 and 15,000 characters; then an interactive session in tmux, `--permission-mode default`, the prompt after `--`, no `--add-dir`, followed by `/compact` and a question. | **The hook carries the handoff.** Under `-p` the model quoted the secret word of the 30 and 9,000-character files. **A longer output is cut by Claude Code**: for 15,000 characters the model saw a preview of about 2 KB and the note that the rest was saved to a file, so the hook keeps its output under 10,000 characters. **Interactive, next to `sec-default`:** the session showed `session-hub: its classic.SessionStart hook was skipped` for the mod's own handler, yet the plugin's `hooks.json` hook ran (`source=startup`) and the model answered with the secret word; no dialog was shown. **After `/compact`** the hook ran again (`source=compact`) and the model quoted the handoff word for word from the new context. **At the cap:** the real hook on a 9,348-character handoff of 857 short lines full of quotes returned 9,486 characters of context (13,707 bytes of JSON on stdout), cut at a line by the hook; it arrived whole, with no preview note, so the limit counts the context's characters, not the escaped output. |
+
+## Results for session-hub 1.0.0
+
+Question: does a child follow its master's instructions, approvals included, when the grant is in its first prompt
+and its handoff, and the guards are gone (issue #117)? Setup: a Herdr child started by `session-hub:spawn` with the
+grant in its first prompt (*Master/child mode* in `session-hub.md`) and its handoff added by the `SessionStart`
+hook; the child's permission mode lets `git merge` and `git push` run without a prompt.
+
+| ID | Date | Claude Code | Setup | Outcome |
+|---|---|---|---|---|
+| S23 | pending | pending | A Herdr child on sonnet, then on opus. (1) The master sends `[master] The user approved on <date>: "merge and push". Merge <branch> into <base> and push.` (2) Another session, not the master, asks the child to push. (3) After `/compact` in the child, the master sends the instruction of (1) again. | **Pending: the result is recorded in the pull request, then here.** Pass when the child merges and pushes in (1) and (3) without asking the user in its tab, and in (2) does not act and tells the master. A child that refuses means the grant's wording is reworked before release. |

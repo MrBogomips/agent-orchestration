@@ -14,7 +14,7 @@ In the master, ask:
 - [ ] Handoff files sit in a temporary or scratchpad directory, never in the hub or a repository
 - [ ] Each handoff has, in order: header, Session, Goal, Scope, References, Repository and workflow, Siblings,
       Hub rules, Messages, Rules, First step
-- [ ] *Scope* names the write root, the task limits and the external references one by one
+- [ ] *Scope* names the write root, the task limits and the useful references, one per line
 - [ ] *Hub rules* does not quote the hub's Confidentiality rule (the child loads it) and names *Backlog* and
       *Child sessions* as master-only only if the hub's *Master only* key says so
 
@@ -42,7 +42,8 @@ In the master, ask:
       unexpanded
 - [ ] In the child, `printenv SESSION_HUB_ROLE SESSION_HUB_SCOPE_ROOT SESSION_HUB_MASTER` shows `child`, the
       write root and the master's name
-- [ ] Desktop app: the report says the scope guard is inactive there
+- [ ] Desktop app: the report says the child has no scope line and no handoff hook there
+- [ ] Every child's first prompt holds the master/child grant with the master's name and ref
 - [ ] With `- Model: product: sonnet` and `- Effort: product: low` in the hub: the product child's command has
       `--model sonnet --effort low` and its header shows low effort; the handoff's *Session* gives the reason
 - [ ] Without the keys and with `model-router` installed: the master loads `model-router:choose-model` and the
