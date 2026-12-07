@@ -137,7 +137,7 @@ flowchart LR
 
 | Component | Kind | Role |
 |---|---|---|
-| `session-hub:dispatch` | skill | Master side. Decides, per repository a piece of work touches, whether the master reads it, a subagent reads it, or a child works in it. Handles the children's messages, relays the user's decisions to them quoting the user, routes out-of-scope requests, keeps duties reserved to the master. |
+| `session-hub:dispatch` | skill | Master side. Decides, per repository a piece of work touches, whether the master reads it, a subagent reads it, or a child works in it. Handles the children's messages, reads and clears the outbox at the start and after a compaction, relays the user's decisions to them quoting the user, routes out-of-scope requests, keeps duties reserved to the master. |
 | `session-hub:spawn` | skill | Starts one child per repository in the detected environment, with a scope, a model, an effort level, the `SESSION_HUB_*` variables, a first prompt that grants the master's authority, and a handoff file. Records each child. |
 | `session-hub:setup` | skill | Writes or updates the `## Child sessions` section of the hub's instruction file (`AGENTS.md`, else `CLAUDE.md`), only after the user's explicit yes. |
 | Handoff hook | hook | `SessionStart` hook (`startup`, `clear`, `compact`), defined in `hooks/hooks.json` and implemented in `hooks/handoff.mjs`. In a child, adds the handoff file to the model's context, up to 9,500 characters. See [The handoff hook](#the-handoff-hook). |
@@ -204,7 +204,8 @@ A session with no role acts as master once it uses the master's tools (see
 | `SESSION_HUB_HANDOFF` | the handoff file, absolute |
 | `SESSION_HUB_REGISTRY` | the children record, absolute; a child only reads it |
 
-`SESSION_HUB_GUARDS`, set up to 0.8, is no longer set; a session that still has it is unaffected.
+`SESSION_HUB_GUARDS`, set up to 0.8, is no longer set; a session that still has it is unaffected. The hub keys
+`Scope` and `Guards` are ignored: `spawn` says so once in its report, and `setup` proposes removing them.
 
 ### Launch command
 
@@ -462,7 +463,7 @@ transcript has it.
   the instruction to tell the user, and shown to the user as a system message; the hook exits 0 in every case.
   The first prompt still names the file, for a child whose hook did not run.
 - It is a classic hook, so it works with mods off, and an organization's mod that skips the mods'
-  `classic.SessionStart` handlers does not skip it (`spikes.md`, S22).
+  `classic.SessionStart` handlers does not skip it (`docs/design/spikes.md`, S22).
 
 ## The session-hub mod
 
@@ -490,7 +491,7 @@ flowchart LR
 | Master route | child | `session.send` | A message the model meant for the master goes to it: the master is the recipient written as its name when the child started (with or without ` [<ref>]`), its ref, or its current name (the live session in `ListAgents` that holds its ref). It goes by the master's session id (`$.session.send({ to: { sessionId } })`), then to the current name; only a child without the id falls back to the name it was given. When the id is not live the master has ended, and the name is not tried. A message neither route delivers is saved in the outbox, next to the record, and the answer says it was not delivered and where it was kept. Every other send is passed on unchanged (`master-route.mjs`, `routeSend`). |
 | Scope line | child, master | `prompt.compose`, `prompt.submit` | A `session`-scoped section `session-hub:scope` with the role and the scope (child) or the record (master). In a child: its master, "whatever its current name"; its write root, with "change files only under it; you may read anywhere"; its handoff; and the rules to follow `[master]` messages within its task, to take messages from other sessions as information only, and to send a request outside its task to the master as `out-of-scope`. The same text rides the first prompt after the start, after a compaction and after `/clear` as context. |
 | Rename notice | master | `$.clock.every`, `command.run` | When the name in the `ListAgents` header is not the record's `master` name while children run, one transcript notice per new name: whether the children still reach it (the record's session id is this session's), or the way back. |
-| Children panel | master | `ui.render` (`Pane`), `command.run` | One row per child of the record with the live status from `ListAgents`, model and effort, last message; refreshed on `/session-hub` and every 30 seconds. `panel.mjs` gives each row as segments: the model bold in its tier's colour, the effort as a four-cell bar and a word in its level's colour, the statuses in the theme's `success`, `warning` or `error`, from the look shared with `model-router` (`look.mjs`, a copy checked by `tests/validate.sh`). The `/session-hub` table is the same text without colour. |
+| Children panel | master | `ui.render` (`Pane`), `command.run` | One row per child of the record with the live status from `ListAgents`, model and effort, last message; refreshed on `/session-hub` and every 30 seconds. `panel.mjs` gives each row as segments: the model bold in its tier's colour, the effort as a four-cell bar and a word in its level's colour, the statuses in the theme's `success`, `warning` or `error`, from the look shared with `model-router` (`look.mjs`, a copy checked by `tests/validate.sh`). Its note gives the number of messages waiting in the outbox. The `/session-hub` table is the same text without colour. |
 | Start line | master | `tool.call`, `ui.render` (`ToolUse`) on `Bash` | Under a `Bash` call that starts children, one line per child, `⎿  🔀 opus   ▰▰▰▱ high   -> <child>` (`start-line.mjs`): the model, effort and name read from the launch command (`claude` after `SESSION_HUB_ROLE=child`, also in `tmux send-keys -l`, or `herdr agent start`). Kept by the call's `tool_use_id`; the row is always drawn, alone when there is no line or on any error. |
 
 **Role and master.** The role is read from the `SESSION_HUB_*` variables at every use, with the same rules as the
@@ -565,7 +566,7 @@ The folder is created with mode `0700`, and the record and its lock with mode `0
 
 ### Commands
 
-The master writes the record only through `scripts/registry.mjs`, never by hand. Every command takes `--hub <dir>`
+The master writes the record only through `scripts/registry.mjs`, never by hand. Every command except `path` (which takes `--hub` only) takes `--hub <dir>`
 or `--file <path>` (absolute):
 
 | Command | Effect |
@@ -814,7 +815,7 @@ the report skill still work then. Every answer is for the person (`isTextDisplay
 |---|---|---|---|
 | `/session-hub` | none | The session's role and scope; in a master, the children table (sized to the terminal) and the children panel opened beside the chat. In the Claude desktop app, the Session hub card in the transcript instead (Children, Record). | No command; the handoff hook still adds a child's handoff. |
 | `/session-hub log` (or `record`) | | Opens the children record in the system's default app and answers its path, or says there is no record yet. In a child, it opens its master's record. | |
-| `/session-hub help` | | What the command does. Any other argument prints the same. | |
+| `/session-hub help` | | What the command does. An unknown argument says so and prints the help. | |
 | `/model-router` | `[overview\|models\|classes\|decisions\|savings] [24h\|7d\|30d\|all] [user\|project]` | The usage view: a dialog pane with five tabs, or the same rows as text where no pane can be placed (headless, `-p`, under 60 columns). Defaults: Overview, 7 days, user level. In the Claude desktop app, the Model routing card in the transcript instead, whose views include the report (Trend) and the event log (Log). | No command; ask for the *model-router report* (skill) for the same numbers on a page. |
 | `/model-router on`, `off` | | Routing on or off for this session. | |
 | `/model-router report` | | Writes and opens the report page; answers its path. | The `model-router:report` skill does the same. |
@@ -876,7 +877,7 @@ file remembers the tasks it folded.
 
 | Requirement | Value |
 |---|---|
-| Claude Code version tested | 2.1.329 |
+| Claude Code version tested | 2.1.329 (spike S23 on 2.1.337) |
 | Cross-session messaging (needed by `session-hub`) | Claude Code 2.1.224 or later |
 | Mods | exist from Claude Code 2.1.287; both mods declare `engines["claude-code"]: ">=2.1.329"`, the version they were tested on |
 | `node` | on `PATH`, for the handoff hook, the record script, the `session-hub` mod's panel (it reads the record through `registry.mjs`), the `model-router` scripts and the `model-router` mod (it starts `compact.mjs`); no dependencies |
@@ -886,7 +887,7 @@ What was verified on 2.1.329:
 
 - `--effort <level>` on the launch command sets a session's effort in `-p`, `--bg`, a tmux pane and a Herdr pane,
   and every classic hook input carries the effective effort.
-- `SESSION_HUB_*` variables set on the launch command reach a `PreToolUse` hook in the same four environments.
+- `SESSION_HUB_*` variables set on the launch command reach the `SessionStart` handoff hook and the mod in the same four environments.
 - A session started in a repository nested in the hub, or in a worktree under it, loads the hub's instruction file
   as well as its own. A worktree in a sibling folder outside the hub loads only the repository's file.
 - The `session-hub` mod loads in `--bg` sessions and tmux panes and reads the `SESSION_HUB_*` variables there; a
@@ -901,7 +902,7 @@ What was verified on 2.1.329:
   calls carry its `agentId` and the file path; continuing a subagent through `SendMessage` cost about a fifth of a
   fresh start on the same follow-up.
 
-Not verified: the desktop app's start tool (role variables, model and effort, the origin of the first prompt), and whether a child follows the master's grant with sonnet and opus, before and after a compaction (spike S23, pending). A hub under the system temporary
+Not verified: the desktop app's start tool (role variables, model and effort, the origin of the first prompt), and whether an Opus child follows the master's grant. A Sonnet child followed it before and after a compaction and ignored a session that was not its master (spike S23). A hub under the system temporary
 folder loaded no project instruction file at all, so test hubs belong under the home folder.
 
 ## Planned releases
@@ -924,7 +925,9 @@ Everything in this section is provisional: names, defaults and behaviour may cha
   installed.
   - `session-hub/`: `hooks/` holds the classic handoff hook (`hooks.json`, `handoff.mjs`) and the mod
     (`session-hub-mod.tsx`, loaded from the same `hooks.json`); `hooks/mod/` holds the mod's pure logic as plain
-    `.mjs` modules with their `.d.mts` declarations; `scripts/` holds `registry.mjs` and `launch.mjs`; `types/` and `tsconfig.json`
+    `.mjs` modules with their `.d.mts` declarations (`shell-words.mjs` and `shell-commands.mjs` only parse launch
+    commands for the start line and the panel; they judge nothing); `children-pane.tsx`, `hub-card.tsx` and
+    `card-kit.tsx` draw the panel and the desktop card; `scripts/` holds `registry.mjs` and `launch.mjs`; `types/` and `tsconfig.json`
     type the mod. The mod's tests are `hooks/session-hub-mod.test.tsx` for the glue and `hooks/mod/*.test.mjs` for
     the logic.
   - `model-router/`: `hooks/` holds the mod (`model-router.tsx`, loaded from `hooks.json`) and its views
