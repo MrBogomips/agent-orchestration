@@ -13,12 +13,3 @@ export function parseArgs(
 export function hasOption(options: Option[], names: string[]): boolean
 
 export function stripPrefix(words: Word[]): { words: Word[]; changesDirectory: boolean }
-
-export function commandEffects(words: Word[]): {
-  targets: Word[]
-  ownLinks: Word[]
-  hard: Word[]
-  symbolic: { at: Word; source: Word; maybeFolder: boolean; fromWorkingFolder: boolean }[]
-}
-
-export function shellLine(words: Word[]): { line: string | undefined; sameShell: boolean } | undefined

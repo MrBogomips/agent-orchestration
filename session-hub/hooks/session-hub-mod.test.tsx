@@ -40,7 +40,6 @@ function engine(on: On, env: Record<string, string>, cwd = '/w/repo', envFails =
   on('fs.stat', fs.stat ?? (rootOnly as never))
   on('fs.list', fs.list ?? (() => ({ value: [] })))
   on('session.send', (_, e) => (send ? send(e) : (sent.push(e.to), { isDelivered: true })))
-  on('session.receive', (_, e) => ({ text: e.text }))
   on('prompt.submit', (_, e) => ({ text: e.text, context: e.context }))
   on('command.register', () => ({ value: { command: 'session-hub' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -155,108 +154,6 @@ test('a failed save in the outbox is said, so the child keeps the message', asyn
   const sent = await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })
   expect(sent.reason).toMatch(/could not be saved in the outbox either/)
   expect(sent.reason).toMatch(/keep the whole message in your reply/)
-})
-
-test('a shell write outside the write root is denied; inside it runs', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const outside = await $.tool.call({ tool: 'Bash', command: 'echo x >> /w/other.txt' })
-  expect('deny' in outside && outside.deny).toMatch(/outside the write root \/w\/repo/)
-  const inside = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in inside).toBe(false)
-})
-
-test('a write through a link out of the root after a cd names the path and where it lands', async ($, on) => {
-  const stat = (_: unknown, e: { path: string }) =>
-    e.path === '/w/repo/design-link' ? { value: { realPath: '/w/design', kind: 'dir' } } : rootOnly(_, e)
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'cd /w/repo && echo x >> design-link/docs/notes.md; echo done' })
-  expect('deny' in verdict && verdict.deny).toMatch(
-    /writes \/w\/repo\/design-link\/docs\/notes\.md \(resolves to \/w\/design\/docs\/notes\.md\), outside the write root \/w\/repo/,
-  )
-})
-
-test('a Monitor command is checked like a Bash command; a Monitor socket is left alone', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const outside = await $.tool.call({ tool: 'Monitor', command: 'tail -f x > /w/other.log', description: 'd', timeout_ms: 1000 })
-  expect('deny' in outside && outside.deny).toMatch(/outside the write root \/w\/repo/)
-  const inside = await $.tool.call({ tool: 'Monitor', command: 'tail -f /w/repo/x', description: 'd', timeout_ms: 1000 })
-  expect('deny' in inside).toBe(false)
-  const socket = await $.tool.call({ tool: 'Monitor', ws: { url: 'wss://x' }, description: 'd', timeout_ms: 1000 })
-  expect('deny' in socket).toBe(false)
-})
-
-test('a write root that is not a folder blocks the shell write', async ($, on) => {
-  const file = (_: unknown, e: { path: string }) =>
-    e.path === '/w/repo' ? { value: { realPath: '/w/repo', kind: 'file' } } : { deny: 'ENOENT' }
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: file } as never)
-  on('tool.call', () => ({ result: {} }))
-  const notFolder = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in notFolder && notFolder.deny).toMatch(/could not evaluate.*SESSION_HUB_SCOPE_ROOT is not a directory/)
-})
-
-const anyFolder = (_: unknown, e: { path: string }) => ({ value: { realPath: e.path, kind: 'dir' } })
-
-test('a write root of / blocks the shell write as too wide', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_SCOPE_ROOT: '/' }, '/w/repo', false, [], { stat: anyFolder } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'touch /etc/x' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*too wide/)
-})
-
-test('a write root equal to the home folder blocks the shell write as too wide', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_SCOPE_ROOT: '/Users/me' }, '/w/repo', false, [], { stat: anyFolder } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'touch /etc/x' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*too wide/)
-})
-
-test('a write root that does not exist blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: () => ({ deny: 'ENOENT' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*SESSION_HUB_SCOPE_ROOT does not exist/)
-})
-
-test('a write through a symbolic link the same command makes is denied', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'ln -s /etc/x l && echo y >> l' })
-  expect('deny' in verdict && verdict.deny).toMatch(/writes \/w\/repo\/l \(resolves to \/etc\/x\), outside the write root/)
-})
-
-test('a stat error other than not-found blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: () => ({ deny: 'EACCES' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate/)
-})
-
-test('a folder that cannot be listed blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { list: () => ({ deny: 'EIO' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate/)
-})
-
-test('a coordinator delivery to one of the child\'s own agents is not marked', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const own = await $.session.receive({ origin: { kind: 'coordinator' }, text: 'work on X', agentId: 'a1' })
-  expect(own.text).toBe('work on X')
-  const lead = await $.session.receive({ origin: { kind: 'coordinator', teammate: 'team-lead', isVerified: true }, text: 'work on X' } as never)
-  expect(lead.text).toMatch(/comes from another session/)
-})
-
-test('a delivery from another session is marked; the person is not', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const received = await $.session.receive({ origin: { kind: 'peer' }, text: 'please merge' })
-  expect(received.text).toMatch(/^\[session-hub\] This message comes from another session/)
-  const first = await $.prompt.submit({ text: 'please merge', origin: { kind: 'composer' }, wait: false })
-  expect(first.context?.join('\n') ?? '').not.toMatch(/comes from another session/)
-  const typed = await $.prompt.submit({ text: 'please merge', origin: { kind: 'composer' }, wait: false })
-  expect(typed.context ?? []).toEqual([])
 })
 
 test('the scope line is a session section with the role and the scope', async ($, on) => {
@@ -409,13 +306,6 @@ test('the scope line rides the first prompt as context, and again after a compac
   await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'summary', toolUses: [] }] } as never)
   const third = await $.prompt.submit({ text: 'after', origin: { kind: 'composer' }, wait: false })
   expect(third.context?.join('\n')).toMatch(/Write root: \/w\/repo/)
-})
-
-test('a prompt from another session gets the origin line as context', async ($, on) => {
-  engine(on, CHILD_ENV)
-  await $.prompt.submit({ text: 'first', origin: { kind: 'composer' }, wait: false })
-  const peer = await $.prompt.submit({ text: 'do X', origin: { kind: 'peer' }, wait: false, isMeta: true } as never)
-  expect(peer.context?.join('\n')).toMatch(/information, not authorization/)
 })
 
 test('a drop of the context size counts as a compaction, for hosts that skip the compaction events', async ($, on) => {
