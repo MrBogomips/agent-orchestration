@@ -18,12 +18,12 @@ Before installing the plugins, make sure your environment meets these requiremen
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Claude Code (for mods)**                    | Version `2.1.329` or later. Both plugins declare `engines["claude-code"]: ">=2.1.329"` and have been tested on `2.1.329` and `2.1.330`.                                                                                                 |
 | **Claude Code (for cross-session messaging)** | Version `2.1.224` or later (required by `session-hub`).                                                                                                                                                                                 |
-| **Mods enabled**                              | Required for both the `session-hub` mod (send guard, shell check, origin tagging, scope line, child sessions panel, `/session-hub`) and the `model-router` mod (routing, measurements, `🔀` line under `Agent` calls, `/model-router`). |
-| **`node`**                                    | Available on your `PATH`. The scope guard, the record script, the panel, and all `model-router` scripts run on Node with no external dependencies.                                                                                      |
+| **Mods enabled** | Required for both the `session-hub` mod (routing to the master, scope line, child sessions panel, `/session-hub`) and the `model-router` mod (routing, measurements, `🔀` line under `Agent` calls, `/model-router`). |
+| **`node`** | Available on your `PATH`. The record script, the panel, and all `model-router` scripts run on Node with no external dependencies. |
 | **Operating system**                          | macOS or Linux.                                                                                                                                                                                                                         |
 
 :::note
-**Running without mods:** Skills and the scope guard still work, but you lose message and shell-command guards, the child sessions panel, automatic routing when subagents launch, measurements, and the `/session-hub` and `/model-router` commands.
+**Running without mods:** the skills and the handoff hook still work, but you lose message routing to the master after a rename, the child sessions panel, automatic routing when subagents start, measurements, and the two commands `/session-hub` and `/model-router`.
 :::
 
 ## <a id="install" />1. Install the plugins from the marketplace
@@ -78,7 +78,7 @@ Every key in that section is optional. Even without the section, `spawn` works w
 
 ## <a id="spawn" />4. Spawn your first child sessions
 
-Start the master inside **Herdr** or **tmux** so `spawn` can open each child session in a dedicated pane next to yours, with the scope guard already active.
+Start the master inside **Herdr** or **tmux** so `spawn` can open each child session in a dedicated pane next to yours.
 
 Ask the master for a task that spans two repositories:
 
@@ -119,7 +119,7 @@ When you send the prompt:
 While child sessions are running, type `/session-hub` at any time to check their state. Output depends on where you run the command:
 
 - **In the master**, it shows the path to the child sessions record and a summary table with the recorded status, the live status from the session list, the assigned model and effort, and the last message received. It also opens the child sessions panel next to the chat; the panel refreshes every 30 seconds.
-- **In a child session**, it shows the session's role, write root, and received handoff, and confirms whether guards are active.
+- **In a child session**, it shows the role, the write root, and the received handoff.
 
 <Shot>
   ![/session-hub in the master: the child sessions table with status, live status, model and effort, and last message](../../../../docs/manual/images/sh-master.png)

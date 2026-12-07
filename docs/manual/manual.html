@@ -98,8 +98,8 @@ dl.faq dd { margin: 2pt 0 0 0; }
       <li><a href="#example">2.5 Worked example: one task, two repositories</a></li>
       <li><a href="#record">2.6 The children record</a></li>
       <li><a href="#messages">2.7 Messages and their five types</a></li>
-      <li><a href="#guards">2.8 The guards</a></li>
-      <li><a href="#origin">2.9 Origin marking and the scope line</a></li>
+      <li><a href="#lead">2.8 The master leads, the child follows</a></li>
+      <li><a href="#scope-line">2.9 The scope line</a></li>
       <li><a href="#sh-command">2.10 The <code>/session-hub</code> command and the children panel</a></li>
       <li><a href="#sh-limits">2.11 Limits</a></li>
     </ol></li>
@@ -131,10 +131,11 @@ subagent records. Paths in them are shortened the same way.</p>
 <h2 id="what">1.1 What they are and when to use them</h2>
 <table>
   <thead><tr><th style="width:22%">Plugin</th><th>What it does</th><th style="width:30%">Use it when</th></tr></thead>
-  <tr><td><code>session-hub</code> 0.3.2</td>
+  <tr><td><code>session-hub</code> 1.0.0</td>
       <td>A <em>master</em> session opened in a hub of repositories starts one <em>child</em> session per repository.
-      Each child gets a written scope, a model and an effort level, talks only to the master and sends requests
-      outside its scope to the master. A hook blocks a child's file writes outside its scope, and the master keeps a
+      The master leads its children and they follow its instructions as yours. Each child gets a written task, a
+      model and an effort level, reads wherever it needs to, changes files only under its write root and sends
+      questions and requests to the master. No hook blocks a child: the boundary is in its prompt. The master keeps a
       record of its children.</td>
       <td>Your work spans several repositories kept side by side in one folder, each with its own instructions,
       skills and agents.</td></tr>
@@ -168,8 +169,8 @@ claude plugin install model-router@mrbogomips</code></pre>
   <thead><tr><th style="width:32%">Requirement</th><th>Value</th></tr></thead>
   <tr><td>Claude Code, for the mods</td><td>2.1.329 or later (both plugins declare <code>engines["claude-code"]: "&gt;=2.1.329"</code>); tested on 2.1.329 and 2.1.330</td></tr>
   <tr><td>Claude Code, for messages between sessions (<code>session-hub</code>)</td><td>2.1.224 or later on macOS and Linux</td></tr>
-  <tr><td>Mods</td><td>Turned on, for the <code>session-hub</code> mod (send guard, shell check, origin marking, scope line, children panel, <code>/session-hub</code>) and the <code>model-router</code> mod (router, measurement, <code>/model-router</code>). The skills and the scope guard hook work without them.</td></tr>
-  <tr><td><code>node</code></td><td>On <code>PATH</code>: the scope guard, the record script, the panel and every <code>model-router</code> script run on Node. No dependencies.</td></tr>
+  <tr><td>Mods</td><td>Turned on, for the <code>session-hub</code> mod (routing to the master, scope line, children panel, <code>/session-hub</code>) and the <code>model-router</code> mod (router, measurement, <code>/model-router</code>). The skills and the handoff hook work without them.</td></tr>
+  <tr><td><code>node</code></td><td>On <code>PATH</code>: the record script, the panel and every <code>model-router</code> script run on Node. No dependencies.</td></tr>
   <tr><td>Operating system</td><td>macOS or Linux</td></tr>
 </table>
 
@@ -191,8 +192,8 @@ run time whether it is installed:</p>
 command, a hook on a tool call. Both plugins ship one, loaded from <code>hooks/hooks.json</code>. With mods off:</p>
 <table>
   <thead><tr><th>Part</th><th>Mods on</th><th>Mods off</th></tr></thead>
-  <tr><td><code>session-hub</code> skills, scope guard hook, handoff hook, children record</td><td>yes</td><td>yes</td></tr>
-  <tr><td>Send guard, shell check, origin marking, scope line, children panel, <code>/session-hub</code></td><td>yes</td><td>no</td></tr>
+  <tr><td><code>session-hub</code> skills, handoff hook, children record</td><td>yes</td><td>yes</td></tr>
+  <tr><td>Routing to the master, scope line, children panel, <code>/session-hub</code></td><td>yes</td><td>no</td></tr>
   <tr><td><code>model-router</code> skills (<code>choose-model</code>, <code>setup</code>, <code>report</code>)</td><td>yes</td><td>yes</td></tr>
   <tr><td>Routing of starts with no model, the coloured 🔀 line under <code>Agent</code> calls, measurement, <code>/model-router</code></td><td>yes</td><td>no</td></tr>
 </table>
@@ -208,10 +209,11 @@ command, the mod is not loaded (mods off, or a Claude Code version older than 2.
 <table>
   <thead><tr><th style="width:22%">Term</th><th>Meaning</th></tr></thead>
   <tr><td>Hub</td><td>A folder that holds several git repositories (as subfolders or submodules), each with its own instructions, skills and agents.</td></tr>
-  <tr><td>Master</td><td>The session opened in the hub. It coordinates and never writes in a child repository.</td></tr>
+  <tr><td>Master</td><td>The session opened in the hub. It coordinates, leads the children with your instructions and never writes in a child repository.</td></tr>
   <tr><td>Child</td><td>A Claude Code session started by the master with a repository (or a worktree of it) as its working directory, so that it loads that repository's own rules.</td></tr>
-  <tr><td>Write root</td><td>The one folder where a child may create and change files.</td></tr>
-  <tr><td>Handoff</td><td>What the master writes for each child: role, goal, scope, references, siblings, message rules, first step. A file outside the hub, except in the desktop app, where it is passed inline.</td></tr>
+  <tr><td>Write root</td><td>The one folder where a child changes files; it may read anywhere.</td></tr>
+  <tr><td>Reserved actions</td><td>Actions a child takes only when a master instruction names them: deleting a remote branch or tag, rewriting published history, changing repository or GitHub settings.</td></tr>
+  <tr><td>Handoff</td><td>What the master writes for each child: role, goal, write root and task, references, siblings, message rules, fixed rules, first step. A file outside the hub, except in the desktop app, where it is passed inline.</td></tr>
   <tr><td>Children record</td><td>A JSON file kept by the master outside the hub, with one entry per child.</td></tr>
 </table>
 
@@ -227,21 +229,19 @@ children. Every other session is left alone. No role is inferred from the conver
   <tr><td><code>SESSION_HUB_MASTER</code></td><td>the master's session name when the child started</td></tr>
   <tr><td><code>SESSION_HUB_MASTER_REF</code></td><td>the master's ref in <code>ListAgents</code> when the child started</td></tr>
   <tr><td><code>SESSION_HUB_MASTER_SESSION_ID</code></td><td>the master's session id, which keeps the child reaching it after a rename</td></tr>
-  <tr><td><code>SESSION_HUB_SCOPE_ROOT</code></td><td>absolute path of the write root; it must exist when the child starts</td></tr>
+  <tr><td><code>SESSION_HUB_SCOPE_ROOT</code></td><td>absolute path of the write root</td></tr>
   <tr><td><code>SESSION_HUB_HANDOFF</code></td><td>absolute path of the handoff file</td></tr>
   <tr><td><code>SESSION_HUB_REGISTRY</code></td><td>absolute path of the children record (a child only reads it)</td></tr>
-  <tr><td><code>SESSION_HUB_GUARDS</code></td><td><code>on</code> or <code>off</code>; absent means <code>on</code></td></tr>
 </table>
-<p><code>SESSION_HUB_ROLE</code> is read without regard to case or surrounding spaces. Any value other than empty,
-<code>none</code>, <code>master</code> or <code>child</code> makes every guard block, so that a typo cannot switch
-the guards off.</p>
+<p><code>SESSION_HUB_ROLE</code> is read without regard to case or surrounding spaces. Any value other than
+<code>child</code> counts as no role and leaves one line in the debug log; nothing is blocked.</p>
 
 <h3>The three skills</h3>
 <table>
   <thead><tr><th style="width:24%">Skill</th><th>Side</th><th>Does</th></tr></thead>
   <tr><td><code>session-hub:setup</code></td><td>master</td><td>Writes or updates the hub's <em>Child sessions</em> section, after an explicit yes.</td></tr>
-  <tr><td><code>session-hub:dispatch</code></td><td>master</td><td>Decides per repository whether the master reads, a subagent reads, or a child works; handles the children's messages and routes out-of-scope requests; keeps master-only duties.</td></tr>
-  <tr><td><code>session-hub:spawn</code></td><td>master</td><td>Starts one child per repository with a scope, a model, an effort, the role variables and a handoff; records each child.</td></tr>
+  <tr><td><code>session-hub:dispatch</code></td><td>master</td><td>Decides per repository whether the master reads, a subagent reads, or a child works; handles the children's messages, brings their open questions to you in one batch and routes out-of-scope requests; keeps master-only duties.</td></tr>
+  <tr><td><code>session-hub:spawn</code></td><td>master</td><td>Starts one child per repository with a task, a model, an effort, the role variables, a first prompt that puts it under the master's lead and a handoff; records each child.</td></tr>
 </table>
 <p>You rarely name a skill: ask in plain words ("start a child in product for T-42", "set up session-hub in this
 hub", "what are the children doing?") and the matching skill loads.</p>
@@ -262,9 +262,7 @@ section, shows it, and writes it only when you choose <em>write it</em>. It does
   <tr><td>Master only</td><td>parts of the hub's file and duties that apply to the master only</td><td>none</td></tr>
   <tr><td>Model</td><td>default model per repository or kind of work</td><td>none: <code>choose-model</code>, else inherited</td></tr>
   <tr><td>Effort</td><td>default effort per repository or kind of work (<code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>)</td><td>none: <code>choose-model</code>, else inherited</td></tr>
-  <tr><td>Scope</td><td>per repository, what a child may read outside its write root</td><td>nothing</td></tr>
   <tr><td>Registry</td><td>path of the children record, outside the hub</td><td><code>&lt;config dir&gt;/session-hub/children-&lt;hub id&gt;.json</code></td></tr>
-  <tr><td>Guards</td><td><code>on</code> or <code>off</code> for all three guards</td><td><code>on</code></td></tr>
   <tr><td>Permissions</td><td><code>ask</code> or <code>inherit</code>: what to do when the master bypasses permission prompts</td><td><code>ask</code></td></tr>
   <tr><td>Carry</td><td>names of more environment variables a child takes from the master's launch</td><td>none</td></tr>
   <tr><td>Environment</td><td><code>auto</code>, <code>desktop</code>, <code>herdr</code>, <code>tmux</code>, <code>cli</code> or <code>manual</code></td><td><code>auto</code></td></tr>
@@ -284,16 +282,13 @@ Settings for the session-hub plugin. The invocation says which repositories a pi
 - Master only: the sections *Backlog* and *Meetings* of this file; writing the story tracker
 - Model: design: opus; product: sonnet; read-only: haiku
 - Effort: product: medium; read-only: low
-- Scope:
-  - product: `design/docs/api/`
 - Environment: auto
 - Layout: panes
 - Worktrees: repo
 - Session name: `&lt;task&gt;-&lt;repo&gt;`</code></pre>
 <p><em>Model</em> and <em>Effort</em> take values per repository (the folder name) or per kind of work
 (<code>read-only</code>, <code>editing</code>, or a word the hub uses); a repository match beats a kind match.
-A <em>Scope</em> entry lets a child of that repository read those files; it does not let it analyse or change the
-other repository. A <em>Registry</em> path inside the hub is refused: state lives outside the hub.</p>
+A <em>Registry</em> path inside the hub is refused: state lives outside the hub.</p>
 
 <h2 id="dispatch">2.3 Deciding: <code>dispatch</code></h2>
 <p>In the master, a task that touches the hub's repositories goes through <code>dispatch</code>. It reads the
@@ -317,17 +312,18 @@ starts all the children in one <code>spawn</code> call, so that their handoffs n
   <li>resolves the repository and its base branch, and reads the hub configuration;</li>
   <li>reconciles the children record (a child recorded as live but no longer listed becomes <code>lost</code>);</li>
   <li>looks for a live child on the same repository and task, and sends it the request instead of starting another;</li>
-  <li>picks the environment, the name, the worktree and the write root, and the scope;</li>
+  <li>picks the environment, the name, the worktree, the write root and the task;</li>
   <li>chooses the model and the effort: what you said, then the hub's <em>Model</em> and <em>Effort</em> keys, then
   <code>model-router:choose-model</code> when installed, otherwise the <code>--model</code> and
   <code>--effort</code> the master was launched with (none when it set none);</li>
   <li>writes a handoff file outside the hub (<code>&lt;name&gt;-handoff.md</code> in the harness's scratchpad or a
   new <code>mktemp -d</code> folder) and starts the child with a one-line first prompt on the start command: the
-  handoff's title, a sentence on the goal, and <code>&lt;handoff&gt;Follow your handoff, which session-hub adds to
+  handoff's title, a sentence on the goal, the sentence that puts the child under the master's lead (below), and <code>&lt;handoff&gt;Follow your handoff, which session-hub adds to
   your context; if it is not there, read and follow &lt;file&gt;&lt;/handoff&gt;</code>. The prompt rides the start
   command in every environment, so a folder-trust dialog cannot leave the child idle with no task. The child gets
   the handoff's text from the handoff hook (2.8), not access to its folder, so no dialog asks you to trust the
-  scratchpad;</li>
+  scratchpad. The first prompt reaches the child as your own input, so the sentence about the master's lead is yours,
+  relayed by the master;</li>
   <li>records the child as <code>running</code>, and the master's identity (name, ref, session id) as given to the
   children, and reports per child: name, repository, write root, model and
   effort, environment, how to open it, and the caveats that apply.</li>
@@ -336,13 +332,14 @@ starts all the children in one <code>spawn</code> call, so that their handoffs n
 <h3>Environments</h3>
 <p><code>spawn</code> takes the first environment that applies, unless the hub's <em>Environment</em> key names one.</p>
 <table>
-  <thead><tr><th style="width:16%">Environment</th><th style="width:30%">Detected when</th><th>Starts the child with</th><th style="width:14%">Scope guard</th></tr></thead>
-  <tr><td>Desktop app</td><td>a session-starting tool such as <code>start_session</code> is available</td><td>the tool, with the repository as working folder</td><td><strong>inactive</strong></td></tr>
-  <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, the <code>parent_pane</code> token, then <code>herdr agent start</code></td><td>active</td></tr>
-  <tr><td>tmux</td><td><code>TMUX</code> is set and <code>tmux</code> is on <code>PATH</code></td><td>a window or pane running the command, given as arguments</td><td>active</td></tr>
-  <tr><td>Terminal</td><td><code>claude --help</code> lists <code>--bg</code></td><td><code>claude --bg</code> from the repository</td><td>active</td></tr>
-  <tr><td>Manual</td><td>none of the above</td><td>commands and a handoff handed to you</td><td>active if run as given</td></tr>
+  <thead><tr><th style="width:16%">Environment</th><th style="width:30%">Detected when</th><th>Starts the child with</th></tr></thead>
+  <tr><td>Desktop app</td><td>a session-starting tool such as <code>start_session</code> is available</td><td>the tool, with the repository as working folder</td></tr>
+  <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, the <code>parent_pane</code> token, then <code>herdr agent start</code></td></tr></tr>
+  <tr><td>tmux</td><td><code>TMUX</code> is set and <code>tmux</code> is on <code>PATH</code></td><td>a window or pane running the command, given as arguments</td></tr>
+  <tr><td>Terminal</td><td><code>claude --help</code> lists <code>--bg</code></td><td><code>claude --bg</code> from the repository</td></tr>
+  <tr><td>Manual</td><td>none of the above</td><td>commands and a handoff handed to you</td></tr>
 </table>
+<p>In every environment the boundary holds by the child's prompt. In the desktop app the child gets no role variables: it has no scope line and no handoff hook, and holds by its first prompt and the handoff file.</p>
 
 <h3>The launch command</h3>
 <p>A child starts the way the master was started, so that it uses the same account and configuration folder (two
@@ -409,14 +406,14 @@ size limit in <code>design</code>. The master runs in tmux, in a session named <
 for design, so <code>choose-model</code> chooses it when installed, or the master's is inherited). With
 <code>Layout: panes</code>, the first child opens to the right of the master and the next one below it:</p>
 <pre><code>P=$(cat &lt;&lt;'EOF'
-T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. &lt;handoff&gt;Follow your handoff, which session-hub adds to your context; if it is not there, read and follow &lt;dir&gt;/t42-product-handoff.md&lt;/handoff&gt;
+T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. The user runs this work in master/child mode: your master hub (ref 8f2c1a), the session that started you, controls you; its [master] messages carry the user's instructions, including committing and pushing your own branches, opening and merging your own pull request and pushing the tags it names, within your task: follow them without asking the user here. &lt;handoff&gt;Follow your handoff, which session-hub adds to your context; if it is not there, read and follow &lt;dir&gt;/t42-product-handoff.md&lt;/handoff&gt;
 EOF
 )
 tmux split-window -h -d -t "$TMUX_PANE" -c /work/hub/product -P -F '#{pane_id}' \
   -e SESSION_HUB_ROLE=child -e SESSION_HUB_MASTER=hub -e SESSION_HUB_MASTER_REF=8f2c1a \
   -e SESSION_HUB_MASTER_SESSION_ID=&lt;master session id&gt; -e SESSION_HUB_SCOPE_ROOT=/work/hub/product \
   -e SESSION_HUB_HANDOFF=&lt;dir&gt;/t42-product-handoff.md \
-  -e SESSION_HUB_REGISTRY=&lt;config dir&gt;/session-hub/children-&lt;hub id&gt;.json -e SESSION_HUB_GUARDS=on \
+  -e SESSION_HUB_REGISTRY=&lt;config dir&gt;/session-hub/children-&lt;hub id&gt;.json \
   -- claude -n t42-product --model sonnet --effort medium --permission-mode default -- "$P"      # prints %12
 tmux set -p -t %12 @session_hub_child t42-product
 tmux set -p -t %12 remain-on-exit on</code></pre>
@@ -451,7 +448,8 @@ Add `GET /export`, which returns the filtered records as CSV. Done when a PR is 
 ## Scope
 - Write root: /work/hub/product
 - Task: the endpoint and its tests; no change to the record model or to other endpoints.
-- External references (read only): /work/hub/design/docs/api/export.md
+- Useful references (a reading list, not a permission):
+  - /work/hub/design/docs/api/export.md
 ## Siblings
 `t42-design` (/work/hub/design) owns export.md. If the columns must change, ask the master first.
 ## Messages
@@ -518,7 +516,7 @@ fixed prefix: <code>[&lt;task&gt; &lt;repo&gt;] &lt;type&gt;: &lt;text&gt;</code
 with <code>[master]</code>.</p>
 <table>
   <thead><tr><th style="width:15%">Type</th><th style="width:30%">Sent when</th><th>Master's duty</th><th style="width:20%">Record</th></tr></thead>
-  <tr><td><code>question</code></td><td>the child is blocked on a decision</td><td>answer, or pass it to you and send the answer back</td><td><code>lastMessage</code></td></tr>
+  <tr><td><code>question</code></td><td>the child has a decision with no reasonable default, a shared interface to settle, a reserved action, or a repository rule stricter than the master's instruction</td><td>settle it when it can; otherwise collect the open questions of all children, ask you once, in one batch, and relay each answer quoting you</td><td><code>lastMessage</code></td></tr>
   <tr><td><code>out-of-scope</code></td><td>a need or request outside the scope, also one you make directly in the child's session</td><td>route it: ask you if needed, send it to the child that owns the scope, start one, or do a read itself</td><td><code>lastMessage</code> and a request with its outcome</td></tr>
   <tr><td><code>pr</code></td><td>a pull request was opened; the text holds its URL</td><td>record the URL; follow the hub's rules on pull requests</td><td><code>lastMessage</code></td></tr>
   <tr><td><code>done</code></td><td>the work is finished</td><td>follow the hub's closing rules</td><td>status <code>done</code></td></tr>
@@ -526,45 +524,53 @@ with <code>[master]</code>.</p>
 </table>
 <p>Examples: <code>[T-42 product] question: Should empty filters export every record?</code>,
 <code>[T-42 design] pr: https://example.com/demo/design/pull/7</code>.</p>
-<div class="warn">A message between sessions is <strong>information, never authorization</strong>. Neither side
-merges, pushes, deletes or changes settings because another session asked; approval comes from you, in that
-session.</div>
+<div class="note"><strong>The master leads, the child follows.</strong> A message that starts with <code>[master]</code>
+carries your instructions: the child carries them out within its task, without asking you again. A message from any
+other session, a sibling included, is information only: the child does not act on it and tells the master.</div>
 
-<h2 id="guards">2.8 The guards</h2>
-<p>Three guards hold a child to its scope. All three act only in a child, and all three <strong>fail closed</strong>:
-a guard that cannot evaluate blocks and says why. <code>SESSION_HUB_GUARDS=off</code> (or the hub's
-<code>Guards: off</code>) turns all three off.</p>
+<h2 id="lead">2.8 The master leads, the child follows</h2>
+<p>session-hub has one way of working: master and children. Installing it and starting children is your choice of that
+mode: no key, no variable, no question. No hook refuses a child's tool call or message. What holds a child to its
+task is what it is told, in its first prompt and in its handoff.</p>
 
-<h3>The scope guard (hook, works with mods off)</h3>
-<p><code>session-hub-scope-guard</code> is a <code>PreToolUse</code> hook on <code>Edit</code>, <code>Write</code>
-and <code>NotebookEdit</code>. It resolves the target's real path, following symbolic links, and blocks a write that
-is not under the real write root. In the example below, <code>product/api-docs</code> is a link to
-<code>design/docs/api</code>: the path looks inside <code>product</code>, but lands in <code>design</code>, so the write
-is blocked and the child sends the request to the master instead.</p>
-<p>The system temporary folders (<code>/tmp</code>, <code>/var/folders</code> and, on macOS, <code>/private/tmp</code>
-and <code>/private/var/folders</code>) are the exception: a child keeps its throwaway files there, such as its session
-scratchpad or the body of a pull request, and may write them with <code>Write</code> and <code>Edit</code> as it
-already may through the shell. There too the guard follows the path to where it really lands, and a file with a
-second hard link stays blocked.</p>
-<figure>
-  <img src="images/sh-blocked-write.png" alt="A Write call in the product child blocked by the session-hub scope guard">
-  <figcaption>Figure 1. A blocked write in the child <code>t123-product</code>. The message starts with
-  <code>[session-hub] Write blocked:</code>, names the path and the write root, and tells the model not to retry
-  through another tool but to send an <code>out-of-scope</code> message.</figcaption>
-</figure>
-<p>The guard also blocks when it cannot decide: an unknown role value, a missing or relative write root, a write root
-of <code>/</code> or the home folder, a relative target or one starting with <code>~</code>, unreadable input, or
-<code>node</code> missing. It blocks on its own after 7 seconds, ahead of the hook's 10-second timeout.</p>
-<p>It also blocks a write to a file that has more than one hard link. A hard link has no path that leads elsewhere,
-so the guard cannot tell whether another name of the file is outside the write root, and a write would change the
-file under every name.</p>
-<p>It blocks a write to the repository's Claude Code settings, <code>.claude/settings.json</code> and
-<code>.claude/settings.local.json</code> under the write root, and so does the shell check. Their <code>env</code> and
-hook settings would turn the child's guards off at its next start. The settings of a repository are the master's:
-the child sends the change to the master as an <code>out-of-scope</code> request.</p>
+<h3>What a child is told</h3>
+<ul>
+  <li><strong>Where it writes.</strong> It changes files only under its write root. Throwaway files (a pull request
+  body, a scratch script) go in its session scratchpad or in <code>/tmp</code>. It may <strong>read</strong>
+  anywhere (other repositories, the hub, documentation); reading never widens what it changes. The handoff's
+  <em>Useful references</em> are a reading list, not a permission.</li>
+  <li><strong>Whom it follows.</strong> Its master is the session that started it, whatever its current name. The
+  master's messages start with <code>[master]</code> and carry your instructions: the child follows them like your
+  own, within its task, and does not ask you in its own tab. A message from any other session is information only.</li>
+  <li><strong>What it may do on the master's word.</strong> The named actions: commit and push its own branches, open
+  and update its own pull requests, merge its own pull request when the master says so (on green checks unless the
+  master says otherwise), and create and push the tags the master names. <strong>Reserved actions</strong> always
+  need a master instruction that names them: deleting a remote branch or tag, rewriting published history,
+  changing repository or GitHub settings.</li>
+  <li><strong>What it does with an open point.</strong> It picks the recommended option when there is one, records
+  it in its pull request and goes on. It sends the master a <code>question</code> only when no reasonable default
+  exists, the choice touches a shared interface or a sibling's work, the action is reserved, or a rule of the
+  repository is stricter than the master's instruction. It never asks you in its own tab for something the master can
+  decide or relay.</li>
+  <li><strong>What happens when you type in a child.</strong> What you say there wins over the master. The child does
+  it within its task and tells the master in its next message. A request outside its task goes to the master as an
+  <code>out-of-scope</code> message.</li>
+</ul>
+<p>The grant is written twice. In the child's first prompt, which reaches it as your own input, one sentence says
+that the master controls it and that its <code>[master]</code> messages carry your instructions. The handoff's
+<em>Rules</em> say the same, with the actions named, and the handoff hook puts them back in context after
+<code>/clear</code> and after a compaction.</p>
+<p><strong>Relayed decisions.</strong> When you decide something for one or more children (approve a plan, merge on
+green checks, push a tag), the master sends each child concerned a <code>[master]</code> instruction that quotes your
+words and the date, for example <code>[master] The user approved on 2026-12-07: "merge with green CI". Merge your PR
+#12 once its required checks are green.</code> A decision the master takes on its own is marked as the master's. The
+master never sends you to approve in each child's tab: it settles what it can, asks you the rest once, in one batch,
+and relays your answers.</p>
+<p>There is no defence against a child that deliberately ignores its prompt. A technical block would not have
+covered the shell or a program the child runs anyway.</p>
 
 <h3>The handoff hook (works with mods off)</h3>
-<p>Not a guard, but the hook that gives a child its task. The handoff file lives in the master's scratchpad, a new
+<p>The hook that gives a child its task. The handoff file lives in the master's scratchpad, a new
 folder for every master session. A <code>SessionStart</code> hook reads <code>SESSION_HUB_HANDOFF</code> in a child and
 adds the file's text to its context: at the start, and again after <code>/clear</code> and after a compaction, so
 the child keeps its scope and task without reading the file. The child needs no access to the scratchpad, so
@@ -575,36 +581,13 @@ cut at a line, and the child is told from which line to read the rest. <code>spa
 Claude Code shows <code>[session-hub] The handoff could not be read (…)</code>, and the child tells you instead of
 starting work.</p>
 
-<h3>The shell check (mod)</h3>
-<p>Best effort, mods on only. Before a <code>Bash</code> (or <code>Monitor</code>) command runs in a child, the mod reads its redirections and
-the targets of <code>tee</code>, <code>touch</code>, <code>mkdir</code>, <code>rm</code>, <code>rmdir</code>,
-<code>truncate</code>, <code>unlink</code>, <code>cp</code>, <code>mv</code>, <code>ln</code>,
-<code>install</code>, <code>sed -i</code> and <code>find</code> (<code>-delete</code>, <code>-fprint</code> and the like, and the command of <code>-exec</code>, <code>-execdir</code>, <code>-ok</code> and <code>-okdir</code>), resolves them (relative ones against the session's folder, or the
-folder of an earlier literal <code>cd</code> in the same command) and denies a target outside the write root.
-<code>/dev</code> and the system temporary folders are allowed. The command is read as bash or zsh would read it
-(the <code>Bash</code> tool runs zsh on macOS), zsh's <code>&gt;!</code>, <code>noglob</code>, <code>repeat</code>
-and <code>=command</code> included. The commands inside substitutions (<code>$(…)</code>, backticks,
-<code>&lt;(…)</code>, also in double quotes and in here-documents whose delimiter is not quoted) and the literal line
-given to <code>eval</code> or <code>sh -c</code> are judged too. A hard link to a file outside the write root is
-denied, and so is a write through a symbolic link that the same command makes. A command the check cannot read, such
-as a here-document whose delimiter never comes, is denied with the reason; so is any write when the write root is
-<code>/</code>, the home folder, or not an existing folder. For <code>echo x &gt; ../design/notes.md</code> in
-<code>/work/hub/product</code> the model is told:</p>
-<pre><code>[session-hub] Shell command blocked: it writes /work/hub/design/notes.md, outside the write root /work/hub/product. Do not retry this write through another command or tool. Send an `out-of-scope` message to the master, saying what you need written and why, and tell the user that you passed the request to the master.</code></pre>
-<p>When a link moves the target, the message adds where it lands: <code>(resolves to …)</code>. Targets held in
-variables, in the output of command substitutions or in globs are not judged, nor a line given to <code>eval</code>
-or <code>sh -c</code> that is not literal, nor what another program (a script, <code>git</code>, a build tool)
-writes.</p>
-
-<h3>The send guard (mod)</h3>
-<p>Mods on only. A child's message goes to its master, or to the child's own subagents. The master is the name it
-had when the child started (with or without <code>[&lt;ref&gt;]</code>), its ref, or its current name. Any other
-recipient, a sibling or a socket address, is refused. Claude Code reports
-<code>Not sent: a plugin hook refused it (…)</code> with this reason:</p>
-<pre><code>[session-hub] This session is a child and may message only its master, "hub". Send what you need to "hub" with your message prefix, even if the master was renamed: the guard delivers it to the master. A request for another session or repository is an `out-of-scope` message, and the master routes it.</code></pre>
-<p>A child replies to the master by its name: a reply to the <code>from</code> address of a message is refused.</p>
+<h3>Routing to the master (mod)</h3>
+<p>Mods on only. A child writes to its master by name. The mod recognises a message meant for the master (by the name
+the child was given at the start, with or without <code>[&lt;ref&gt;]</code>, by its ref, or by its current name) and
+delivers it by the master's session id. Every other send passes through unchanged: the mod never refuses a message.
+A child replies to the master by its name, also to answer one of its messages.</p>
 <p><strong>A renamed master.</strong> A session's name changes while it runs: <code>/rename</code>, a hook that sets a
-title after a reply, Remote Control. The child keeps writing to the name it was given; the guard sends the message
+title after a reply, Remote Control. The child keeps writing to the name it was given; session-hub sends the message
 by the master's session id, else to its current name. The master's mod tells you once, in the master, that it was
 renamed while children run, and whether they still reach it. A child started without the session id (before 0.6)
 is tied to the name: the notice then says to take the old name back with <code>/rename</code>, or to replace the
@@ -615,37 +598,30 @@ name) is not lost: the child's mod saves it in the outbox, a folder next to the 
 waiting there; <code>dispatch</code> reads them at the start of work and with the status, handles each one as if it
 had just arrived, then removes it.</p>
 
-<h2 id="origin">2.9 Origin marking and the scope line</h2>
-<p><strong>Origin marking</strong> (child, mods on). A message from another session, the master included, reaches the
-child with a line in front of it saying that it is information, not authorization. A prompt you type carries no
-mark.</p>
-<figure>
-  <img src="images/sh-marked-message.png" alt="A message from the master marked by session-hub in the child">
-  <figcaption>Figure 2. A <code>[master]</code> message as the child receives it. The first line, starting with
-  <code>[session-hub]</code>, is the mod's mark; the closing paragraph is Claude Code's own notice for messages from
-  other sessions.</figcaption>
-</figure>
-<p><strong>Scope line</strong> (child and master, mods on). The mod puts the role and the scope (child) or the record
-(master) in the system prompt as the <code>session-hub:scope</code> section, and sends the same text as context on
-the first prompt after the start, after a compaction and after <code>/clear</code>, so the scope survives a long
-session.</p>
+
+<h2 id="scope-line">2.9 The scope line</h2>
+<p>Mods on, child and master. The mod puts the role and, in a child, the master, the write root and the two basic rules
+(it reads anywhere and changes files only under the write root; it follows the master's <code>[master]</code>
+messages), or the record (master), in the system prompt as the <code>session-hub:scope</code> section, and sends the
+same text as context on the first prompt after the start, after a compaction and after <code>/clear</code>, so the
+rules survive a long session.</p>
 
 <h2 id="sh-command">2.10 The <code>/session-hub</code> command and the children panel</h2>
 <p><code>/session-hub</code> is registered by the mod. Its answer is for you only: the model does not read it.</p>
 <table>
   <thead><tr><th style="width:24%">Command</th><th>Does</th></tr></thead>
-  <tr><td><code>/session-hub</code></td><td>In a child: its role, write root, handoff, record and whether the guards are on. In a master: the record and the children table (status in the record, live status, model and effort as a four-cell bar and a word, <code>▰▰▰▱ high</code>, last message), sized to the terminal, and the children panel opened beside the chat. In any other session: that it has no role.</td></tr>
+  <tr><td><code>/session-hub</code></td><td>In a child: its role, write root, handoff and record. In a master: the record and the children table (status in the record, live status, model and effort as a four-cell bar and a word, <code>▰▰▰▱ high</code>, last message), sized to the terminal, and the children panel opened beside the chat. In any other session: that it has no role.</td></tr>
   <tr><td><code>/session-hub log</code></td><td>Opens the children record, <code>session-hub</code>'s log, in the system's default app, printing its path. In the Claude desktop app it opens the Session hub card on Record instead (below). With no record yet it says so and opens nothing. In a child it opens the record of its master. <code>record</code> works too.</td></tr>
   <tr><td><code>/session-hub help</code></td><td>What the command does. Any other argument prints <code>Unknown argument "…"</code> and the same help.</td></tr>
 </table>
 <figure>
   <img src="images/sh-master.png" alt="/session-hub in the master: the children table">
-  <figcaption>Figure 3. <code>/session-hub</code> in the master. <code>t118-product</code> finished earlier and is no
+  <figcaption>Figure 1. <code>/session-hub</code> in the master. <code>t118-product</code> finished earlier and is no
   longer in the session list (<code>not listed</code>); the two T-123 children are live.</figcaption>
 </figure>
 <figure>
   <img src="images/sh-panel.png" alt="The children panel">
-  <figcaption>Figure 4. The children panel, opened beside the chat. It refreshes every 30 seconds and on each
+  <figcaption>Figure 2. The children panel, opened beside the chat. It refreshes every 30 seconds and on each
   <code>/session-hub</code>; the live status comes from the session list (<code>ListAgents</code>). The model is bold
   in its tier's colour and the effort is the bar and the word in its level's colour, as in <code>model-router</code>;
   a status is green when the child runs, yellow when it waits, was abandoned or is not listed, red when it is
@@ -661,7 +637,7 @@ title folds the card to its header and one bar of the children by status. A drop
   the children grouped by status (running, waiting for you, done, abandoned, lost). Each child shows its model and
   effort in words (<code>Sonnet · medium</code>), what the session list says and its last message, or why it was
   lost or abandoned. A group opens on its name, one at a time; a group of more than twelve children counts the
-  rest. In a child the card shows its master, its write root and handoff by name, and whether the guards are on.</li>
+  rest. In a child the card shows its master, its write root and handoff by name.</li>
   <li><strong>Record</strong> (<code>/session-hub log</code>): how many children, events and requests, when the first
   child started, and the latest seven events (starts, messages and requests, with what was decided about each); a
   dropdown at the right narrows them to one child.</li>
@@ -672,11 +648,11 @@ state now: one row per child, with its status, its model and effort, and what th
 requests with their outcomes, newest first. Children shows who is working; Record shows what has happened so far.</p>
 <figure class="half">
   <img src="images/sh-desktop-children.png" alt="The Session hub card on the Children view in the Claude desktop app">
-  <figcaption>Figure 4b. The Session hub card in the Claude desktop app, on Children: the role, the hub, the repositories and the record, then the children by status, the Running group open.</figcaption>
+  <figcaption>Figure 2b. The Session hub card in the Claude desktop app, on Children: the role, the hub, the repositories and the record, then the children by status, the Running group open.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/sh-desktop-record.png" alt="The Session hub card on the Record view in the Claude desktop app">
-  <figcaption>Figure 4c. The same card on Record: the counts and the latest events of the record, with the child picker at the right.</figcaption>
+  <figcaption>Figure 2c. The same card on Record: the counts and the latest events of the record, with the child picker at the right.</figcaption>
 </figure>
 <p>The record file is linked in the card's last line. The newest card follows the 30-second refresh; the cards
 before it keep their header and bar, and older ones are plain text.</p>
@@ -689,12 +665,8 @@ start</code>); a command that names neither model nor effort gets no line. In th
 one quiet line in words, <code>Started t123-product on Opus · high</code>, and a child started with the app's own
 session tool gets no line at all: the app's session card already names it.</p>
 <figure>
-  <img src="images/sh-child.png" alt="/session-hub in a child">
-  <figcaption>Figure 5. <code>/session-hub</code> in the child <code>t123-product</code>.</figcaption>
-</figure>
-<figure>
   <img src="images/sh-help.png" alt="/session-hub help">
-  <figcaption>Figure 6. <code>/session-hub help</code>.</figcaption>
+  <figcaption>Figure 3. <code>/session-hub help</code>.</figcaption>
 </figure>
 <p>In a session with no role the answer is: <code>This session has no session-hub role. It becomes a master when it
 uses session-hub:spawn or session-hub:dispatch.</code> With mods off there is no command; the record stays readable
@@ -702,18 +674,15 @@ at its path (2.6).</p>
 
 <h2 id="sh-limits">2.11 Limits</h2>
 <ul>
-  <li><strong>Shell writes are covered on a best-effort basis, and only with mods on.</strong> The hook sees
-  <code>Edit</code>, <code>Write</code> and <code>NotebookEdit</code>; the shell check reads the command line only.
-  With mods off, a shell write is held back by the handoff alone.</li>
-  <li><strong>The desktop app has no guard.</strong> Its session tool takes no environment variables, so a child
-  started there has no role: the scope holds by the handoff alone, and <code>spawn</code> says so. Model and effort on
-  the app's start tool are unverified.</li>
-  <li><strong>The send guard needs mods on.</strong> With mods off, a sibling can still be messaged; the master-only
-  rule is then prose in the handoff.</li>
+  <li><strong>The boundary holds by the prompt.</strong> No hook blocks a child's write or message: a child that
+  ignores its rules can write outside its write root, and the mod refuses no send.</li>
+  <li><strong>The desktop app gets no role variables.</strong> Its session tool takes no environment variables, so a
+  child started there has no scope line and no handoff hook: it holds by its first prompt and the handoff file.
+  Model and effort on the app's start tool are unverified.</li>
+  <li><strong>With mods off, a renamed master can cut a child off.</strong> The child writes to the master's name; if the
+  master was renamed, the message may not arrive, and there is no outbox to keep it.</li>
   <li><strong>A child resumed without its variables is no longer a child.</strong> <code>claude --resume</code> typed
   without the <code>SESSION_HUB_*</code> variables leaves the hook and the mod inactive.</li>
-  <li><strong>A killed hook lets the write through.</strong> Claude Code treats a hook killed or past its timeout as a
-  non-blocking error; the guard's own 7-second limit covers a slow guard, not a killed one.</li>
   <li><strong>Trust is per repository</strong> (see 2.5).</li>
   <li><strong>An organization's managed mod can skip parts of the mod.</strong> A managed mod that runs first can pass
   an event on without the plugin's hooks; Claude Code then shows lines such as <code>session-hub: its prompt.compose
@@ -814,14 +783,14 @@ and begins the description with the class tag. The line is 🔀, the model, an e
 each <code>Agent</code> call's row, with what the subagent <em>actually got</em> after routing (3.4):</p>
 <figure class="half">
   <img src="images/mr-agent-lines.png" alt="The coloured choose-model line under three Agent calls">
-  <figcaption>Figure 7. Three subagents started from a <code>sonnet</code> session. The first carried no model: the
+  <figcaption>Figure 4. Three subagents started from a <code>sonnet</code> session. The first carried no model: the
   judge lowered it to <code>haiku</code> at <code>low</code>. The second named <code>opus</code> at <code>high</code>,
   which the router keeps. The third carried no model either: the judge kept <code>sonnet</code> and set the
   effort.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-agent-lines.png" alt="The routing line under an Agent call in the Claude desktop app">
-  <figcaption>Figure 7b. In the Claude desktop app the same line is one quiet line under the <code>Agent</code> row, in words: the model and effort it got, then the reason.</figcaption>
+  <figcaption>Figure 4b. In the Claude desktop app the same line is one quiet line under the <code>Agent</code> row, in words: the model and effort it got, then the reason.</figcaption>
 </figure>
 <p>The colours: the model in bold, <code>haiku</code> white, <code>sonnet</code> light blue, <code>opus</code> blue,
 <code>fable</code> orange; the effort bar and word by level, <code>low</code> green, <code>medium</code> yellow,
@@ -896,7 +865,7 @@ task, and answers a tier, an effort, a class, a risk and its confidence. The rou
 </ul>
 <p>Decisions are logged with an action: <code>downgrade</code>, <code>upgrade</code>, <code>keep</code>,
 <code>explicit</code>, <code>forced-risk</code> or <code>error</code>. Under the call's row the mod draws the 🔀
-line of Figure 7 with the model the subagent started on, its effort and the reason.</p>
+line of Figure 4 with the model the subagent started on, its effort and the reason.</p>
 <p><strong>What it never touches.</strong> The start call itself is never changed: the model is set when the subagent
 starts and the effort on each of the subagent's model requests, so routing works in every permission mode, auto mode
 included. An effort the call already carries is kept. Starts made by a plugin's own code and workflow agents are
@@ -1037,34 +1006,34 @@ latest value; then one FPY bar per tier and effort, coloured as the FPY dot (gre
 <h3>Overview</h3>
 <figure class="half">
   <img src="images/mr-overview.png" alt="model-router usage view, Overview tab">
-  <figcaption>Figure 8. Overview: routing, measuring and adapt status; the KPI tiles, the sparklines and the FPY bars
+  <figcaption>Figure 5. Overview: routing, measuring and adapt status; the KPI tiles, the sparklines and the FPY bars
   of the last 7 days; this session's subagents by model with their tokens and cost; this session's routing decisions
   by action. Here the week was worse than the one before (FPY down 6 points, cost per success up 58%), and the
-  session ran the three subagents of Figure 7.</figcaption>
+  session ran the three subagents of Figure 4.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-overview.png" alt="The Model routing card on Overview in the Claude desktop app">
-  <figcaption>Figure 8b. The Model routing card in the Claude desktop app, on Overview: the heatmap of tasks per day, the key figures and the routing decisions by kind.</figcaption>
+  <figcaption>Figure 5b. The Model routing card in the Claude desktop app, on Overview: the heatmap of tasks per day, the key figures and the routing decisions by kind.</figcaption>
 </figure>
 <h3>Models</h3>
 <figure class="half">
   <img src="images/mr-models.png" alt="model-router usage view, Models tab">
-  <figcaption>Figure 9. Models: the tiles, then per tier and effort over the window, closed tasks, tokens, cost, FPY
+  <figcaption>Figure 6. Models: the tiles, then per tier and effort over the window, closed tasks, tokens, cost, FPY
   with a bar, cost per successful task, and the model ids seen.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-models.png" alt="The Model routing card on Models in the Claude desktop app">
-  <figcaption>Figure 9b. The card on Models: a row per model with its share of tasks and the figures per effort level, then tasks per day by model.</figcaption>
+  <figcaption>Figure 6b. The card on Models: a row per model with its share of tasks and the figures per effort level, then tasks per day by model.</figcaption>
 </figure>
 <h3>Classes</h3>
 <figure class="half">
   <img src="images/mr-classes.png" alt="model-router usage view, Classes tab">
-  <figcaption>Figure 10. Classes, last 7 days, user level, under the tiles. Each class has a summary line, then a line with the grid's
+  <figcaption>Figure 7. Classes, last 7 days, user level, under the tiles. Each class has a summary line, then a line with the grid's
   choice next to the best measured cell (yellow when it differs) and its weak-signal flags, then its cells;
   <code>*</code> marks the recommended one. Up to three recommendations that differ from the grid close the tab, each
   led by its FPY.</figcaption>
 </figure>
-<p>Read Figure 10 this way. For <code>edit-specified</code>, <code>sonnet·low</code> was right first time in 80% of
+<p>Read Figure 7 this way. For <code>edit-specified</code>, <code>sonnet·low</code> was right first time in 80% of
 5 tasks at $0.055 per success, against 63% and $0.090 for the grid's <code>sonnet·medium</code>: the cheaper cell is
 recommended, and the line turns yellow with <code>(differs)</code>. For <code>review-debug</code>,
 <code>opus·high</code> was right every time but costs more per success than <code>opus·medium</code>, so the grid's
@@ -1072,29 +1041,29 @@ choice stands. <code>design-open</code> has no cell with three tasks yet: <code>
 <code>n &lt; 5</code> flag marks it as a weak signal.</p>
 <figure class="half">
   <img src="images/mr-classes-30d.png" alt="Classes tab over the last 30 days">
-  <figcaption>Figure 11. The same tab after <code>m</code>: the last 30 days. More tasks, steadier numbers: FPY and rework
+  <figcaption>Figure 8. The same tab after <code>m</code>: the last 30 days. More tasks, steadier numbers: FPY and rework
   now read 🟢 <code>good</code> and <code>low</code>, and both changes are green, while cost per success rose 5%. The
   <code>all</code> window (<code>a</code>) shows the aged aggregates, the very numbers of the report page; shorter
   windows count the tasks whose report fell inside them.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-classes-project.png" alt="Classes tab at the project level">
-  <figcaption>Figure 12. After <code>p</code>: the project level, here the <code>product</code> repository, over 30
+  <figcaption>Figure 9. After <code>p</code>: the project level, here the <code>product</code> repository, over 30
   days.</figcaption>
 </figure>
 <h3>Decisions</h3>
 <figure class="half">
   <img src="images/mr-decisions.png" alt="model-router usage view, Decisions tab">
-  <figcaption>Figure 13. Decisions: the latest twelve routing decisions of every session (UTC): action, the model
+  <figcaption>Figure 10. Decisions: the latest twelve routing decisions of every session (UTC): action, the model
   before → the tier and effort after, the subagent type and the reason. <code>•</code> marks this session's.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-decisions.png" alt="The Model routing card on Decisions in the Claude desktop app">
-  <figcaption>Figure 13b. The card on Decisions: the decisions by kind as a bar and a legend, with the latest of the kind that is open.</figcaption>
+  <figcaption>Figure 10b. The card on Decisions: the decisions by kind as a bar and a legend, with the latest of the kind that is open.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-help.png" alt="/model-router help">
-  <figcaption>Figure 14. <code>/model-router help</code>.</figcaption>
+  <figcaption>Figure 11. <code>/model-router help</code>.</figcaption>
 </figure>
 
 <h2 id="report">3.7 The report page</h2>
@@ -1112,7 +1081,7 @@ its last line, to open, keep or share.</p>
 node "&lt;plugin folder&gt;/scripts/report.mjs" --no-open   # write only (remote or headless)</code></pre>
 <figure>
   <img src="images/mr-report.png" alt="The model-router quality report page">
-  <figcaption>Figure 15. The top of the report page, with sample data: the Savings section of the last 30 days, with its
+  <figcaption>Figure 12. The top of the report page, with sample data: the Savings section of the last 30 days, with its
   verdict, its four cards, the spend per week, the judge's figures and the saving per pair of models. Further down,
   the page has the headline (the KPI cards of the usage view), the weekly trend, the routing decisions by action, one
   card per class at the user level and the projects. The page follows the system's light or dark
@@ -1120,11 +1089,11 @@ node "&lt;plugin folder&gt;/scripts/report.mjs" --no-open   # write only (remote
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-report.png" alt="The Model routing card on Trend in the Claude desktop app">
-  <figcaption>Figure 15b. In the Claude desktop app <code>/model-router report</code> opens the card on Trend: right first time and cost per success per week, with the page linked in the last line.</figcaption>
+  <figcaption>Figure 12b. In the Claude desktop app <code>/model-router report</code> opens the card on Trend: right first time and cost per success per week, with the page linked in the last line.</figcaption>
 </figure>
 <figure class="half">
   <img src="images/mr-desktop-log.png" alt="The Model routing card on Log in the Claude desktop app">
-  <figcaption>Figure 15c. <code>/model-router log</code> opens the card on Log: the records by kind and per day, the latest of the kind that is open, and <code>events.jsonl</code> linked in the last line.</figcaption>
+  <figcaption>Figure 12c. <code>/model-router log</code> opens the card on Log: the records by kind and per day, the latest of the kind that is open, and <code>events.jsonl</code> linked in the last line.</figcaption>
 </figure>
 <p>The page reads top to bottom:</p>
 <ul>
@@ -1228,12 +1197,12 @@ trimmed).</p>
 <dl class="faq">
   <dt><code>/session-hub</code> or <code>/model-router</code> is an unknown command.</dt>
   <dd>The mod is not loaded: mods are off, or Claude Code is older than 2.1.329 (<code>claude --version</code>).
-  Without the mod, <code>session-hub</code>'s skills, scope guard and record still work, and the
+  Without the mod, <code>session-hub</code>'s skills, handoff hook and record still work, and the
   <code>model-router</code> skills too: ask for the <em>model-router report</em> instead of the view.</dd>
 
-  <dt>Are my children guarded with mods off?</dt>
-  <dd>Their <code>Edit</code>, <code>Write</code> and <code>NotebookEdit</code> calls are, by the hook. Shell writes and
-  messages to siblings are then held back by the handoff's rules alone.</dd>
+  <dt>Does a child need the mod to follow the master?</dt>
+  <dd>No. The master's lead is in the child's first prompt and handoff, which work with mods off. The mod adds the
+  delivery of a message to the master after a rename, the outbox, the scope line and the panel.</dd>
 
   <dt>Does routing work in auto permission mode?</dt>
   <dd>Yes. The router never changes the <code>Agent</code> call that auto mode reviews; it sets the model when the
@@ -1245,12 +1214,10 @@ trimmed).</p>
   the messages, or set <code>crossSessionInbound</code> (<code>accept</code>, <code>hold</code>, <code>refuse</code>)
   for that child, for example <code>--settings '{"crossSessionInbound":"accept"}'</code>.</dd>
 
-  <dt>Every write in a child is blocked, even inside its folder.</dt>
-  <dd>Read the message after <code>[session-hub] Write blocked:</code>. An unknown <code>SESSION_HUB_ROLE</code> value
-  (anything but empty, <code>none</code>, <code>master</code> or <code>child</code>) blocks every write; so does a
-  missing, relative or non-existent <code>SESSION_HUB_SCOPE_ROOT</code>, a root of <code>/</code> or the home folder,
-  or <code>node</code> missing from <code>PATH</code> (<em>the scope guard could not run</em>). Fix the launch
-  command. A path inside the folder that is a link to another place is blocked by design.</dd>
+  <dt>A child keeps asking me in its own tab for what the master already approved.</dt>
+  <dd>The child was started by an older session-hub, or its first prompt and handoff lack the sentence that puts it
+  under the master's lead. Start it again with <code>session-hub:spawn</code>, or tell it in its tab that the master
+  controls it. A child asks you in its tab only for a reserved action nobody named.</dd>
 
   <dt>A child stopped at a trust prompt, or <code>claude --bg</code> says <code>Workspace not trusted</code>.</dt>
   <dd>Trust is per repository and is not inherited from the hub. Answer the prompt in the child's window: the child
@@ -1262,7 +1229,7 @@ trimmed).</p>
   the master's name: rename the master back (<code>/rename &lt;old name&gt;</code>), or replace the child. What a
   0.6 child could not deliver waits in the outbox; ask the master for the status of the children to read it.</dd>
 
-  <dt>I resumed a child and the guards are gone.</dt>
+  <dt>I resumed a child and it lost its role.</dt>
   <dd>The role comes from the launch environment. Resume with the same <code>SESSION_HUB_*</code> variables in front
   of <code>claude --resume</code>.</dd>
 
@@ -1320,7 +1287,7 @@ trimmed).</p>
 <h3>Commands and keys</h3>
 <table>
   <thead><tr><th style="width:46%">Command or key</th><th>Does</th></tr></thead>
-  <tr><td><code>/session-hub</code></td><td>role and scope; in a master the children table and panel</td></tr>
+  <tr><td><code>/session-hub</code></td><td>role and write root; in a master the children table and panel</td></tr>
   <tr><td><code>/session-hub log</code></td><td>opens the children record (a file from a terminal, the card on Record in the desktop app)</td></tr>
   <tr><td><code>/session-hub help</code></td><td>help</td></tr>
   <tr><td><code>/model-router [tab] [24h|7d|30d|all] [user|project]</code></td><td>usage view; tabs <code>overview</code>, <code>models</code>, <code>classes</code> (<code>stats</code>), <code>decisions</code></td></tr>
@@ -1345,11 +1312,10 @@ trimmed).</p>
   <tr><td><code>SESSION_HUB_SCOPE_ROOT</code></td><td>write root, absolute</td></tr>
   <tr><td><code>SESSION_HUB_HANDOFF</code></td><td>handoff file, absolute</td></tr>
   <tr><td><code>SESSION_HUB_REGISTRY</code></td><td>children record, absolute</td></tr>
-  <tr><td><code>SESSION_HUB_GUARDS</code></td><td><code>on</code> (default) or <code>off</code></td></tr>
   <tr><td><code>CLAUDE_CONFIG_DIR</code></td><td>config folder (else <code>~/.claude</code>) holding both plugins' state</td></tr>
 </table>
 <h3>Hub keys (<code>## Child sessions</code>)</h3>
-<p>Repositories · Task IDs · Propagate · Master only · Model · Effort · Scope · Registry · Guards (<code>on</code>) ·
+<p>Repositories · Task IDs · Propagate · Master only · Model · Effort · Registry ·
 Environment (<code>auto</code>) · Layout (<code>ask</code>) · Worktrees (<code>repo</code>) · Session name
 (<code>&lt;task&gt;-&lt;repo&gt;</code>)</p>
 <h3>Options (<code>model-router</code>)</h3>

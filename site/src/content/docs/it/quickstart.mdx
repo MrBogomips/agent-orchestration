@@ -18,12 +18,12 @@ Prima di installare i plugin, verifica che l'ambiente soddisfi questi requisiti:
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Claude Code (per le mod)**                  | Versione `2.1.329` o successiva. Entrambi i plugin dichiarano `engines["claude-code"]: ">=2.1.329"` e sono stati testati su `2.1.329` e `2.1.330`.                                                                                                                                                  |
 | **Claude Code (per i messaggi tra sessioni)** | Versione `2.1.224` o successiva (richiesta da `session-hub`).                                                                                                                                                                                                                                       |
-| **Mod attive**                                | Necessarie sia per la mod di `session-hub` (protezione sugli invii, controllo della shell, marcatura dell'origine, riga dello scope, pannello delle sessioni figlie, `/session-hub`) sia per quella di `model-router` (routing, misurazioni, riga `🔀` sotto le chiamate `Agent`, `/model-router`). |
-| **`node`**                                    | Presente nel `PATH`. Lo *scope guard*, lo script del registro, il pannello e tutti gli script di `model-router` girano su Node senza dipendenze esterne.                                                                                                                                            |
+| **Mod attive**                                | Necessarie sia per la mod di `session-hub` (recapito al master, riga dello scope, pannello delle sessioni figlie, `/session-hub`) sia per quella di `model-router` (routing, misurazioni, riga `🔀` sotto le chiamate `Agent`, `/model-router`). |
+| **`node`**                                    | Presente nel `PATH`. Lo script del registro, il pannello e tutti gli script di `model-router` girano su Node senza dipendenze esterne.                                                                                                                                            |
 | **Sistema operativo**                         | macOS o Linux.                                                                                                                                                                                                                                                                                      |
 
 :::note
-**Se le mod sono disattivate:** le skill e lo *scope guard* continuano a funzionare, ma rinunci alle protezioni sui messaggi e sui comandi shell, al pannello delle sessioni figlie, al routing automatico all'avvio dei subagent, alle misurazioni e ai due comandi `/session-hub` e `/model-router`.
+**Se le mod sono disattivate:** le skill e l'hook dell'handoff continuano a funzionare, ma rinunci al recapito dei messaggi al master dopo una rinomina, al pannello delle sessioni figlie, al routing automatico all'avvio dei subagent, alle misurazioni e ai due comandi `/session-hub` e `/model-router`.
 :::
 
 ## <a id="install" />1. Installa i plugin dal marketplace
@@ -78,7 +78,7 @@ Tutte le chiavi sono facoltative: anche senza questa sezione, `spawn` funziona c
 
 ## <a id="spawn" />4. Avvia le prime sessioni figlie
 
-Per lavorare al meglio, avvia il master in **Herdr** o **tmux**: in questo modo `spawn` apre ogni sessione figlia in un pane dedicato accanto al tuo, con lo *scope guard* già attivo.
+Per lavorare al meglio, avvia il master in **Herdr** o **tmux**: in questo modo `spawn` apre ogni sessione figlia in un pane dedicato accanto al tuo.
 
 Ora chiedi al master un'attività che richieda modifiche in due repository diversi:
 
@@ -119,7 +119,7 @@ Inviata la richiesta, il master esegue questi passaggi:
 Con le sessioni figlie al lavoro, puoi controllare la situazione in qualsiasi momento digitando `/session-hub`. Il comando si adatta al contesto in cui lo lanci:
 
 - **Nel master**, mostra il percorso del registro delle sessioni figlie e una tabella riassuntiva con lo stato registrato, lo stato in tempo reale dall'elenco delle sessioni, il modello e l'effort assegnati e l'ultimo messaggio ricevuto. Inoltre apre accanto alla chat il pannello delle sessioni figlie, che si aggiorna automaticamente ogni 30 secondi.
-- **In una sessione figlia**, mostra il ruolo, la radice di scrittura, l'handoff ricevuto e indica se le protezioni sono attive.
+- **In una sessione figlia**, mostra il ruolo, la radice di scrittura e l'handoff ricevuto.
 
 <Shot>
   ![/session-hub nel master: la tabella delle sessioni figlie con stato, stato in tempo reale, modello, effort e ultimo messaggio](../../../../../docs/manual/images/sh-master.png)

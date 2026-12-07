@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" role="img">
+  <title>You decide, the master carries your decisions to its children as instructions and brings their open questions back to you in one batch. Each child follows its master, writes only under its write root and may read anywhere. What you type in a child's tab wins, and the child tells the master.</title>
+  <defs>
+    <marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-ah-strong"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-ah-cyan"/></marker>
+  </defs>
+
+  <!-- you and the master -->
+  <rect x="340" y="16" width="240" height="48" rx="4" class="d-node d-human"/>
+  <text x="460" y="46" class="d-title">You</text>
+  <g class="d-edge cyan"><path d="M400 64V120" marker-end="url(#c)"/><path d="M520 120V68" marker-end="url(#c)"/></g>
+  <text x="390" y="98" class="d-elabel d-end">your decisions</text>
+  <text x="530" y="98" class="d-elabel">one batch of questions</text>
+
+  <rect x="340" y="124" width="240" height="56" rx="4" class="d-node d-primary"/>
+  <text x="460" y="150" class="d-title">Master</text>
+  <text x="460" y="168" class="d-note">settles what it can</text>
+
+  <!-- the children -->
+  <rect x="20" y="300" width="260" height="84" rx="4" class="d-node"/>
+  <text x="150" y="328" class="d-title">Child · design</text>
+  <text x="150" y="350" class="d-note">follows its master</text>
+  <text x="150" y="367" class="d-note">writes under its write root</text>
+
+  <rect x="330" y="300" width="260" height="84" rx="4" class="d-node"/>
+  <text x="460" y="328" class="d-title">Child · product</text>
+  <text x="460" y="350" class="d-note">follows its master</text>
+  <text x="460" y="367" class="d-note">writes under its write root</text>
+
+  <rect x="640" y="300" width="260" height="84" rx="4" class="d-node"/>
+  <text x="770" y="328" class="d-title">Child · web</text>
+  <text x="770" y="350" class="d-note">follows its master</text>
+  <text x="770" y="367" class="d-note">writes under its write root</text>
+
+  <g class="d-edge strong">
+    <path d="M400 180L170 296" marker-end="url(#s)"/>
+    <path d="M440 180V296" marker-end="url(#s)"/>
+    <path d="M520 180L750 296" marker-end="url(#s)"/>
+  </g>
+  <text x="150" y="226" class="d-elabel d-end">[master] instructions</text>
+  <text x="430" y="248" class="d-elabel d-end">[master] instructions</text>
+  <text x="770" y="226" class="d-elabel">[master] instructions</text>
+
+  <g class="d-edge">
+    <path d="M186 300L416 184" marker-end="url(#s)"/>
+    <path d="M480 300V184" marker-end="url(#s)"/>
+    <path d="M724 300L494 184" marker-end="url(#s)"/>
+  </g>
+  <text x="490" y="248" class="d-elabel">question · pr · done</text>
+
+  <!-- what a child may do -->
+  <rect x="20" y="404" width="880" height="44" rx="4" class="d-zone"/>
+  <text x="460" y="431" class="d-label d-mid">A child reads anywhere and changes files only under its write root. It talks to its master only.</text>
+
+  <!-- the rule -->
+  <rect x="20" y="460" width="880" height="48" rx="4" class="d-node d-accent"/>
+  <text x="460" y="481" class="d-label d-mid b">What you type in a child's tab wins.</text>
+  <text x="460" y="499" class="d-label d-mid">The child does it inside its task and tells the master.</text>
+</svg>

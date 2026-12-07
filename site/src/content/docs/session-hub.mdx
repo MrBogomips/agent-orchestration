@@ -1,6 +1,6 @@
 ---
 title: "session-hub"
-description: "One master session coordinating parallel child sessions, one per repository, each held to its own scope."
+description: "A master session leads multiple child sessions in parallel, one per repository, each with its own write root."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,13 +9,18 @@ import Diagram from '../../components/Diagram.astro';
 
 <p class="lede">When a task spans multiple repositories, handling everything in a single session quickly blurs context and boundaries. With `session-hub`, a **master** session opened at the hub root launches parallel **child sessions** (one per repository).</p>
 
-Each child session receives a written **scope**, a model, and an effort level. It communicates only with the master and sends any work outside its boundaries back up. You can step into the child session for your own domain and steer it directly, while the master coordinates the rest.
+The master leads the child sessions, and they follow its instructions as if they were yours. Each child gets a written task, a model, and an effort level: it reads wherever it needs to, modifies files only under its own write root, and brings questions and requests to the master. You talk to the master, which asks you for a decision once across all children together.
 
 ## <a id="parallel" />1. Parallel sessions, one coordinator
 
 Working across multiple repositories in one chat forces you either to proceed sequentially or to jump between disconnected windows. In `session-hub`, child sessions are full Claude Code sessions running in parallel, each in its own pane or in the background, with its repository's instructions, skills, and conventions already loaded.
 
-In practice, you can enter and type in any child session, typically the one for the repository you know best (design, prototype, or code). Meanwhile, the master launches the remaining child sessions, receives their updates without polling, routes requests across projects, and brings you in when a human decision is needed. Scope boundaries hold even when you prompt a child session directly: if you ask it for something that belongs to another repository, the request still goes up to the master instead of crossing over.
+In practice it works like this:
+
+- **The master orchestrates quietly**: it launches the child sessions, receives their updates without continuous polling, routes requests across different projects, and brings you in only when a decision is yours to make.
+- **Children follow the master**: its `[master]` messages carry your instructions, including approvals you have already given (a merge on green CI, a tag): the child carries them out within its task, without asking you for them again in its tab.
+- **You can still write directly in a child**: usually you don't need to, but if you do, what you say there takes precedence over the master's instructions, and the child reports it to the master in its next message.
+- **Each session has its own boundary**: a child modifies files only under its own write root. If something is needed in another repository—even if you ask for it—the child passes it to the master instead of crossing its boundary. This is a prompt rule, not a technical guard.
 
 <Tabs syncKey="herdr-tmux">
   <TabItem label="Herdr">
@@ -44,17 +49,16 @@ The [Ways of working](/agent-orchestration/scenarios/) page walks through four p
 
 ## <a id="components" />2. What is in the plugin
 
-To coordinate child sessions and enforce their boundaries automatically, `session-hub` combines three skills, two hooks, a script, a mod, and a command:
+To orchestrate child sessions, `session-hub` brings together three skills, a hook, a script, a mod, and a command:
 
 | Name                      | Type    | What it does                                                                                                                                                                                                                                    |
 | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `session-hub:dispatch`    | skill   | Runs in the master. For each repository, decides whether the master reads directly, delegates to a subagent, or starts a child session; handles incoming messages, routes `out-of-scope` requests, and keeps tasks reserved for the master.     |
+| `session-hub:dispatch`    | skill   | Runs on the master side. For each repository, it decides whether the master reads directly, delegates to a subagent, or needs a child session; handles incoming messages, brings you the children's questions in a single batch, routes `out-of-scope` requests, and holds back tasks reserved for the master. |
 | `session-hub:spawn`       | skill   | Launches one child session per repository (desktop app, Herdr, tmux, `claude --bg`, or manual commands) with scope, model, effort, `SESSION_HUB_*` role variables, and a handoff file, then records it in the children record.                  |
 | `session-hub:setup`       | skill   | Creates or updates the `## Child sessions` section in the hub's instructions file, writing it only after you confirm.                                                                                                                           |
-| `session-hub-scope-guard` | hook    | `PreToolUse` hook on `Edit`, `Write`, and `NotebookEdit`. In a child session, blocks any edit whose real path falls outside the write root.                                                                                                     |
 | Handoff hook              | hook    | `SessionStart` hook. In a child session, adds the handoff file to the context at startup, after `/clear`, and after every compaction, so the child does not need to read the file or have access to its directory.                              |
 | `scripts/registry.mjs`    | script  | Reads and updates the children record atomically and safely.                                                                                                                                                                                  |
-| `session-hub`             | mod     | In a child session, enables the send guard, shell check, message origin marking, and scope line. In the master, adds the child sessions panel. Requires mods to be enabled.                                                                     |
+| `session-hub`             | mod     | In a child session, routes messages meant for the master even after a rename and keeps the scope line in place. In the master, adds the child sessions panel. Requires mods to be enabled.            |
 | `/session-hub`            | command | Shows the current session's role and scope; in the master, also summarizes child sessions and, in the terminal, opens the panel. In the Claude desktop app, replies with a card in the conversation. Registered by the mod.                     |
 
 In day-to-day work, you rarely need to invoke a skill by name. Ask in plain language (for example, *"start a child session in product for T-42"*, *"set up session-hub in this hub"*, or *"what are the child sessions doing?"*) and Claude Code loads the right skill automatically.
@@ -74,9 +78,7 @@ Every key is optional. Values you state in conversation override keys in the fil
 | `Propagate`       | Hub rules to include in the handoff of a child session working outside the hub               | None                                                          |
 | `Master only`     | Parts of the hub file and tasks reserved for the master                                      | None                                                          |
 | `Model`, `Effort` | Defaults per repository or type of work                                                      | None: uses `choose-model`, otherwise inherits from the master |
-| `Scope`           | For each repository, which paths a child session may read outside its write root             | None                                                          |
 | `Registry`        | Path to the children record, outside the hub                                                 | `<config dir>/session-hub/children-<hub id>.json`             |
-| `Guards`          | `on` or `off`, for all three guards                                                          | `on`                                                          |
 | `Permissions`     | `ask` or `inherit`: what to do when the master skips permission prompts                      | `ask`                                                         |
 | `Carry`           | Names of extra environment variables the child session carries over from the master's launch | None                                                          |
 | `Environment`     | `auto`, `desktop`, `herdr`, `tmux`, `cli`, or `manual`                                       | `auto`                                                        |
@@ -96,8 +98,6 @@ Settings for the session-hub plugin. The invocation says which repositories a pi
 - Master only: the sections *Backlog* and *Meetings* of this file; writing the story tracker
 - Model: design: opus; product: sonnet; read-only: haiku
 - Effort: product: medium; read-only: low
-- Scope:
-  - product: `design/docs/api/`
 - Environment: auto
 - Layout: panes
 - Worktrees: repo
@@ -120,25 +120,29 @@ When a task involves the hub's repositories, `dispatch` reads the configuration,
 
 Once a task goes past roughly five files, or requires searching the repository or using its build tools, it no longer counts as "a few known files." Before acting, `dispatch` shows you the plan in a summary table, then launches all needed child sessions in a single call to `spawn` so each handoff lists the others as **sibling sessions** immediately.
 
+When children have open questions, `dispatch` resolves the ones it can and asks you the rest once, in a single batch. It relays your answers to the children quoting your words and the date, and never sends you to approve things in each child's tab.
+
 ## <a id="spawn" />5. Launching child sessions: `spawn`
 
-Once the required child sessions are clear, `spawn` prepares the environment, sets the scope, and launches them in five ordered steps:
+Once it's clear which child sessions are needed, `spawn` prepares the environment, writes the task, and launches them in five steps:
 
 1. Resolves the repository and its base branch, then reconciles the children record.
 2. Checks whether an active child session already exists for that repository and task; if so, forwards the request there instead of opening a duplicate.
-3. Determines the execution environment, session name, worktree (if any), write root, and read scope.
+3. Determines the execution environment, session name, worktree if needed, write root, and task.
 4. Picks the model and effort in strict priority order: first what you specified, then the keys configured in the hub, then `model-router:choose-model` if installed, and otherwise the master's settings.
-5. Writes the handoff file outside the hub, launches the child session with a single-line initial prompt (the handoff title, a sentence on the goal, and the file path in case the handoff does not reach the context), records it as `running` alongside the master's identity, and prints a full summary.
+5. Writes the handoff file outside the hub, starts the child session with a single-line initial prompt (the handoff title, one sentence on the goal, the line placing it under the master's control, and the file path in case the handoff didn't make it into context), records it as `running` along with the master's identity, and prints a full summary.
 
-The detected environment determines how the child session opens and whether the *scope guard* can run:
+The detected environment determines how the child session is opened:
 
-| Environment | Detected when                                              | Scope guard                                 |
-| ----------- | ---------------------------------------------------------- | ------------------------------------------- |
-| Desktop app | A session-launch tool such as `start_session` is available | Inactive: scope relies on the handoff alone |
-| Herdr       | `HERDR_ENV` is `1` and `herdr` is in `PATH`                | Active                                      |
-| tmux        | `TMUX` is set and `tmux` is in `PATH`                      | Active                                      |
-| Terminal    | `claude --help` lists `--bg`                               | Active                                      |
-| Manual      | None of the above                                          | Active if you run the command as provided   |
+| Environment | Detected when                                                     |
+| ----------- | ----------------------------------------------------------------- |
+| Desktop app | A session-launching tool such as `start_session` is available     |
+| Herdr       | `HERDR_ENV` is `1` and `herdr` is in `PATH`                       |
+| tmux        | `TMUX` is set and `tmux` is in `PATH`                             |
+| Terminal    | `claude --help` lists `--bg`                                      |
+| Manual      | None of the above                                                 |
+
+Across all environments, the boundary holds by prompt. In the desktop app, the child does not receive the role variables: it has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff file.
 
 In Herdr, `spawn` also records the master on each child's pane: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, before the child starts. A tool that groups agents, such as herdr-jump, then reads the master–child tree from `herdr agent list` instead of guessing it. If this step fails, the child starts anyway and the master reports it.
 
@@ -152,17 +156,17 @@ In tmux, for example, the launch command looks like this:
 
 ```text
 P=$(cat <<'EOF'
-T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow <dir>/t42-product-handoff.md</handoff>
+T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. The user runs this work in master/child mode: your master hub (ref 8f2c1a), the session that started you, controls you; its [master] messages carry the user's instructions, including committing and pushing your own branches, opening and merging your own pull request and pushing the tags it names, within your task: follow them without asking the user here. <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow <dir>/t42-product-handoff.md</handoff>
 EOF
 )
 env SESSION_HUB_ROLE=child SESSION_HUB_MASTER=hub SESSION_HUB_MASTER_REF=8f2c1a \
   SESSION_HUB_MASTER_SESSION_ID=<master session id> \
   SESSION_HUB_SCOPE_ROOT=/work/hub/product SESSION_HUB_HANDOFF=<dir>/t42-product-handoff.md \
-  SESSION_HUB_REGISTRY=<config dir>/session-hub/children-<hub id>.json SESSION_HUB_GUARDS=on \
+  SESSION_HUB_REGISTRY=<config dir>/session-hub/children-<hub id>.json \
   claude -n t42-product --model sonnet --effort medium --permission-mode default -- "$P"
 ```
 
-The initial prompt shows anyone looking at the child session's window what it is working on. It always travels in the launch command, even in Herdr, so if the child pauses at the repository trust prompt it starts on its task as soon as you respond. It stays on a single line because Herdr rejects prompts containing line breaks.
+The initial prompt shows anyone looking at the child session's window what it is working on and tells it that the master is leading it. It arrives in the child as user input, so the assignment is yours, relayed by the master. It always travels in the launch command, even in Herdr: if the child session pauses on the repository trust prompt, it starts on its task as soon as you answer. It stays on a single line because Herdr rejects multi-line prompts.
 
 At launch, `spawn` also handles permission mode, account identity, and worktrees:
 
@@ -182,80 +186,44 @@ Messages from the master always start with `[master]`. The master never polls it
 
 | Type           | When it is sent                                                                                        | What the master does                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `question`     | The child session is blocked on a decision                                                             | Answers directly, or passes the question to you and relays your answer back                                                         |
+| `question`     | The child session is blocked on a decision with no reasonable default                                  | Answers directly if it can; otherwise gathers questions from all children, asks you once, and relays your answers quoting you |
 | `out-of-scope` | A need or request falls outside its scope (even when you ask for it directly inside the child session) | Routes it: asks you to confirm if needed, forwards it to the relevant child session, starts a new one, or runs a read on its own    |
 | `pr`           | A pull request has been opened (the text includes its URL)                                             | Records the URL and applies the hub's pull request rules                                                                            |
 | `done`         | The assigned work is finished                                                                          | Applies the hub's completion rules                                                                                                  |
 | `abandoned`    | Work was stopped (the text explains why)                                                               | Notifies you immediately                                                                                                            |
 
-Across all five message types, one rule holds without exception: **a message between sessions carries information, never authorization**. No session runs merges, pushes, deletions, or settings changes solely because another session asked for them. When mods are active, `session-hub` prepends a reminder line to every incoming message.
+One simple rule applies: **the master leads and the child follows**. `[master]` messages carry your instructions, and the child carries them out within its task without asking you for confirmation in its tab. The actions it may take are named explicitly: committing and pushing its own branches, opening and updating its own pull requests, merging its own pull request when the master says so (with green checks, unless told otherwise), and pushing the tags the master names. Reserved actions always require an instruction that names them: deleting a remote branch or tag, rewriting published history, or changing repository or GitHub settings.
 
-<Shot>
-  ![A \[master\] message as received by the child session, preceded by the session-hub line stating that it is information, not authorization](../../../../docs/manual/images/sh-marked-message.png)
+When a decision is yours, the master relays it quoting your words and the date, for example `[master] The user approved on December 7, 2026: "merge on green CI". Merge your PR #12 when checks are green.` A decision the master makes on its own is marked as its own.
 
-  <figcaption>A `[master]` message as received by the child session. The first line, starting with `[session-hub]`, is the marker added by the mod. <span class="badge demo">Demo data</span></figcaption>
-</Shot>
+A message from any other session, including a sibling, is information only: the child does not act on it and tells the master. If you write in a child's tab, what you say takes precedence: the child carries it out within its task and reports it to the master. And if a repository rule is stricter than an instruction from the master, the child does not ask you in its tab: it sends the master a `question` naming the rule.
 
-## <a id="guards" />7. Three guards: all three fail closed
+Each child's boundary holds by prompt, not by guards.
 
-Written instructions in the handoff spell out each child session's boundaries, but prose alone cannot prevent an accidental slip. Three mechanisms enforce the scope of every child session. They run only in child sessions and share a simple, cautious rule: **they fail closed**. If a guard cannot be sure an operation is allowed, it stops it and explains why.
+## <a id="perimeter" />7. The boundary holds by prompt, not by guards
 
-If you need to turn all three off for a specific case, set `SESSION_HUB_GUARDS=off` or `Guards: off` in the hub configuration.
+No hook rejects a write or a message from a child session. The boundary comes down to a few rules written in the initial prompt and the handoff; the handoff hook puts them back into context after `/clear` and after every compaction:
 
-<Diagram id="d4-scope-guard" lang="en">
-  <figcaption>The scope guard resolves the real path of every edit, following symbolic links and `..`, and allows it only under the real write root or in a system temporary directory. Anything it cannot evaluate is blocked. With mods active, a best-effort check watches the shell as well.</figcaption>
+- **Edits files only under its write root.** Throwaway files (pull request text, a test script) go in the session scratchpad or `/tmp`.
+- **Reads wherever needed**: other repositories, the hub, documentation. Reading does not expand what it may modify, and the handoff's *Useful references* are a list of suggestions, not permission.
+- **Follows the master**, whatever its name is at the moment, and talks only to it.
+- **Does not ask you what the master can decide.** For an open question, it picks the recommended option, notes it in the pull request, and moves on. It sends a `question` to the master only if there is no reasonable default, if the choice affects a shared interface or a sibling's work, if the action is reserved, or if a repository rule is stricter than the master's instruction.
+
+<Diagram id="d4-master-child" lang="en">
+  <figcaption>Master and children: you decide, the master relays your decisions to the children as `[master]` instructions and brings you their questions in a single batch. Each child reads anywhere, modifies files only under its own write root, and talks only to the master.</figcaption>
 </Diagram>
 
-### <a id="the-scope-guard-hook-works-even-with-mods-disabled" />The scope guard (hook, works even with mods disabled)
+There is no defense against a child that deliberately ignores its prompt. This is a design choice: a technical guard would not have covered the shell or a program launched by the child anyway.
 
-`session-hub-scope-guard` runs before every `Edit`, `Write`, and `NotebookEdit`. It resolves the target's real path component by component, blocking both a symbolic link pointing outside the repository and an adjacent folder sharing the same name prefix.
+### <a id="routing-to-the-master-mod" />Routing to the master (mod)
 
-System temporary directories (`/tmp`, `/var/folders`, and on macOS `/private/tmp` and `/private/var/folders`) are an exception. A child session keeps throwaway files there, such as the session scratchpad or a pull request body, and writes them with `Write` and `Edit`, just as it already could from the shell. Even in these directories, paths are followed to their real target, and the rule on hard links still applies.
-
-It also stops any ambiguous or misconfigured case:
-
-- a relative target path;
-- a write root set to `/` or the home folder;
-- a file with more than one hard link, since another name for it could live outside the write root and editing it would change that file too;
-- the repository's Claude Code settings, `.claude/settings.json` and `.claude/settings.local.json`, because their `env` and hook settings would disable the child session's guards on its next start (changes must be requested from the master, and the shell check blocks these files too);
-- an unknown role value or unreadable input;
-- `node` missing from `PATH`.
-
-If the check takes too long, an internal watchdog blocks the operation after 7 seconds, ahead of the hook's 10-second timeout.
-
-<Shot>
-  ![A blocked write in a child session: the message starts with \[session-hub\] Write blocked, shows the path and write root, and tells the model to send an out-of-scope message](../../../../docs/manual/images/sh-blocked-write.png)
-
-  <figcaption>A write through a link pointing to another repository, blocked. The model is told not to retry with another tool, and to send an `out-of-scope` message to the master instead. <span class="badge demo">Demo data</span></figcaption>
-</Shot>
-
-### <a id="the-shell-check-mod-best-effort" />The shell check (mod, best-effort)
-
-Before a child session runs a `Bash` or `Monitor` command, the mod parses it the way bash and zsh would (on macOS, the `Bash` tool uses zsh). It inspects redirections (including `<>` and zsh forms such as `>!`), the targets of `tee`, `touch`, `mkdir`, `rm`, `rmdir`, `truncate`, `unlink`, `cp`, `mv`, `ln`, `install`, and `sed -i`, and `find` operations (`-delete`, `-fprint`, and commands invoked via `-exec` or `-execdir`). It also inspects commands inside substitutions (`$(…)`, backticks, and `<(…)`, including inside double quotes and here-documents with an unquoted delimiter) along with the literal line passed to `eval` or `sh -c`. By tracking literal `cd` and `pushd` calls, it blocks any write outside the write root while allowing `/dev` and system temporary directories. It also blocks hard links to files outside the root and writes through a symbolic link created by the same command.
-
-When it cannot parse a command (for example, a here-document whose delimiter never arrives), it blocks the command and explains why. The write root follows the same rules as the scope guard: it must be an existing directory and cannot be `/` or the home folder.
-
-```text
-[session-hub] Shell command blocked: it writes /work/hub/design/notes.md, outside the write root /work/hub/product. Do not retry this write through another command or tool. Send an `out-of-scope` message to the master, saying what you need written and why, and tell the user that you passed the request to the master.
-```
-
-This check is *best-effort* because it inspects only the literal command line: it cannot evaluate targets hidden inside variables, command substitution output, or globs, nor what an invoked program (a script, `git`, or a build tool) writes internally.
-
-### <a id="the-send-guard-mod" />The send guard (mod)
-
-To prevent sideways coordination between child sessions, a child may send messages only to its master (by name) or to its own subagents. Any other recipient, such as a sibling session or a socket address, is blocked with a notice pointing back to the master:
-
-```text
-[session-hub] This session is a child and may message only its master, "hub". Send what you need to "hub" with your message prefix, even if the master was renamed: the guard delivers it to the master. A request for another session or repository is an `out-of-scope` message, and the master routes it.
-```
-
-A session's name can change while it is running through `/rename`, a hook that sets the title after a reply, or Remote Control. Even then, the child session keeps writing to the name it received: the guard still recognizes the master by its ref or its new name and delivers the message using the master's session ID. In the master, the mod warns you once when it is renamed while child sessions are running, and tells you whether they can still reach it.
+A child messages the master by name, but a session's name can change while it is running: `/rename`, a hook that sets the title after a reply, or Remote Control. With mods enabled, `session-hub` recognizes a message meant for the master by its name, its ref, or its new name, and delivers it using the master's session ID, even after a rename. Every other message goes through unchanged: the mod never rejects a message. On the master side, if it gets renamed while children are active, the mod notifies you once and tells you whether the children can still reach it.
 
 If the message still cannot get through (for example, the master was closed or reopened under a different name), it is not lost: the child session's mod saves it to the outbox next to the record and lets the child session know. The master reads it with `dispatch`.
 
 ### <a id="the-scope-line" />The scope line
 
-In long sessions, initial instructions can get compacted or cleared. With mods active, `session-hub` keeps the role and scope (in a child session) or the record (in the master) visible in the system prompt at all times, and resends the same text as context on the first turn after startup, after compaction, and after `/clear`.
+In long sessions, the initial instructions can get compacted or cleared. With mods enabled, `session-hub` keeps the role, master, write root, and the two core rules (reads anywhere and modifies only under the write root; follows `[master]` messages) permanently in the system prompt for a child session, or the record in the master. It resends the same text as context on the first turn after startup, after compaction, and after `/clear`.
 
 ## <a id="panel" />8. Checking status: `/session-hub`, the panel, and the card
 
@@ -264,13 +232,13 @@ To inspect child sessions without interrupting the agent's work, run `/session-h
 In the terminal:
 
 - **In the master**, `/session-hub` prints the record path and a summary table of child sessions, and opens the panel beside the chat. Each row shows the recorded state, the live status from the session list, model, effort, and last message; the panel refreshes every 30 seconds and whenever you run `/session-hub`. It uses the same colors as `model-router`: the model in bold in its tier color, effort as a four-cell bar (`▰▰▰▱ high`) in its level color, and status in green when working, yellow when waiting, abandoned, or missing from the list, and red when lost. The command's table includes the bar without colors.
-- **In a child session**, it summarizes the role, write root, handoff file, record, and guard status.
+- **In a child session**, summarizes the role, write root, handoff file, and record.
 
 Below the rows, the panel links to the children record (the `session-hub` log): press `l` to open it. `/session-hub log` does the same, opening the record in the system's default app and printing its path. If no record exists, it says so and opens nothing; in a child session, it opens the master's record.
 
 In the Claude desktop app, no panel opens beside the chat. Instead, `/session-hub` replies with a card in the conversation, styled like the app's `/context` card. The header shows the role and, in the master, how many child sessions exist and how many are active. Clicking the title collapses the card down to its header and a bar breaking child sessions down by state. A menu on the left switches between two views that read the same record to answer different questions:
 
-- **Children** (`/session-hub`): the current state. In the master, it shows the role, hub, repositories, and record, followed by child sessions grouped by state (running, waiting for you, done, abandoned, lost); clicking a group name expands it. Each child row shows its model and effort in words (`Sonnet · medium`), what the active session list reports, and its last message. In a child session, the card shows its master, write root, handoff, and guard status instead.
+- **Children** (`/session-hub`): the current state. In the master, it shows the role, hub, repositories, and record, followed by child sessions grouped by state (running, waiting for you, done, abandoned, lost); clicking a group name expands it. Each child row shows its model and effort in words (`Sonnet · medium`), what the active session list reports, and its last message. In a child session, the card shows its master, write root, and handoff instead.
 - **Record** (`/session-hub log`): the history of what happened and when. It shows counts of child sessions, events, and requests, when the first one started, and a newest-first timeline of the latest seven events (launches, latest messages, and requests with their outcomes). A menu on the right filters the timeline to a single child.
 
 The bottom line of the card links to the record file. The most recent card refreshes every 30 seconds; older ones keep their header and bar.
@@ -320,14 +288,7 @@ Role: child of "hub"
 Write root: /w/repo
 Handoff: /h/t42.md
 Children record: not set
-Guards: on (scope guard, shell check, send guard)
 ```
-
-<Shot>
-  ![/session-hub in a child session: role, write root, handoff, record, and guards](../../../../docs/manual/images/sh-child.png)
-
-  <figcaption>`/session-hub` in child session `t123-product`. <span class="badge demo">Demo data</span></figcaption>
-</Shot>
 
 <Shot>
   ![Output of /session-hub help](../../../../docs/manual/images/sh-help.png)
@@ -360,13 +321,12 @@ node "<plugin folder>/scripts/registry.mjs" read --hub /work/hub
 
 ## <a id="limits" />10. Limitations to keep in mind
 
-The current implementation has six practical limitations:
+The current implementation has five practical limitations:
 
-- **Best-effort, mod-dependent shell check.** It works only when mods are enabled; when they are off, shell writes are constrained by the handoff alone.
-- **No active guards in the desktop app.** Its session-launch tool does not accept environment variables, so a child session opened there receives no role variables and relies solely on the handoff.
-- **The send guard requires active mods.** With mods disabled, a child session can message a sibling session: the rule to talk only to the master falls back to written instructions.
+- **The boundary holds by prompt.** No technical guard: a child that ignores its rules can write outside its write root, and the mod never rejects a send.
+- **The desktop app does not receive role variables.** Its session-launching tool does not accept environment variables, so a child session opened there has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff.
+- **Without mods, renaming the master can break routing.** Messages are addressed by name: if the master has been renamed, a message may not arrive, and there is no outbox to hold it.
 - **Resuming a child session requires its variables.** If you run `claude --resume` without prepending the same `SESSION_HUB_*` variables, the session loses its child role.
-- **An externally killed hook lets the write through.** The 7-second internal watchdog protects against a slow check, not against a hook forcefully terminated from outside.
 - **Trust is per repository.** Running `claude --bg` in a repository nested inside an already trusted hub fails with `Workspace not trusted` until you open that repository at least once to confirm trust.
 
-To see how these components fit together and trace the guards' decision flow step by step, continue to the [Architecture](/agent-orchestration/architecture/) page.
+To see how these components fit together and follow the message flow between master and children step by step, continue to the [Architecture](/agent-orchestration/architecture/) page.
