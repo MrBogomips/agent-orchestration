@@ -44,7 +44,7 @@ test('renamed, with children pinned to this session id: they still reach it', ()
   });
   assert.equal(notice.name, 'CTX-PROJ');
   assert.match(notice.text, /renamed from "hub-a8" to "CTX-PROJ" while 2 children run/);
-  assert.match(notice.text, /still reach it/);
+  assert.match(notice.text, /still reach it: session-hub's routing finds this session by its id/);
 });
 
 test('renamed, with children not pinned to this session: they cannot reach it, and the way back is given', () => {

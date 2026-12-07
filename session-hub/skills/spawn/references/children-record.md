@@ -54,7 +54,7 @@ node "$R" request --hub /abs/hub --name <child> --text "<request>" --outcome "<w
   `session-hub` mod compares it with the master's current name to tell that it was renamed while children run.
   Write it at every start of children, with the values put on their launch commands; leave out `--session-id`
   when `scripts/launch.mjs` printed `null`.
-- An entry: `name`, `repo`, `task`, `scope` (`writeRoot`, `external`), `model`, `effort`, `status`, `reason` (set
+- An entry: `name`, `repo`, `task`, `scope` (`writeRoot`, `external`: the useful references), `model`, `effort`, `status`, `reason` (set
   with `status --reason`, dropped by the next status without one), `started`, `lastMessage` (`type`, `at`, `text`),
   `requests`. Status is one of `running`, `waiting-user`, `done`,
   `abandoned`, `lost`. The record holds names, paths and URLs only, never project content.

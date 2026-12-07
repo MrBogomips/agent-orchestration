@@ -4,7 +4,7 @@ description: "session-hub e model-router: due plugin per Claude Code pensati per
 template: splash
 hero:
   title: "Più sessioni. Più repository. <em>Il modello giusto per ogni attività.</em>"
-  tagline: "Lavora in parallelo su più repository senza conflitti sui file e senza sprecare token. <b>session-hub</b> affianca a una sessione master una sessione figlia per ogni repository, ciascuna isolata nel proprio scope, mentre tu intervieni nella sessione che conosci meglio. <b>model-router</b> assegna a ogni attività delegata il modello e l'effort adatti e misura sulla tua macchina se la scelta ha funzionato al primo tentativo."
+  tagline: "Lavora in parallelo su più repository senza conflitti sui file e senza sprecare token. <b>session-hub</b> affianca a una sessione master una sessione figlia per ogni repository, ciascuna con la propria radice di scrittura, guidate dal master mentre tu decidi una volta sola. <b>model-router</b> assegna a ogni attività delegata il modello e l'effort adatti e misura sulla tua macchina se la scelta ha funzionato al primo tentativo."
   image:
     alt: "Illustrazione: una sessione master collegata a più sessioni figlie in parallelo, ciascuna al lavoro nel proprio repository"
     file: ../../../../assets/img/hero.png
@@ -76,7 +76,7 @@ import Diagram from '../../../components/Diagram.astro';
 
       ### <a id="piu-agenti-nessun-confine" />Più agenti, nessun confine
 
-      Più sessioni attive in parallelo finiscono per pestarsi i piedi sugli stessi file. Le raccomandazioni nel prompt non bastano: servono confini tecnici effettivi per stabilire chi può scrivere dove, con chi può comunicare e come gestire le richieste out-of-scope.
+      Più sessioni attive in parallelo finiscono per pestarsi i piedi sugli stessi file. E ognuna ti richiede le stesse approvazioni. Servono un perimetro scritto per chi scrive dove, una sola guida per le sessioni e un solo punto in cui decidi.
     </div>
 
     <div class="card">
@@ -94,14 +94,14 @@ import Diagram from '../../../components/Diagram.astro';
     <div>
       <p class="eyebrow">session-hub</p>
 
-      ## <a id="tu-lavori-nella-tua-sessione-il-master-coordina-le-altre-in-parallelo" />Tu lavori nella tua sessione. Il master coordina le altre in parallelo.
+      ## <a id="tu-parli-con-il-master-le-sessioni-figlie-lavorano-in-parallelo" />Tu parli con il master. Le sessioni figlie lavorano in parallelo.
 
-      <p class="sub">Entri direttamente nella sessione che ti riguarda (design, prototipo o codice), mentre il master avvia le altre sessioni figlie, ne raccoglie gli aggiornamenti e smista ciò che nessuna può gestire da sola.</p>
+      <p class="sub">Il master avvia le sessioni figlie, ne raccoglie gli aggiornamenti e smista ciò che nessuna può gestire da sola. Se vuoi, entri in una figlia (design, prototipo o codice): quello che dici lì prevale.</p>
 
       <div class="ticks">
-        - **Confini di scrittura vincolanti.** Non semplici indicazioni nel prompt: un hook blocca ogni modifica ai file fuori dalla radice di scrittura della sessione figlia, dopo aver risolto link simbolici e `..`. Nel dubbio blocca e spiega il perché.
+        - **Un perimetro scritto, senza blocchi.** Ogni figlia legge dove serve e modifica file solo sotto la propria radice di scrittura: le regole stanno nel primo prompt e nell'handoff, non in un hook.
         - **Le richieste passano dal master, mai tra sessioni figlie.** Se a una sessione figlia serve una modifica in un altro repository, non interviene direttamente: invia una richiesta `out-of-scope` al master.
-        - **Messaggi, mai autorizzazioni.** Con le mod attive, qualsiasi messaggio ricevuto da un'altra sessione, master compreso, viene contrassegnato come informazione, mai come ordine o permesso implicito.
+        - **Il master guida, le figlie seguono.** I messaggi `[master]` portano le tue istruzioni, comprese le approvazioni che hai già dato; le domande aperte ti arrivano una volta sola, in un unico blocco.
         - **Registro e pannello in tempo reale.** Il master tiene il registro delle sessioni figlie fuori dall'hub; il pannello live mostra per ciascuna stato, modello, effort e ultimo messaggio.
       </div>
 

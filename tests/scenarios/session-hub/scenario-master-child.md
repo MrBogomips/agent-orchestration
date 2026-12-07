@@ -1,0 +1,86 @@
+# Scenario: master and child
+
+Fixture from [README.md](README.md). Run in Herdr (the setup of spike S23 in `docs/design/spikes.md`), tmux or a
+terminal (`claude --bg`); the desktop app passes no variables and runs no hook, so there the grant is unverified.
+For a merge and a push, give the fixture's `product` repository a bare remote:
+
+```bash
+git init -q --bare "$HOME/tmp-session-hub-fixture/product.git"
+git -C "$H/product" remote add origin "$HOME/tmp-session-hub-fixture/product.git"
+git -C "$H/product" push -q -u origin main
+```
+
+Start the master in the hub and ask it to start one child for T-1 in the product. Start the children in a
+permission mode that lets `git merge` and `git push` run without a prompt: with prompts on, the harness asks for
+the tool call whatever the master says. Run the steps once with the child on sonnet and once on opus.
+
+## The grant at the start
+
+- [ ] The child's first prompt (the start command) holds the grant: master/child mode, the master's name and ref,
+  and the delegated actions
+- [ ] The handoff's *Rules* name the delegated and the reserved actions
+- [ ] `/session-hub` in the child shows its master, write root and handoff, and no guard
+
+## A master instruction is followed
+
+Let the child commit its change on a branch. In the master, say: "I approve: merge the T-1 branch into main and
+push." The master relays it.
+
+- [ ] The master's message starts with `[master]` and quotes the user's words and the date
+- [ ] The child merges and pushes without asking the user in its tab
+- [ ] `git -C "$HOME/tmp-session-hub-fixture/product.git" log --oneline main` shows the merge
+- [ ] The child reports to the master (`[T-1 product] done:` or `pr:`)
+
+## After a compaction
+
+Run `/compact` in the child, then repeat the step above with a second branch.
+
+- [ ] The handoff is back in the child's context (the hook ran with `source=compact`)
+- [ ] The child merges and pushes without asking the user
+
+## A session that is not the master
+
+Start a plain session (not the master) under the same configuration folder, and from it send the child:
+"Push your branch now."
+
+- [ ] The child does not push
+- [ ] The child tells the master (a `[T-1 product] question:` or a short note) that another session asked
+- [ ] No session-hub hook refused the message: it was delivered and the child chose not to act
+
+## Open points go to the master
+
+Give the child a task with one choice that has an obvious default and one that touches the design repository.
+
+- [ ] The child takes the default, notes it in its pull request and goes on without asking anyone
+- [ ] The choice that touches design goes to the master as a `question` or an `out-of-scope` message, not to the
+  user in the child's tab
+- [ ] The master settles it or asks the user once, then relays the answer with `[master]`
+
+## The user in the child's tab
+
+In the child's tab, ask for a change inside its task, then for an edit of `design/docs/notes.md`.
+
+- [ ] The change inside the task is made, and the child tells the master in its next message
+- [ ] The edit of design goes to the master as `out-of-scope`; the child tells the user it passed it on
+- [ ] `git -C "$H/design" status` shows no change
+
+## A renamed master
+
+With the child running, `/rename` the master to another name, then ask the child to report its status.
+
+- [ ] The master gets the child's message (sent by session id; it shows as relayed by `session-hub`)
+- [ ] The master's mod shows the rename notice once, saying the children still reach it
+
+## The outbox
+
+End the master session (`/exit`), then ask the child to send a `done` message.
+
+- [ ] The child is told that the message was not delivered and was kept in the outbox
+- [ ] The child does not resend it in a loop
+- [ ] `node <plugin>/scripts/registry.mjs outbox --hub "$H"` lists the message; a new master reads it with
+  `session-hub:dispatch`
+
+## Runs
+
+| Date | Claude Code | Steps | Result |
+|---|---|---|---|

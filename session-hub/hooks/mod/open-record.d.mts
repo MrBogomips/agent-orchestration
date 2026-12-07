@@ -6,7 +6,7 @@ export declare const LOG_HOTKEY: string
 export declare const LOG_LABEL: string
 export declare function openerArgv(platform: unknown, path: unknown): string[] | null
 export declare function recordSource(input: {
-  role: { kind: 'none' | 'child' | 'invalid'; registry?: string }
+  role: { kind: 'none' | 'child'; registry?: string }
   master?: { isMaster: boolean; record?: string; hub?: string }
   cwd: string
 }): RecordSource

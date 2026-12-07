@@ -3,7 +3,7 @@ transfer; natural, idiomatic Italian for a professional software audience; infor
 Keep markup, components, attributes, anchors, URLs, the `Sxxx` and `key` ids at the start of list items, and
 code unchanged.
 
-- child session(s) → sessione figlia / sessioni figlie
+- child session(s) → sessione figlia / sessioni figlie ; reserved actions → azioni riservate
 - write root → radice di scrittura
 - fails closed → nel dubbio blocca ; fails open → in caso di errore lascia passare
 - tier → livello ; first-pass yield → successo al primo tentativo ; rework → rilavorazione ; cost per success → costo per successo

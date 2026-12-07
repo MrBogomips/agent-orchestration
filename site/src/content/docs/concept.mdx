@@ -44,7 +44,7 @@ Two kinds of sessions run inside the hub:
   <figcaption>A hub at a glance: the master at the root and one child session per repository, each bound to its own write root.</figcaption>
 </Diagram>
 
-This setup pays off when child sessions run in parallel. You do not have to delegate everything blindly: you can step straight into the child session for the repository you know best and drive it as usual, while the master moves the others forward and handles anything that crosses project boundaries. See [Ways of working](/agent-orchestration/scenarios/) for concrete solo and team examples.
+This setup pays off when child sessions work in parallel. Don't delegate blindly: the master leads the child sessions with your instructions and bridges everything that needs to move from one project to another. If you want, you can still step into the child session for the repository you know best and guide it as you normally would: what you write there takes precedence. On the [Ways of working](/agent-orchestration/scenarios/) page, you'll find concrete examples of this workflow, both solo and in a team.
 
 <Shot>
   ![Herdr: the master session on the left, two child sessions on the right, each working in its own repository](../../../assets/shots/hub-herdr.png)
@@ -52,23 +52,23 @@ This setup pays off when child sessions run in parallel. You do not have to dele
   <figcaption>A hub running in Herdr: the master on the left and two child sessions working in parallel on the right.</figcaption>
 </Shot>
 
-## <a id="scope" />3. Hard boundaries: handoff, scope, and write root
+## <a id="scope" />3. Clear boundaries: handoff, scope, and write root
 
-Separate sessions are not enough if each one can still touch another session's files. At launch, the master gives every child session a **handoff**, a brief that defines its written **scope**. The handoff specifies:
+Having separate sessions isn't enough if it isn't clear where each one can write. That's why, at startup, the master hands each child session a **handoff**: an assignment brief that puts its **scope** in writing. Inside, the session finds:
 
 - its assigned goal and the first step to take
-- what it may modify and what it may only read
+- what it needs to do, and that it can read anywhere but only make changes under its write root
 - which sibling sessions exist
 - the rules to follow when sending messages
 
 That scope maps to a concrete filesystem boundary: the **write root**. It is the only directory where the child session may create or modify files, whether that is its own repository or a worktree the master created in an adjacent directory.
 
-Written instructions alone are not enough to enforce that boundary, because a model can always lose track or get a path wrong. The **scope guard** is a hook that intercepts every file-modification attempt from a child session. Before letting a write through, it resolves the real path (following symlinks and any `..` traversals) and checks that the target falls under the write root.
+The rules live in two places: in the child session's first prompt and in its handoff, which the handoff hook restores to context after `/clear` and after every compaction. There are two of them, and they're simple: the child **reads anywhere** and **modifies files only under the write root**. Throwaway files go in the scratchpad or in `/tmp`.
 
-The guard **fails closed**: whenever it cannot prove that a write is allowed, it blocks the operation and explains why.
+No hook enforces them: the boundary holds by prompt. That's deliberate, because a technical guard wouldn't have covered the shell or a program launched by the child anyway.
 
-<Diagram id="d4-scope-guard" lang="en">
-  <figcaption>The scope guard resolves the real path of every modification, following symlinks, and allows it only under the real write root or in a system temporary directory. Anything it cannot verify is blocked.</figcaption>
+<Diagram id="d4-master-child" lang="en">
+  <figcaption>Master and children: you decide, the master relays your decisions to the children as `[master]` instructions and brings their questions back to you in a single batch. Each child reads anywhere, modifies files only under its own write root, and talks only to the master.</figcaption>
 </Diagram>
 
 When a child session genuinely needs a change in another repository, it does not make the edit itself or ask a sibling session directly. Instead, it sends an `out-of-scope` message to the master. The master then decides how to proceed: ask you for confirmation if needed, forward the request to the relevant child session, spin up a new child session, or run a simple read itself.
@@ -77,9 +77,11 @@ When a child session genuinely needs a change in another repository, it does not
   <figcaption>An out-of-scope request always goes up to the master, never sideways: if needed, the master checks with you and then routes the request to the child session responsible for that repository, starts a new one, or runs a read itself.</figcaption>
 </Diagram>
 
-## <a id="messages" />4. Communicating without delegating authority: inter-session messages
+## <a id="messages" />4. The master leads, the child follows: messages between sessions
 
-When multiple agents collaborate, the subtlest risk is unintended delegation: one session asks for something, and another treats the request as an order and performs an irreversible action. `session-hub` prevents this with two rules.
+When multiple agents work together, you need two things: knowing whose instructions to follow, and not acting on requests from just anyone. Without the first, every child would ask you again for the same approvals you already gave the master.
+
+`session-hub` solves both with two rules.
 
 The first governs the **channel and format**. Child sessions talk only to the master, never to each other, using messages with a fixed prefix:
 
@@ -89,9 +91,11 @@ The first governs the **channel and format**. Child sessions talk only to the ma
 
 The `<type>` field states the kind of message up front: `question`, `out-of-scope`, `pr`, `done`, or `abandoned`. Messages from the master always start with `[master]`.
 
-The second rule is a core safety principle: **messages carry information, never authorization**. No session may merge, push, delete, or change settings just because another session asked it to. Approval for actions like those always comes from a human inside that session.
+The second is about **authority**: **the master leads and the child follows**. `[master]` messages bring your instructions, and the child carries them out within its task, including named actions (committing and pushing its own branches, opening and merging its own pull request, pushing the tags the master specifies), without asking you again for what you've already approved. Reserved actions, such as deleting a remote branch or tag, rewriting published history, or changing repository or GitHub settings, require an instruction that names them. A message from any other session is just information.
 
-When Claude Code **mods** are enabled, the `session-hub` mod makes this rule even stronger: it technically enforces the master-only channel and prepends a reminder to every incoming message telling the agent that the message is information, not permission.
+When the master relays one of your decisions, it quotes your words and the date. Open questions from the children go up to the master, which resolves what it can and asks you the rest once, in a single batch. And if you write in a child's tab yourself, what you say goes: the child carries it out and reports back to the master.
+
+With Claude Code mods enabled, the `session-hub` mod takes care of a practical detail: it routes messages meant for the master even if the master has been renamed in the meantime, and if it can't deliver them, it keeps them in an outbox.
 
 ## <a id="routing" />5. Picking the right model for each task
 
@@ -125,9 +129,9 @@ To keep these choices visible, the agent prints a single line every time it spaw
 
 When a built-in subagent is launched with no model specified, a **judge** steps in: a single call to a fast model that classifies the task on the fly and assigns its tier, effort, and task class.
 
-If the router or the judge hits an error, the launch goes ahead unchanged. The two plugins deliberately handle errors in opposite ways:
+If the router or the judge runs into an error, startup continues anyway without changes. The two plugins make different, deliberate design choices:
 
-- `session-hub` (through the **scope guard**) **fails closed**, because letting an unintended write slip through is far worse than a precautionary block.
+- `session-hub` **holds child sessions by prompt, not by guards**: no hook rejects a call or a message, because clear rules and a master that leads matter more than a guard that doesn't cover the shell.
 - `model-router` **fails open**, because a router that halts your work is worse than one that occasionally stays out of the way.
 
 ## <a id="measurement" />6. Measuring instead of guessing
@@ -153,12 +157,12 @@ The data is stored locally in your Claude Code configuration directory, both glo
 | Term                       | Meaning                                                                                                                                                                     |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Hub**                    | A directory grouping multiple git repositories, each with its own instructions, skills, and agents.                                                                         |
-| **Master**                 | The session opened at the root of the hub. It coordinates work and never writes into a child session's repository.                                                          |
+| **Master** | The session opened at the root of the hub. It coordinates the work, leads the child sessions with your instructions, and never writes to their repository. |
 | **Child session**          | A full Claude Code session started by the master inside a repository (or one of its worktrees) so it loads that project's rules.                                            |
 | **Handoff**                | The initial brief prepared by the master for each child session: role, goal, scope, references, sibling sessions, messaging rules, and first step.                          |
-| **Write root**             | The only directory where a child session may create or modify files.                                                                                                        |
+| **Write root** | The only folder where a child session modifies files; it can still read elsewhere. |
 | **Children record**        | A JSON file maintained by the master outside the hub that tracks every active child session.                                                                                |
-| **Scope guard**            | The hook that blocks any file modification by a child session outside its write root; it fails closed whenever it cannot decide.                                            |
+| **Reserved actions** | Actions a child session performs only if an instruction from the master names them: deleting a remote branch or tag, rewriting published history, changing settings. |
 | **Mod**                    | A module loaded by a plugin in Claude Code to customize its UI or behavior (panels, commands, tool hooks). Requires mods to be enabled.                                     |
 | **Grid**                   | The rule set used by `model-router` to pick model tier and effort level.                                                                                                    |
 | **Task class**             | One of the six fixed labels describing the type of work, such as `read-search` or `review-debug`.                                                                           |

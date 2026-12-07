@@ -1,17 +1,14 @@
 // The session-hub mod: the engine glue around the pure modules in ./mod.
 //
-// In a child: the send guard (session.send), which delivers a message for the master by its session id and keeps it
-// in the outbox when the master cannot be reached, the best-effort shell check (tool.call on Bash and Monitor), origin
-// marking (session.receive, prompt.submit) and the scope line (prompt.compose). In a master: the children panel
-// (drawn by ./children-pane.tsx, with the action that opens the children record), the
-// start line under a Bash call that starts children (ui.render ToolUse), the notice of a rename while children run,
-// and the scope line. In every session: the
-// /session-hub command: on the desktop app one card in the transcript (./hub-card.tsx), the children panel and the
-// table in a terminal. A child that runs under another configuration folder than its master says so
-// (./mod/identity.mjs). In the terminal the panel and the start line use the look shared with model-router
-// (./mod/look.mjs). Guards
-// fail closed; the panel, the start line and the marking never block anything. The classic scope guard in
-// hooks.json stays and covers file writes with mods off.
+// In a child: the master route (session.send), which delivers a message for the master by its session id and keeps
+// it in the outbox when the master cannot be reached, and passes every other message through; and the scope line
+// (prompt.compose, prompt.submit). In a master: the children panel (drawn by ./children-pane.tsx, with the action that
+// opens the children record), the start line under a Bash call that starts children (ui.render ToolUse), the notice
+// of a rename while children run, and the scope line. In every session: the /session-hub command: on the desktop app
+// one card in the transcript (./hub-card.tsx), the children panel and the table in a terminal. A child that runs
+// under another configuration folder than its master says so (./mod/identity.mjs). In the terminal the panel and the
+// start line use the look shared with model-router (./mod/look.mjs). Nothing here refuses a tool call or a message:
+// an error leaves the request as it was.
 
 import { atom, memberOf, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement, RenderInputOf, RenderSurface } from 'claude-code'
@@ -20,7 +17,6 @@ import type { ScopeLine, SessionHubLog, SessionHubMaster, SessionHubPanel, Sessi
 import { helpText, parseCommand } from './mod/command.mjs'
 import { hostKind, isGraphical } from './mod/host.mjs'
 import { identityMismatch, mismatchText } from './mod/identity.mjs'
-import { markContext, markText } from './mod/origin.mjs'
 import { failText, recordPlan, recordSource } from './mod/open-record.mjs'
 import { formatRow, headerRow, liveRows, liveStatuses, panelRows, parseRegistryCall, rowText } from './mod/panel.mjs'
 import { outboxNote, renameNotice, selfFromListing } from './mod/master-rename.mjs'
@@ -29,8 +25,7 @@ import { childStarts, isSessionStartTool, startLineSegments, startLogText, toolS
 import type { ChildStart } from './mod/start-line.mjs'
 import { readRole } from './mod/role.mjs'
 import { SECTION_ID, roleSummary, scopeSection } from './mod/scope-line.mjs'
-import { judgeSend } from './mod/send-guard.mjs'
-import { judgeShell } from './mod/shell-guard.mjs'
+import { routeSend } from './mod/master-route.mjs'
 import { childrenPane, segmentProps } from './children-pane'
 import type { Segment } from './children-pane'
 import { hasHubCard, openHubCard, renderHubCard } from './hub-card'
@@ -46,7 +41,6 @@ const COMMAND = 'session-hub'
 const REFRESH_MS = 30_000
 const MIN_TABLE_COLUMNS = 60
 const SKILLS = /^(session-hub:)?(spawn|dispatch)$/
-const SHELL_TOOLS = ['Bash', 'Monitor'] as const
 const REGISTRY_TIMEOUT_MS = 10_000
 const OPEN_TIMEOUT_MS = 10_000
 
@@ -139,7 +133,6 @@ async function loadRole($: $): Promise<Role> {
     scopeRoot: await $.env.get('SESSION_HUB_SCOPE_ROOT'),
     handoff: await $.env.get('SESSION_HUB_HANDOFF'),
     registry: await $.env.get('SESSION_HUB_REGISTRY'),
-    guards: await $.env.get('SESSION_HUB_GUARDS'),
   })
 }
 
@@ -175,7 +168,7 @@ async function keepUndelivered($: $, role: Role, text: string, reason: string): 
   }
 }
 
-// Only a missing path may count as "not there yet"; any other failure throws, so the guard fails closed.
+// Only a missing path may count as "not there yet"; any other failure throws, and the identity check gives no notice.
 const isNotFound = (error: unknown) =>
   /\b(ENOENT|ENOTDIR)\b/.test(`${(error as { code?: unknown })?.code ?? ''} ${error instanceof Error ? error.message : error}`)
 
@@ -201,16 +194,6 @@ async function walk($: $, path: string): Promise<{ real: string; isDir: boolean 
 }
 
 const realpath = async ($: $, path: string) => (await walk($, path)).real
-
-// What a path is, its links followed: the shell check uses it to make sure the write root is an existing folder.
-async function fileKind($: $, path: string): Promise<'dir' | 'other' | 'missing'> {
-  const stat = await $.fs.stat(path, { resolve: true }).catch((error: unknown) => {
-    if (isNotFound(error)) return undefined
-    throw error
-  })
-  if (!stat) return 'missing'
-  return stat.kind === 'dir' ? 'dir' : 'other'
-}
 
 // The children record, read through the registry script: never written by the mod.
 async function readRecord($: $, master: SessionHubMaster, cwd: string): Promise<unknown> {
@@ -403,6 +386,9 @@ export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     const role = await loadRole($)
+    if (role.kind === 'none' && role.raw !== undefined) {
+      $.ui.log(`[session-hub] SESSION_HUB_ROLE has an unknown value (${role.raw.slice(0, 40)}): this session has no role.`, { to: 'debug' })
+    }
     if (role.kind === 'none') await detectMaster($, e.cwd)
     const mismatch = await loadMismatch($, role)
     if (mismatch) $.ui.log(mismatchText(mismatch))
@@ -422,14 +408,12 @@ export const register: Register = (on) => {
 
   on('session.send', async ($, e, next) => {
     const role = await loadRole($)
-    if (!role.guarding) return next(e)
-    const agents = await $.agent.list().catch(() => [])
+    if (role.kind !== 'child') return next(e)
     // The live list tells the master's current name from its ref; without a ref there is nothing to look up.
     const live = role.masterRef ? liveRows(await readListing($)) : undefined
-    const verdict = judgeSend({ role, to: e.to, agentId: e.agentId, agents, live })
-    if (!verdict.deliver) return { isDelivered: false, reason: verdict.reason }
+    const verdict = routeSend({ role, to: e.to, live })
     if (!verdict.toMaster) return next(e)
-    // By session id first: it reaches the master whatever its name. Then by the name the guard chose, if any (the
+    // By session id first: it reaches the master whatever its name. Then by the name the route chose, if any (the
     // master's current name, or without the id the name the child was given). A message neither reaches goes to the
     // outbox, never lost; a failed route never throws past here, so nothing is sent twice.
     const failed = (error: unknown) => ({ isDelivered: false as const, reason: reasonOf(error) })
@@ -450,43 +434,26 @@ export const register: Register = (on) => {
     if (next.called) {
       return { isDelivered: false as const, reason: `[session-hub] The message could not be sent: ${next.error?.message?.slice(0, 200) ?? 'unknown error'}. Tell the user.` }
     }
-    const role = await loadRole($).catch(() => undefined)
-    if (role?.guarding === false) return next(e)
-    return {
-      isDelivered: false as const,
-      reason: '[session-hub] The send guard failed, and a guard that cannot evaluate does not let a message pass. Tell the user.',
-    }
+    // The route failed before the engine had the message: it goes as the model wrote it, never refused.
+    $.ui.log(`[session-hub] master route: ${next.error?.message?.slice(0, 200) ?? next.error?.kind ?? 'unknown error'}`, { to: 'debug' })
+    return next(e)
   })
 
-  // Every tool whose input is a command run in the session's shell: Bash, and Monitor (its `ws` form has none).
-  on('tool.call', { tool: SHELL_TOOLS }, async ($, e, next) => {
-    if (typeof e.command !== 'string') return next(e)
-    const role = await loadRole($)
-    if (role.guarding) {
-      const verdict = await judgeShell({
-        role,
-        command: e.command,
-        cwd: await $.session.cwd(),
-        home: await $.env.get('HOME'),
-        realpath: (path: string) => realpath($, path),
-        fileKind: (path: string) => fileKind($, path),
-      })
-      return verdict.allow ? next(e) : { deny: verdict.reason }
-    }
+  // In a session with no role, a Bash call that starts children gets its start line, and a call to the registry
+  // script makes the session a master. Never blocks: the call runs first, and an error after it leaves its result.
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const result = await next(e)
-    if (role.kind === 'none' && e.tool === 'Bash') await recordStarts($, e.tool_use_id, () => childStarts(e.command))
-    const found = role.kind === 'none' && e.tool === 'Bash' ? parseRegistryCall(e.command) : undefined
+    if (typeof e.command !== 'string') return result
+    const role = await loadRole($)
+    if (role.kind !== 'none') return result
+    await recordStarts($, e.tool_use_id, () => childStarts(e.command))
+    const found = parseRegistryCall(e.command)
     if (found) {
       await becomeMaster($, { record: found.file, hub: found.hub })
       await refreshPanel($)
     }
     return result
-  }).catch(async ($, e, next) => {
-    if (next.called) return next(e)
-    const role = await loadRole($).catch(() => undefined)
-    if (role?.guarding === false) return next(e)
-    return { deny: '[session-hub] Shell command blocked: the shell check failed, and a guard that cannot evaluate does not let the call pass. Tell the user.' }
-  })
+  }).catch(($, e, next) => next(e))
 
   on('skill.prompt', async ($, e, next) => {
     const result = await next(e)
@@ -497,18 +464,10 @@ export const register: Register = (on) => {
     return result
   })
 
-  on('session.receive', async ($, e, next) => {
-    const teammate = e.origin && 'teammate' in e.origin ? e.origin.teammate : undefined
-    const text = markText({ role: await loadRole($), kind: e.origin?.kind, teammate, text: e.text })
-    return text === e.text ? next(e) : next({ ...e, text })
-  })
-
   on('prompt.submit', async ($, e, next) => {
     const role = await loadRole($)
-    const marked = markContext({ role, kind: e.origin?.kind, text: e.text, context: e.context }) ?? e.context
     const scopeLine = (await scopeLineDue($)) ? await currentSection($, role) : undefined
-    const context = scopeLine ? [...(marked ?? []), scopeLine.text] : marked
-    return context === e.context ? next(e) : next({ ...e, context })
+    return scopeLine ? next({ ...e, context: [...(e.context ?? []), scopeLine.text] }) : next(e)
   })
 
   // Two signals for a compaction: an organization's managed mod may skip a user mod's session.compact hook (seen

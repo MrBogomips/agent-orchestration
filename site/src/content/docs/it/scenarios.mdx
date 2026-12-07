@@ -14,18 +14,18 @@ I quattro scenari che seguono vanno dal caso più semplice a quello più articol
 
 Una **sessione figlia** non è un agente ridotto né un sottoprocesso nascosto: è una sessione Claude Code completa, aperta dentro un singolo repository, con tutte le istruzioni, le skill e gli agenti di quel progetto già caricati. Puoi entrarci e lavorarci come in qualsiasi altra sessione.
 
-A renderla una sessione figlia è lo **scope** che riceve all'avvio:
+A renderla una sessione figlia è il **compito** che riceve all'avvio:
 
-- una **radice di scrittura** da cui non può uscire;
-- un **master** a cui fa riferimento;
+- una **radice di scrittura**, l'unica cartella in cui modifica file (può leggere anche altrove);
+- un **master** che la guida: i suoi messaggi `[master]` portano le tue istruzioni;
 - cinque tipi di messaggio definiti per comunicare con il master.
 
-La divisione del lavoro nasce da qui: lavori nella sessione figlia in cui serve il tuo giudizio e la guidi da vicino, mentre le altre portano avanti i loro compiti in parallelo.
+La divisione del lavoro nasce da qui: parli con il master, che guida le sessioni figlie mentre portano avanti i loro compiti in parallelo. Se serve il tuo giudizio, puoi comunque entrare in una figlia e guidarla da vicino: quello che dici lì prevale.
 
 Se durante il lavoro la tua sessione figlia ha bisogno di qualcosa che sta in un altro repository (**anche se glielo hai chiesto tu direttamente**), non lo tocca. Invia invece un messaggio `out-of-scope` al master, che decide come smistarlo: alla sessione figlia responsabile di quel progetto, a una nuova sessione avviata apposta oppure a te, se serve prendere una decisione.
 
 :::note
-**I messaggi passano informazioni, non autorizzazioni.** Nessuna sessione esegue merge, push, eliminazioni o modifiche alle impostazioni solo perché glielo ha chiesto un'altra sessione. L'approvazione arriva sempre da una persona, nella propria sessione. Con le mod attive, ogni messaggio inviato da un'altra sessione include una riga che lo ricorda.
+**Il master guida, la figlia segue.** I messaggi `[master]` portano le tue istruzioni, comprese le approvazioni che hai già dato (un merge a CI verde, un tag): la figlia le esegue dentro il proprio compito senza richiederle a te nella sua scheda. Le azioni riservate (cancellare un branch o un tag remoto, riscrivere la storia pubblicata, cambiare le impostazioni) richiedono un'istruzione che le nomini. Un messaggio di un'altra sessione è solo un'informazione.
 :::
 
 ## <a id="double-hat" />1. Il doppio cappello: analista e UI/UX designer
@@ -43,7 +43,7 @@ A questo punto il lavoro si sdoppia:
 1. La persona entra nella sessione figlia `design` e scrive l'analisi insieme all'agente, concentrandosi sulle scelte di prodotto.
 2. In parallelo, la sessione figlia `prototype` costruisce le schermate a partire da quanto è già definito nell'analisi.
 
-Se, rifinendo l'analisi, cambia un dettaglio da cui dipende il prototipo, la sessione figlia `design` non modifica il codice di `prototype` (il suo *scope guard* bloccherebbe comunque la scrittura). Invia invece un messaggio `out-of-scope` al master, che lo gira alla sessione figlia `prototype` come follow-up `[master]`.
+Se, rifinendo l'analisi, cambia un dettaglio da cui dipende il prototipo, la sessione figlia `design` non modifica il codice di `prototype` (modifica file solo sotto la propria radice di scrittura). Invia invece un messaggio `out-of-scope` al master, che lo gira alla sessione figlia `prototype` come follow-up `[master]`.
 
 In questo modo chi lavora sull'analisi mantiene un unico filo logico, senza cambiare continuamente contesto, mentre una sessione parallela porta avanti l'altro ruolo, resta allineata e riporta gli aggiornamenti.
 
@@ -63,11 +63,11 @@ Lo stesso schema funziona anche quando una sola persona segue l'intero ciclo di 
   <figcaption>Tre cappelli, tre repository, tre sessioni figlie. La persona entra nella sessione figlia dove serve un intervento umano; il master tiene le fila delle altre.</figcaption>
 </Diagram>
 
-Con tre repository diventano utili due opzioni di configurazione dell'hub.
+Con tre repository diventano utili due accorgimenti.
 
 La prima è l'isolamento di **regole e modelli**. Ogni sessione figlia carica le convenzioni del proprio repository: `product` rispetta le regole di test e branching del prodotto, `prototype` quelle del prototipo. Inoltre, tramite le chiavi `Model` ed `Effort` dell'hub puoi assegnare un modello predefinito a ciascun repository, ad esempio `design: opus` per il ragionamento architetturale e `product: sonnet` per l'implementazione. Se hai installato anche `model-router`, decide la sua griglia per le sessioni figlie lasciate senza un vincolo fisso.
 
-La seconda è l'accesso controllato in **sola lettura**. Con la chiave `Scope` dell'hub puoi permettere a una sessione figlia di leggere percorsi specifici fuori dalla propria radice di scrittura. Così la sessione figlia `product` può consultare sia i documenti in `design/docs/` sia il codice in `prototype/` mentre implementa la funzionalità, senza poterli modificare.
+La seconda è la **lettura** tra repository. Una sessione figlia legge dove serve, e nel suo handoff le *Letture utili* le indicano da dove cominciare. Così la sessione figlia `product` consulta sia i documenti in `design/docs/` sia il codice in `prototype/` mentre implementa la funzionalità, ma scrive solo sotto la propria radice di scrittura.
 
 Questa è una configurazione tipica per un hub con tre repository:
 
@@ -78,8 +78,6 @@ Questa è una configurazione tipica per un hub con tre repository:
   - `prototype/`: the runnable UI prototype, base branch `main`
   - `product/`: the product code, base branch `develop`
 - Model: design: opus; prototype: sonnet; product: sonnet
-- Scope:
-  - product: `design/docs/`, `prototype/`
 - Layout: panes
 ```
 
@@ -152,7 +150,7 @@ Il percorso di una funzionalità dall'avvio alla chiusura mostra come collaboran
 </Shot>
 
 3. **L'approvazione e la propagazione.** Il product manager approva l'API direttamente nel master. Qui vale una regola generale: ogni modifica a un'interfaccia condivisa passa al suo responsabile e viene poi propagata a tutte le sessioni sorelle interessate. Il master invia quindi un follow-up `[master]` sia a `prototype` sia a `product`.
-4. **L'esecuzione in parallelo.** La sessione figlia `prototype` collega la nuova vista settimanale all'interfaccia eseguibile. Intanto il builder, nella sessione figlia `product`, legge la specifica approvata dell'API, apre nel browser il prototipo aggiornato (entrambi inclusi nel suo scope di lettura) e implementa l'endpoint seguendo le convenzioni e i test del prodotto.
+4. **L'esecuzione in parallelo.** La sessione figlia `prototype` collega la nuova vista settimanale all'interfaccia eseguibile. Intanto il builder, nella sessione figlia `product`, legge la specifica approvata dell'API, apre nel browser il prototipo aggiornato (entrambi indicati tra le sue letture utili) e implementa l'endpoint seguendo le convenzioni e i test del prodotto.
 
 <figure class="illus">
   ![Illustrazione: una mano sul mouse davanti a un monitor che mostra il prototipo, una griglia settimanale di persone e giorni con una colonna segnalata da un avviso](../../../../assets/shots/prototype-browser.png)
@@ -170,9 +168,9 @@ Il percorso di una funzionalità dall'avvio alla chiusura mostra come collaboran
 
 Nell'architettura attuale valgono quattro vincoli pratici:
 
-- **Le guardie presidiano lo scope, le persone prendono le decisioni.** Lo *scope guard* blocca le modifiche ai file fuori dalla radice di scrittura anche quando le mod sono disattivate. La guardia di invio e il controllo della shell richiedono invece le mod attive; quest'ultimo funziona in modalità *best effort*.
+- **Il perimetro tiene per prompt, le persone prendono le decisioni.** Nessun hook blocca una scrittura o un messaggio di una sessione figlia: segue le regole che ha nel prompt. Le mod servono a recapitare i messaggi al master anche dopo una rinomina.
 - **Una sola macchina.** Il master può ricevere messaggi solo dalle sessioni figlie in esecuzione sullo stesso host, con lo stesso account e la stessa cartella di configurazione. Per il lavoro in team, come nello scenario 3, i colleghi usano quindi un'unica macchina condivisa.
-- **L'app desktop non ha guardie.** Una sessione figlia avviata nell'app desktop non riceve le variabili di ruolo: il suo scope si regge soltanto sulle istruzioni dell'handoff. In questo caso `spawn` lo segnala nel report.
+- **L'app desktop non riceve le variabili di ruolo.** Una sessione figlia avviata nell'app desktop non ha la riga dello scope né l'hook dell'handoff: si regge sul primo prompt e sul file di handoff.
 - **La fiducia vale per singolo repository.** La prima volta che una sessione figlia viene avviata in un repository annidato dentro un hub già fidato, Claude Code può fermarsi al prompt di fiducia per quella sottocartella: è una conferma che devi dare manualmente.
 
 Per approfondire i meccanismi interni continua con [session-hub nel dettaglio](/agent-orchestration/it/session-hub/); per vedere come ogni sessione figlia riceve il modello più adatto, leggi [model-router](/agent-orchestration/it/model-router/).

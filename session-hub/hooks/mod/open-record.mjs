@@ -36,7 +36,6 @@ export function recordSource({ role, master, cwd }) {
       ? { file: role.registry }
       : { none: 'This child was started without SESSION_HUB_REGISTRY: open the children record from its master.' };
   }
-  if (role.kind !== 'none') return { none: 'This session has an unknown session-hub role: there is no children record to open.' };
   return master?.record ? { file: master.record } : { hub: master?.hub ?? cwd };
 }
 

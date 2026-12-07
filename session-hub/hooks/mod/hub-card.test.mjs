@@ -40,7 +40,7 @@ test('the header gives the role and the counts; the collapsed bar is the childre
   assert.equal(c.segments.alt, 'Children by status: Running 1, Done 1, Lost 1');
   assert.equal(hubCardOf({ state: {}, role: readRole({ role: 'child', master: 'hub' }), log: {} }).summary, 'child of hub');
   assert.equal(hubCardOf({ state: {}, role: NONE, master: { isMaster: false }, log: {} }).summary, 'no role');
-  assert.equal(hubCardOf({ state: {}, role: readRole({ role: 'oops' }), log: {} }).summary, 'unknown role: guards blocking');
+  assert.equal(hubCardOf({ state: {}, role: readRole({ role: 'oops' }), master: { isMaster: false }, log: {} }).summary, 'no role');
 });
 
 test('Children in a master: the grid, a group per status with the first open, the update time and the record', () => {
@@ -68,7 +68,7 @@ test('an open group draws at most twelve children and counts the rest', () => {
 test('Children in a child: its role, write root and handoff by base name; no machine path but the closing link', () => {
   const role = readRole({ role: 'child', master: 'hub', scopeRoot: '/Users/me/w/repo', handoff: '/Users/me/h/t42.md' });
   const c = hubCardOf({ state: {}, role, master: { isMaster: false }, log: { record: RECORD, file: FILE } });
-  assert.deepEqual(blockOf(c, 'grid').pairs.map((p) => `${p.label}=${p.value}`), ['Role=Child of hub', 'Write root=repo', 'Handoff=t42.md', 'Guards=On']);
+  assert.deepEqual(blockOf(c, 'grid').pairs.map((p) => `${p.label}=${p.value}`), ['Role=Child of hub', 'Write root=repo', 'Handoff=t42.md']);
   const shown = JSON.stringify(c.blocks.filter((b) => b.kind !== 'markdown'));
   assert.equal(shown.includes('/Users/me'), false);
 });

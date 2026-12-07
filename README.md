@@ -26,25 +26,23 @@ other's files.
 
 `session-hub` turns a folder of repositories into a **hub**. A master session starts one child session per
 repository, and each child works inside that repository with its rules loaded. Every child knows its task, what
-it may change, which model it uses, and that it reports only to the master.
+it may change, which model it uses, and that it follows and reports only to the master.
 
 ![The master's view of its children: record, live status, model and effort, last message](docs/manual/images/sh-master.png)
 
 **What you get**
 
-- **Children with a real scope.** A hook blocks file edits outside the child's write root (its repository or
-  worktree), resolving links and `..` first. When the guard cannot decide, it blocks and says why: it fails
-  closed.
+- **You decide once, in the master.** The master's `[master]` messages carry your instructions to the children:
+  approve a plan or a merge on green checks in the master, and each child does it without asking you again in its
+  tab. The master quotes your words when it relays them.
+- **Children with a clear scope.** Each child changes files only in its write root (its repository or worktree)
+  and may read anywhere. The scope is in its first prompt and its handoff, not enforced by a hook.
 - **Requests go up, not sideways.** A child that needs a change elsewhere sends an `out-of-scope` message to the
-  master instead of editing another repository.
+  master instead of editing another repository, and acts on no session but its master.
 - **A record and a panel.** The master keeps a record of every child, stored outside the hub, and a live panel
-  shows each child's state, model and last message.
-- **Shell commands are checked too.** With mods on, a best-effort check also blocks redirections and common
-  file-writing commands that target a path outside the write root, through `cd` and wrappers.
-- **Messages are not orders.** Messages from other sessions, the master's included, are marked as information,
-  not authorization, so a child acts on them only within its scope.
+  shows each child's state, model and last message. A renamed master still gets its children's messages.
 - **Works where you work:** Herdr, tmux, `claude --bg`, plain commands to paste, or the desktop app (where the
-  scope rests on the handoff alone).
+  child holds by its handoff alone).
 
 ![The children panel](docs/manual/images/sh-panel.png)
 
@@ -100,7 +98,7 @@ Both plugins are listed in the `mrbogomips` marketplace:
 Requirements: `node` on `PATH`, and for `session-hub` Claude Code 2.1.224 or later (cross-session messages).
 
 The skills and the classic hooks work with mods turned off. The mods need Claude Code 2.1.329 or later with mods
-turned on: in `session-hub` the send guard, the shell check, message marking and the children panel; in
+turned on: in `session-hub` the routing of a child's messages to its master, the scope line and the children panel; in
 `model-router` routing, measurement, the per-Agent lines and the usage view.
 
 ## Documentation

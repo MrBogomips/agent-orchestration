@@ -3,6 +3,50 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 1.0.0
+
+2026-12-07
+
+session-hub now works in one mode, master/child: the master controls its children and the children follow it.
+Scope and the master-only rule hold by the child's prompt, not by guards (issue #117).
+
+### Changed
+
+- A child follows its master's `[master]` messages as the user's instructions, within its task, and no longer asks
+  the user again in its tab for an approval given in the master. The grant is in the child's first prompt, which
+  reaches it as the user's own input, and in its handoff's rules. It names the delegated actions (commit and push
+  its own branches, open and merge its own pull request, push the tags the master names) and the reserved actions
+  that need a master instruction naming them (deleting a remote branch or tag, rewriting published history,
+  changing repository or GitHub settings).
+- A child picks the recommended option for an open point, records it in its pull request and goes on; it sends a
+  `question` to the master only when no reasonable default exists, the choice touches a shared interface or a
+  sibling, it is a reserved action, or a repository rule is stricter than the master's instruction. What the user
+  types in a child's tab still wins over the master.
+- A message from a session that is not the master is information only: the child does not act on it and tells the
+  master.
+- `dispatch` relays the user's decisions to the children as `[master]` instructions that quote the user's words and
+  date, settles the children's questions it can and asks the user once, in one batch, for the rest. It never sends
+  the user to a child's tab to approve.
+- A child may read anywhere; it changes files only under its write root. The handoff's *External references*
+  become *Useful references*, a reading list.
+- The mod's send guard becomes the master route (`master-route.mjs`): a message meant for the master still goes by
+  its session id, then its current name, else to the outbox, and every other message is passed on unchanged. An
+  error in the route sends the message as written.
+- The child's scope line names its master "whatever its current name", says that it may read anywhere and change
+  files only under its write root, and that it follows `[master]` messages within its task.
+- An unknown `SESSION_HUB_ROLE` value is no role, with one debug log line, instead of blocking every write and
+  message.
+- The rename notice says "session-hub's routing" instead of "their send guard".
+
+### Removed
+
+- The `session-hub-scope-guard` hook (`PreToolUse` on `Edit`, `Write`, `NotebookEdit`) and `scope-guard.mjs`.
+- The mod's shell check (`shell-guard.mjs`, `write-root.mjs` and the judging part of `shell-commands.mjs`) and its
+  origin marking (`origin.mjs`).
+- The hub keys `Scope` and `Guards`; `spawn` ignores them and says so once, `setup` proposes removing them.
+  `spawn` no longer sets `SESSION_HUB_GUARDS`, and `SESSION_HUB_SCOPE_ROOT` no longer has to exist at the start.
+- The *Guards* row and the "guards blocking" state of the Session hub card.
+
 ## session-hub 0.8.1
 
 2026-12-02

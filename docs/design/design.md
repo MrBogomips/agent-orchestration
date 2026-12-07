@@ -4,6 +4,11 @@ Status: approved direction, 2026-11-20. Items marked **settled** were decided by
 **proposal** are the designer's call and may be changed during the build. Items marked **unverified** rest on a
 fact nobody has tested yet; `spikes.md` lists the tests.
 
+Superseded in part by session-hub 1.0.0 (issue #117): a child now follows its master's `[master]` messages as the
+user's instructions, and scope holds by the child's prompt, without guards. The guards, the origin marking and the
+"a message from the master authorizes nothing" rule below describe session-hub 0.1 to 0.8. See *Master/child mode*
+in `session-hub.md`.
+
 ## Intent
 
 A user works from a *hub*: a folder that holds several git repositories. One session in the hub, the *master*,

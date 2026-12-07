@@ -4,7 +4,7 @@ description: "session-hub and model-router: two Claude Code plugins for teams th
 template: splash
 hero:
   title: "Multiple sessions across repositories, <em>with the right model for every task.</em>"
-  tagline: "Work in parallel across repositories without file conflicts or wasted tokens. <b>session-hub</b> pairs a master session with a child session for each repository, keeping each one within its own scope while you step into the session you know best. <b>model-router</b> selects the model and effort for every delegated task and tracks locally whether that choice succeeded on the first try."
+  tagline: "Work in parallel across multiple repositories without file conflicts or wasted tokens. <b>session-hub</b> pairs a master session with one child session per repository, each with its own write root, led by the master while you decide once. <b>model-router</b> assigns the right model and effort to every delegated task and measures on your machine whether the choice worked on the first pass."
   image:
     alt: "Illustration: a master session connected to multiple child sessions running in parallel, each working in its own repository"
     file: ../../../assets/img/hero.png
@@ -76,7 +76,7 @@ import Diagram from '../../components/Diagram.astro';
 
       ### <a id="multiple-agents-no-boundaries" />Multiple agents, no boundaries
 
-      Concurrent sessions easily collide on the same files. Prompt instructions alone do not prevent that; you need enforced technical boundaries that define who can write where, who can talk to whom, and how out-of-scope requests are handled.
+      Multiple sessions running in parallel end up stepping on each other's toes in the same files. And each one asks you for the same approvals. You need a written boundary for who writes where, a single lead for the sessions, and a single place where you decide.
     </div>
 
     <div class="card">
@@ -94,14 +94,14 @@ import Diagram from '../../components/Diagram.astro';
     <div>
       <p class="eyebrow">session-hub</p>
 
-      ## <a id="you-work-in-your-session-the-master-coordinates-the-rest-in-parallel" />You work in your session. The master coordinates the rest in parallel.
+      ## <a id="you-talk-to-the-master-the-child-sessions-work-in-parallel" />You talk to the master. The child sessions work in parallel.
 
-      <p class="sub">Work directly in the session you need (design, prototype, or code) while the master launches the other child sessions, gathers their updates, and routes anything a single session cannot handle alone.</p>
+      <p class="sub">The master starts the child sessions, collects their updates, and routes anything none of them can handle on its own. If you want, you can jump into a child session (design, prototype, or code): what you say there takes precedence.</p>
 
       <div class="ticks">
-        - **Enforced write boundaries.** A hook resolves symlinks and `..` segments and blocks any file edit outside a child session's write root. It fails closed and explains why.
+        - **A written boundary, without blocking.** Each child reads wherever it needs to and edits files only under its own write root: the rules live in the first prompt and the handoff, not in a hook.
         - **Requests go up, never sideways.** When a child session needs a change in another repository, it leaves those files untouched and sends an `out-of-scope` request to the master.
-        - **Cross-session messages as data.** With mods enabled, every message coming from another session (including the master) is tagged strictly as information rather than as an implicit command or authorization.
+        - **The master leads, the children follow.** `[master]` messages carry your instructions, including approvals you have already given; open questions reach you once, in a single batch.
         - **External record and live panel.** The master keeps the child session record outside the hub, and the live panel shows each child session's status, model, effort, and latest message.
       </div>
 

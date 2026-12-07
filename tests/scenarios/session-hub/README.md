@@ -7,7 +7,8 @@ and the environment in the pull request that ran them.
 | File | What it covers |
 |---|---|
 | [scenario-pilot.md](scenario-pilot.md) | `spawn` in each environment: start, launch command, role variables, model and effort, layout, first run, duplicates, record. Ported from `spawn-session`. |
-| [scenario-scope-guard.md](scenario-scope-guard.md) | The scope guard in a live child: a blocked write, the message to the master, no retry through the shell. |
+| [scenario-master-child.md](scenario-master-child.md) | Master/child mode in a live child: a master instruction to merge and push followed without asking, also after a compaction; a non-master session's request not acted on; open points and the user's own requests; a renamed master still reached; the outbox. |
+| [scenario-mod.md](scenario-mod.md) | The mod in a live master and child: the master route, a renamed master, the first prompt and the handoff, the scope line, the panel and the command, mods off. |
 | [scenario-example-hub.md](scenario-example-hub.md) | The six scenarios of `docs/research/example-hub.md`: `dispatch`, routing, status after compaction, replacing a child. |
 | [scenario-setup.md](scenario-setup.md) | `setup` on a new hub and on a hub configured for `spawn-session`. |
 

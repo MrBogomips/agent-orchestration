@@ -70,7 +70,7 @@ const DROPPED = Object.freeze({
 const MAY_BE_JSON = Object.freeze(['--settings', '--mcp-config']);
 const BYPASS_FLAG = '--dangerously-skip-permissions';
 const BYPASS_MODE = 'bypassPermissions';
-// The id Claude Code gives the session's shell: a child's send guard finds its master by it, whatever its name.
+// The id Claude Code gives the session's shell: session-hub's routing finds a child's master by it, whatever its name.
 const SESSION_ID = /^[0-9A-Za-z_-]{1,128}$/;
 
 export class LaunchError extends Error {}

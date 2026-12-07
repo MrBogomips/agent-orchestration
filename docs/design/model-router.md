@@ -186,8 +186,8 @@ keeps the engine's row (`await next(e)` in its tree) and adds one line:
 
 ### Failure
 
-Fail open: a judge error, a timeout or an unreadable answer leaves the request unchanged. This is the opposite
-of the guards in `session-hub`, on purpose: a router that fails must never stop work.
+Fail open: a judge error, a timeout or an unreadable answer leaves the request unchanged. A router that fails must
+never stop work.
 
 The routing and recording hooks each have a `.catch` that writes one debug line, `[model-router] <hook>: <error>`,
 and hands the event on unchanged; `session.start` catches its own work, and `/model-router` answers a fixed line

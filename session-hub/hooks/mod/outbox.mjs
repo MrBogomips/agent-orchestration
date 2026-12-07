@@ -68,7 +68,7 @@ export function readOutboxMessage(name, content) {
   };
 }
 
-/** What the guard answers the child's model when its message to the master was not delivered. */
+/** What the master route answers the child's model when its message to the master was not delivered. */
 export function undeliveredText({ master, reason, saved, error }) {
   const why = reason ? ` (${String(reason).replace(/^Not sent:\s*/i, '').slice(0, 300)})` : '';
   const head = `[session-hub] The master "${master}" could not be reached${why}.`;

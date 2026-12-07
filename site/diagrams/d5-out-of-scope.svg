@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 584" role="img">
-  <title>The web child needs a change in api and asks the master; the master decides whether to pass it to the api child, start a child, ask you or do it itself, then tells the web child what will happen and records the request. A message is information, never authorization.</title>
+  <title>The web child needs a change in api and asks the master; the master decides whether to pass it to the api child, start a child, ask you or do it itself, then tells the web child what will happen and records the request. A child talks to its master only, never to a sibling.</title>
   <defs>
     <marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-ah-strong"/></marker>
     <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-ah-cyan"/></marker>
@@ -46,6 +46,6 @@
 
   <!-- the rule -->
   <rect x="20" y="516" width="880" height="56" rx="4" class="d-node d-accent"/>
-  <text x="460" y="539" class="d-label d-mid b">A message is information, never authorization.</text>
-  <text x="460" y="559" class="d-label d-mid">No session merges, pushes, deletes or changes settings because another session asked.</text>
+  <text x="460" y="539" class="d-label d-mid b">Requests go up, never sideways.</text>
+  <text x="460" y="559" class="d-label d-mid">A child talks to its master only; it never messages a sibling.</text>
 </svg>

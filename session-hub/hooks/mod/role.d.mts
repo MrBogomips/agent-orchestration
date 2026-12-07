@@ -1,7 +1,5 @@
 export type Role = Readonly<{
-  kind: 'none' | 'child' | 'invalid'
-  guarding: boolean
-  guardsOff: boolean
+  kind: 'none' | 'child'
   master?: string
   masterRef?: string
   masterSessionId?: string
@@ -19,5 +17,4 @@ export function readRole(values: {
   scopeRoot?: string
   handoff?: string
   registry?: string
-  guards?: string
 }): Role

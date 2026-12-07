@@ -14,18 +14,18 @@ You work directly inside the session that matches your expertise and drive it as
 
 A **child session** is a full Claude Code session opened inside a single repository, with that project's instructions, skills, and agents already loaded, rather than a stripped-down agent or a hidden subprocess. You can step into it and type in it just as you would in any standalone session.
 
-What makes it a child session is the **scope** it receives at startup:
+What makes it a child session is the **task** it receives at startup:
 
-- a **write root** it cannot step outside of
-- a **master** it reports to
+- a **write root**, the only folder where it modifies files (it can read elsewhere too);
+- a **master** that leads it: its `[master]` messages carry your instructions;
 - five structured message types for communicating with it
 
-This setup divides the work cleanly: you stay in the child session that needs your judgment and steer it closely, while the other child sessions advance their own tasks in parallel.
+That is where the division of labor comes from: you talk to the master, which leads the child sessions while they carry out their tasks in parallel. If your judgment is needed, you can still step into a child session and guide it directly: what you say there takes precedence.
 
 If your child session needs something in another repository while you work (**even if you asked for it directly**), it leaves that repository untouched. Instead, it sends an `out-of-scope` message to the master, which routes the request to the child responsible for that project, spawns a new session for it, or sends it back to you when a decision is needed.
 
 :::note
-**Messages carry information, not authority.** No session merges, pushes, deletes, or changes settings just because another session asked it to. Approval always comes from a person in their own session. With mods enabled, every message from another session includes a line stating this explicitly.
+**The master leads, the child follows.** `[master]` messages carry your instructions, including approvals you have already given (a merge on green CI, a tag): the child carries them out within its task without asking you again in its tab. Reserved actions (deleting a remote branch or tag, rewriting published history, changing settings) require an instruction that names them. A message from another session is information only.
 :::
 
 ## <a id="double-hat" />1. Wearing two hats: analyst and UI/UX designer
@@ -43,7 +43,7 @@ From there, the work runs on two parallel tracks:
 - You step into the `design` child session and write the analysis alongside the agent, focusing on product decisions.
 - In parallel, the `prototype` child session builds the screens from what the analysis has already defined.
 
-When refining the analysis changes a detail the prototype depends on, the `design` child does not edit code in `prototype` (its scope guard would block the write anyway). Instead, it sends an `out-of-scope` message to the master, which forwards it to the `prototype` child as a `[master]` follow-up.
+If refining the analysis changes a detail the prototype depends on, the `design` child session does not edit the `prototype` code (it only modifies files under its own write root). Instead, it sends an `out-of-scope` message to the master, which forwards it to the `prototype` child session as a `[master]` follow-up.
 
 You keep a single train of thought on the analysis without switching context back and forth, while the parallel session keeps the prototype aligned and reports back.
 
@@ -63,11 +63,11 @@ The same setup extends to one person owning the full lifecycle of a feature acro
   <figcaption>Three hats, three repositories, three child sessions: you step into whichever child session needs human input, while the master keeps the others on track.</figcaption>
 </Diagram>
 
-With three repositories in play, two hub settings become particularly useful.
+With three repositories, two practices come in handy.
 
 The first is **rule and model isolation**. Each child session loads its own repository's conventions: `product` follows the product's testing and branching rules, while `prototype` follows the prototype's. Through the hub's `Model` and `Effort` keys, you can also assign a default model to each repository, such as `design: opus` for architectural reasoning and `product: sonnet` for implementation. If `model-router` is installed, its grid chooses for any child sessions left without a fixed setting.
 
-The second is controlled **read-only** access. Using the hub's `Scope` key, you can let a child session read specific paths outside its write root. That lets the `product` child read both the documents in `design/docs/` and the code in `prototype/` while implementing the feature, without permission to modify either.
+The second is **reading** across repositories. A child session reads wherever it needs to, and *Useful references* in its handoff shows it where to start. That way, the `product` child session reads both the documents in `design/docs/` and the code in `prototype/` while implementing the feature, but only writes under its own write root.
 
 A typical configuration for this hub looks like this:
 
@@ -78,8 +78,6 @@ A typical configuration for this hub looks like this:
   - `prototype/`: the runnable UI prototype, base branch `main`
   - `product/`: the product code, base branch `develop`
 - Model: design: opus; prototype: sonnet; product: sonnet
-- Scope:
-  - product: `design/docs/`, `prototype/`
 - Layout: panes
 ```
 
@@ -152,7 +150,7 @@ Follow a feature from start to finish to see how the pieces fit together.
 </Shot>
 
 3. **Approval and propagation.** The product manager approves the API directly in the master. Every change to a shared interface goes through its owner before propagating to affected sibling sessions, so the master sends a `[master]` follow-up to both `prototype` and `product`.
-4. **Parallel execution.** The `prototype` child wires the new weekly view into the runnable UI. Meanwhile, in the `product` child, the builder reads the approved API spec, opens the updated prototype in the browser (both are inside its read scope), and implements the endpoint following the product's conventions and tests.
+4. **Parallel execution.** The `prototype` child session connects the new weekly view to the runnable interface. Meanwhile, the Builder in the `product` child session reads the approved API specification, opens the updated prototype in the browser (both listed under its Useful references), and implements the endpoint following the product's conventions and tests.
 
 <figure class="illus">
   ![Illustration: a hand on a mouse in front of a monitor showing the prototype, a weekly grid of people and days with one column flagged with a warning](../../../assets/shots/prototype-browser.png)
@@ -170,9 +168,9 @@ Follow a feature from start to finish to see how the pieces fit together.
 
 Four constraints of the current architecture apply across these workflows:
 
-- **Guards enforce scope; people make decisions.** The scope guard blocks file edits outside the write root even when mods are disabled. The send guard and shell inspection, however, require mods to be enabled, and shell inspection runs on a best-effort basis.
+- **The boundary holds by prompt; people make the decisions.** No hook blocks a write or message from a child session: it follows the rules in its prompt. Mods are there to route messages to the master even after a rename.
 - **Single machine.** The master can only receive messages from child sessions on the same host that share its account and configuration directory. Team workflows like scenario 3 therefore share a single machine.
-- **The desktop app has no guards.** A child session launched in the desktop app does not receive role variables, so its scope relies solely on the handoff instructions. When that happens, `spawn` flags it explicitly in its report.
+- **The desktop app does not receive the role variables.** A child session started in the desktop app has neither the scope line nor the handoff hook: it relies on the first prompt and the handoff file.
 - **Trust is per repository.** The first time a child session starts in a repository nested inside an already trusted hub, Claude Code may pause at the trust prompt for that subdirectory, which you must confirm manually.
 
 For the internals, continue to [session-hub in depth](/agent-orchestration/session-hub/); to see how each child session is matched with a model, read [model-router](/agent-orchestration/model-router/).

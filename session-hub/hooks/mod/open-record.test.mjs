@@ -22,9 +22,6 @@ test('where the record is: a child has its master\'s, a master its own or the de
   assert.deepEqual(recordSource({ role: { kind: 'child' }, master: { isMaster: false }, cwd: '/w' }), {
     none: 'This child was started without SESSION_HUB_REGISTRY: open the children record from its master.',
   });
-  assert.deepEqual(recordSource({ role: { kind: 'invalid' }, master: { isMaster: false }, cwd: '/w' }), {
-    none: 'This session has an unknown session-hub role: there is no children record to open.',
-  });
   assert.deepEqual(recordSource({ role: { kind: 'none' }, master: { isMaster: true, record: RECORD, hub: '/hub' }, cwd: '/w' }), { file: RECORD });
   assert.deepEqual(recordSource({ role: { kind: 'none' }, master: { isMaster: true, hub: '/hub' }, cwd: '/w' }), { hub: '/hub' });
   assert.deepEqual(recordSource({ role: { kind: 'none' }, master: { isMaster: false }, cwd: '/w' }), { hub: '/w' });

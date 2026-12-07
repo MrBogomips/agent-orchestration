@@ -9,13 +9,10 @@ export function liveMaster(
   live: ReadonlyArray<{ name?: string; ref?: string }> | undefined,
 ): { name: string; ref: string } | undefined
 
-export function judgeSend(input: {
+export function routeSend(input: {
   role: Role
   to?: string
-  agentId?: string
-  agents?: ReadonlyArray<{ id: string; name?: string }>
   live?: ReadonlyArray<{ name?: string; ref?: string }>
 }):
-  | { deliver: true; toMaster?: undefined; reason?: undefined }
-  | { deliver: true; toMaster: true; to?: string; sessionId?: string; reason?: undefined }
-  | { deliver: false; reason: string }
+  | { deliver: true; toMaster?: undefined }
+  | { deliver: true; toMaster: true; to?: string; sessionId?: string }

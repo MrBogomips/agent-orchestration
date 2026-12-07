@@ -38,12 +38,12 @@ test('nothing is added outside a child', () => {
   }
 });
 
-test('the role is normalized like the scope guard does', () => {
+test('the role is read without regard to case or surrounding spaces', () => {
   const read = readsAs('x\n');
   for (const role of ['Child', ' child ', 'CHILD']) assert.ok(handoffOutput({ env: { ...CHILD, SESSION_HUB_ROLE: role }, read }), role);
 });
 
-test('the guards being off does not stop the handoff', () => {
+test('a leftover SESSION_HUB_GUARDS does not stop the handoff', () => {
   assert.ok(handoffOutput({ env: { ...CHILD, SESSION_HUB_GUARDS: 'off' }, source: 'startup', read: readsAs('x\n') }));
 });
 

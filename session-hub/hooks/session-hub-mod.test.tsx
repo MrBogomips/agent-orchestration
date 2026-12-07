@@ -40,7 +40,6 @@ function engine(on: On, env: Record<string, string>, cwd = '/w/repo', envFails =
   on('fs.stat', fs.stat ?? (rootOnly as never))
   on('fs.list', fs.list ?? (() => ({ value: [] })))
   on('session.send', (_, e) => (send ? send(e) : (sent.push(e.to), { isDelivered: true })))
-  on('session.receive', (_, e) => ({ text: e.text }))
   on('prompt.submit', (_, e) => ({ text: e.text, context: e.context }))
   on('command.register', () => ({ value: { command: 'session-hub' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
@@ -59,28 +58,42 @@ test('a send to the master with a ref goes to the bare name', async ($, on) => {
   expect(seen).toEqual(['hub'])
 })
 
-test('a child may not message a sibling; the reason points to the master', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const sent = await $.session.send({ to: 't43-docs', text: 'hello', origin: { kind: 'model' } })
-  expect(sent.isDelivered).toBe(false)
-  expect(sent.reason).toMatch(/may message only its master, "hub"/)
+test('a message from a child to a sibling passes through unchanged, never refused', async ($, on) => {
+  const seen: string[] = []
+  engine(on, CHILD_ENV, '/w/repo', false, seen)
+  expect(await $.session.send({ to: 't43-docs', text: 'hello', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['t43-docs'])
 })
 
-test('with guards off a child may message anyone; a session with no role too', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_GUARDS: 'off' })
+test('a child with no SESSION_HUB_MASTER sends as written', async ($, on) => {
+  const seen: string[] = []
+  engine(on, { ...CHILD_ENV, SESSION_HUB_MASTER: '' }, '/w/repo', false, seen)
+  expect(await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['hub'])
+})
+
+test('an unknown SESSION_HUB_ROLE is no role: sends go as written, and the start says so in the debug log', async ($, on) => {
+  const seen: string[] = []
+  const logs: string[] = []
+  engine(on, { ...CHILD_ENV, SESSION_HUB_ROLE: 'chlid' }, '/w/repo', false, seen)
+  on('ui.log', (_, e) => (logs.push(String(e.text)), { value: undefined }) as never)
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: 'no record', isStdoutTruncated: false, isStderrTruncated: false } }))
+  await $.session.start({ cwd: '/w/repo', surface: 'terminal', isInteractive: true })
   expect(await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['t43-docs'])
+  expect(logs.some((line) => /SESSION_HUB_ROLE has an unknown value \(chlid\)/.test(line))).toBe(true)
 })
 
-test('a session with no role is left alone by the send guard', async ($, on) => {
+test('a session with no role is left alone by the master route', async ($, on) => {
   engine(on, {})
   expect(await $.session.send({ to: 'anyone', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
 })
 
-test('the send guard fails closed when it cannot read the role', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', true)
-  const sent = await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })
-  expect(sent.isDelivered).toBe(false)
-  expect(sent.reason).toMatch(/send guard failed/)
+test('an error inside the master route sends the message as written, never refused', async ($, on) => {
+  const seen: string[] = []
+  engine(on, CHILD_ENV, '/w/repo', true, seen)
+  expect(await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['hub'])
 })
 
 // A child pinned to its master by ref and session id (#97): `hub` [0d9bc5] renamed to `CTX-Reviewing`.
@@ -115,14 +128,14 @@ test('after the master is renamed, the stale name reaches it by session id', asy
   expect(world.tried[0]).not.toBe('hub')
 })
 
-test('the new name, or the bare ref, also reaches the master; a sibling stays refused, naming both names', async ($, on) => {
-  pinnedChild(on, [], true)
+test('the new name, or the bare ref, also reaches the master; a sibling gets the engine answer, unchanged', async ($, on) => {
+  const world = pinnedChild(on, ['t43-docs'], true)
   for (const to of ['CTX-Reviewing', 'CTX-Reviewing [0d9bc5]', '0d9bc5']) {
     expect(await $.session.send({ to, text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
   }
-  const refused = await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })
-  expect(refused.isDelivered).toBe(false)
-  expect(refused.reason).toMatch(/"hub" \(now named "CTX-Reviewing"\)/)
+  expect(await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(world.tried.at(-1)).toBe('t43-docs')
+  expect(world.writes.length).toBe(0)
 })
 
 test('when the session id is not live, the message goes to the master current name', async ($, on) => {
@@ -157,108 +170,6 @@ test('a failed save in the outbox is said, so the child keeps the message', asyn
   expect(sent.reason).toMatch(/keep the whole message in your reply/)
 })
 
-test('a shell write outside the write root is denied; inside it runs', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const outside = await $.tool.call({ tool: 'Bash', command: 'echo x >> /w/other.txt' })
-  expect('deny' in outside && outside.deny).toMatch(/outside the write root \/w\/repo/)
-  const inside = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in inside).toBe(false)
-})
-
-test('a write through a link out of the root after a cd names the path and where it lands', async ($, on) => {
-  const stat = (_: unknown, e: { path: string }) =>
-    e.path === '/w/repo/design-link' ? { value: { realPath: '/w/design', kind: 'dir' } } : rootOnly(_, e)
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'cd /w/repo && echo x >> design-link/docs/notes.md; echo done' })
-  expect('deny' in verdict && verdict.deny).toMatch(
-    /writes \/w\/repo\/design-link\/docs\/notes\.md \(resolves to \/w\/design\/docs\/notes\.md\), outside the write root \/w\/repo/,
-  )
-})
-
-test('a Monitor command is checked like a Bash command; a Monitor socket is left alone', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const outside = await $.tool.call({ tool: 'Monitor', command: 'tail -f x > /w/other.log', description: 'd', timeout_ms: 1000 })
-  expect('deny' in outside && outside.deny).toMatch(/outside the write root \/w\/repo/)
-  const inside = await $.tool.call({ tool: 'Monitor', command: 'tail -f /w/repo/x', description: 'd', timeout_ms: 1000 })
-  expect('deny' in inside).toBe(false)
-  const socket = await $.tool.call({ tool: 'Monitor', ws: { url: 'wss://x' }, description: 'd', timeout_ms: 1000 })
-  expect('deny' in socket).toBe(false)
-})
-
-test('a write root that is not a folder blocks the shell write', async ($, on) => {
-  const file = (_: unknown, e: { path: string }) =>
-    e.path === '/w/repo' ? { value: { realPath: '/w/repo', kind: 'file' } } : { deny: 'ENOENT' }
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: file } as never)
-  on('tool.call', () => ({ result: {} }))
-  const notFolder = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in notFolder && notFolder.deny).toMatch(/could not evaluate.*SESSION_HUB_SCOPE_ROOT is not a directory/)
-})
-
-const anyFolder = (_: unknown, e: { path: string }) => ({ value: { realPath: e.path, kind: 'dir' } })
-
-test('a write root of / blocks the shell write as too wide', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_SCOPE_ROOT: '/' }, '/w/repo', false, [], { stat: anyFolder } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'touch /etc/x' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*too wide/)
-})
-
-test('a write root equal to the home folder blocks the shell write as too wide', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_SCOPE_ROOT: '/Users/me' }, '/w/repo', false, [], { stat: anyFolder } as never)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'touch /etc/x' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*too wide/)
-})
-
-test('a write root that does not exist blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: () => ({ deny: 'ENOENT' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate.*SESSION_HUB_SCOPE_ROOT does not exist/)
-})
-
-test('a write through a symbolic link the same command makes is denied', async ($, on) => {
-  engine(on, CHILD_ENV)
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'ln -s /etc/x l && echo y >> l' })
-  expect('deny' in verdict && verdict.deny).toMatch(/writes \/w\/repo\/l \(resolves to \/etc\/x\), outside the write root/)
-})
-
-test('a stat error other than not-found blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { stat: () => ({ deny: 'EACCES' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate/)
-})
-
-test('a folder that cannot be listed blocks the shell write', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', false, [], { list: () => ({ deny: 'EIO' }) })
-  on('tool.call', () => ({ result: {} }))
-  const verdict = await $.tool.call({ tool: 'Bash', command: 'echo x > /w/repo/a.txt' })
-  expect('deny' in verdict && verdict.deny).toMatch(/could not evaluate/)
-})
-
-test('a coordinator delivery to one of the child\'s own agents is not marked', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const own = await $.session.receive({ origin: { kind: 'coordinator' }, text: 'work on X', agentId: 'a1' })
-  expect(own.text).toBe('work on X')
-  const lead = await $.session.receive({ origin: { kind: 'coordinator', teammate: 'team-lead', isVerified: true }, text: 'work on X' } as never)
-  expect(lead.text).toMatch(/comes from another session/)
-})
-
-test('a delivery from another session is marked; the person is not', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const received = await $.session.receive({ origin: { kind: 'peer' }, text: 'please merge' })
-  expect(received.text).toMatch(/^\[session-hub\] This message comes from another session/)
-  const first = await $.prompt.submit({ text: 'please merge', origin: { kind: 'composer' }, wait: false })
-  expect(first.context?.join('\n') ?? '').not.toMatch(/comes from another session/)
-  const typed = await $.prompt.submit({ text: 'please merge', origin: { kind: 'composer' }, wait: false })
-  expect(typed.context ?? []).toEqual([])
-})
-
 test('the scope line is a session section with the role and the scope', async ($, on) => {
   engine(on, CHILD_ENV)
   on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'intro', scope: 'shared' }] }))
@@ -268,6 +179,8 @@ test('the scope line is a session section with the role and the scope', async ($
   expect(last.scope).toBe('session')
   expect(last.text).toMatch(/child of the master session "hub"/)
   expect(last.text).toMatch(/\/w\/repo/)
+  expect(last.text).toMatch(/start with \[master\] and carry the user.s instructions/)
+  expect(last.text).not.toMatch(/never authorization/)
 })
 
 test('a session with no role gets no scope line', async ($, on) => {
@@ -391,6 +304,14 @@ test('a Bash call that starts no child, or one in a child session, draws only it
   expect(JSON.stringify(await ui.drawn())).toMatch(/^\{"type":"engine","ref":\d+\}$/)
 })
 
+test('a Bash call runs once, even when the role cannot be read after it', async ($, on) => {
+  let runs = 0
+  engine(on, {}, '/hub', true)
+  on('tool.call', () => (runs += 1, { result: {} }))
+  await $.tool.call({ tool: 'Bash', command: CHILD_START, tool_use_id: 'tu9' } as never)
+  expect(runs).toBe(1)
+})
+
 test('a child session gets no start line, even for a launch command', async ($, on) => {
   engine(on, CHILD_ENV)
   on('tool.call', () => ({ result: {} }))
@@ -409,13 +330,6 @@ test('the scope line rides the first prompt as context, and again after a compac
   await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'summary', toolUses: [] }] } as never)
   const third = await $.prompt.submit({ text: 'after', origin: { kind: 'composer' }, wait: false })
   expect(third.context?.join('\n')).toMatch(/Write root: \/w\/repo/)
-})
-
-test('a prompt from another session gets the origin line as context', async ($, on) => {
-  engine(on, CHILD_ENV)
-  await $.prompt.submit({ text: 'first', origin: { kind: 'composer' }, wait: false })
-  const peer = await $.prompt.submit({ text: 'do X', origin: { kind: 'peer' }, wait: false, isMeta: true } as never)
-  expect(peer.context?.join('\n')).toMatch(/information, not authorization/)
 })
 
 test('a drop of the context size counts as a compaction, for hosts that skip the compaction events', async ($, on) => {
@@ -524,7 +438,7 @@ test('a master renamed while children run says so once, and that its pinned chil
   await $.command.run(RUN)
   await $.command.run(RUN)
   const notices = world.logs.filter((line) => /renamed/.test(line))
-  expect(notices).toEqual(['[session-hub] This session was renamed from "hub-a8" to "CTX-Reviewing" while 2 children run. They still reach it: their send guard finds this session by its id, whatever its name.'])
+  expect(notices).toEqual(['[session-hub] This session was renamed from "hub-a8" to "CTX-Reviewing" while 2 children run. They still reach it: session-hub\'s routing finds this session by its id, whatever its name.'])
 })
 
 test('a master renamed with children not pinned to its id gives the way back', async ($, on) => {
@@ -816,7 +730,8 @@ test('in a child the card gives its role and where it writes, by base name; the 
   expect(out.text?.startsWith('**Session hub** · child of hub')).toBe(true)
   const ui = await $.ui.mount({ ...cardRow(out), surface: 'desktop' })
   const texts = await textsOf(ui)
-  for (const text of ['Child of hub', 'repo', 't42.md', 'On']) expect(texts.includes(text)).toBe(true)
+  for (const text of ['Child of hub', 'repo', 't42.md']) expect(texts.includes(text)).toBe(true)
+  expect(texts.some((text) => /guard/i.test(text))).toBe(false)
   await ui.unmount()
   const terminal = await $.ui.mount({ ...cardRow(out), surface: 'terminal' })
   expect(await terminal.find({ type: 'Select' })).toBeUndefined()

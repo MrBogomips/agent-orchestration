@@ -44,7 +44,7 @@ Dentro l'hub convivono due tipi di sessione:
   <figcaption>Un hub a colpo d'occhio: il master nella radice e una sessione figlia per repository, ciascuna vincolata alla propria radice di scrittura.</figcaption>
 </Diagram>
 
-Il vantaggio di questa struttura si vede quando le sessioni figlie lavorano in parallelo. Non sei costretto a delegare tutto alla cieca: puoi entrare nella sessione figlia del repository che conosci meglio e guidarla come faresti di solito, mentre il master porta avanti le altre e fa da ponte per tutto ciò che deve passare da un progetto all'altro. Nella pagina [Modi di lavorare](/agent-orchestration/it/scenarios/) trovi esempi concreti di questo flusso sia da solo sia in team.
+Il vantaggio di questa struttura si vede quando le sessioni figlie lavorano in parallelo. Non delegare alla cieca: il master guida le sessioni figlie con le tue istruzioni e fa da ponte per tutto ciò che deve passare da un progetto all'altro. Se vuoi, puoi comunque entrare nella sessione figlia del repository che conosci meglio e guidarla come faresti di solito: quello che scrivi lì prevale. Nella pagina [Modi di lavorare](/agent-orchestration/it/scenarios/) trovi esempi concreti di questo flusso sia da solo sia in team.
 
 <Shot>
   ![Herdr: la sessione master a sinistra, due sessioni figlie a destra, ciascuna al lavoro nel proprio repository](../../../../assets/shots/hub-herdr.png)
@@ -52,23 +52,23 @@ Il vantaggio di questa struttura si vede quando le sessioni figlie lavorano in p
   <figcaption>Com'è dal vero, in Herdr: il master a sinistra, due sessioni figlie a destra, al lavoro in parallelo.</figcaption>
 </Shot>
 
-## <a id="scope" />3. Confini certi: handoff, scope e radice di scrittura
+## <a id="scope" />3. Confini chiari: handoff, scope e radice di scrittura
 
-Avere sessioni separate non basta se ognuna può comunque toccare i file delle altre. Per questo, all'avvio, il master consegna a ogni sessione figlia un **handoff**: una scheda di incarico che mette per iscritto il suo **scope**. Al suo interno la sessione trova:
+Avere sessioni separate non basta se non è chiaro dove ognuna può scrivere. Per questo, all'avvio, il master consegna a ogni sessione figlia un **handoff**: una scheda di incarico che mette per iscritto il suo **scope**. Al suo interno la sessione trova:
 
 - l'obiettivo assegnato e il primo passo da compiere;
-- cosa può modificare e cosa può soltanto leggere;
+- cosa deve fare, e che può leggere ovunque ma modificare solo sotto la sua radice di scrittura;
 - quali sessioni sorelle esistono;
 - le regole da seguire per inviare messaggi.
 
 Questo perimetro si traduce in un vincolo preciso: la **radice di scrittura**, l'unica cartella in cui la sessione figlia può creare o modificare file (il proprio repository, oppure un worktree creato dal master in una cartella adiacente).
 
-Le sole istruzioni nell'handoff, però, non danno una vera garanzia: un modello può distrarsi o sbagliare percorso. Per questo c'è lo **scope guard**, un hook che intercetta ogni tentativo di modifica ai file da parte di una sessione figlia. Prima di lasciar passare la scrittura, risolve il percorso reale (seguendo anche eventuali link simbolici o risalite con `..`) e verifica che rientri nella radice di scrittura.
+Le regole stanno in due posti: nel primo prompt della sessione figlia e nel suo handoff, che l'hook dell'handoff rimette in contesto dopo `/clear` e dopo ogni compattazione. Sono due, e semplici: la figlia **legge ovunque** e **modifica file solo sotto la radice di scrittura**. I file usa e getta vanno nello scratchpad o in `/tmp`.
 
-Il criterio è semplice e prudente: **nel dubbio blocca**. Se non riesce a stabilire con certezza che un'operazione sia consentita, la ferma e spiega il motivo.
+Nessun hook le fa rispettare: il perimetro tiene per prompt. È una scelta voluta, perché un blocco tecnico non avrebbe coperto comunque la shell né un programma lanciato dalla figlia.
 
-<Diagram id="d4-scope-guard" lang="it">
-  <figcaption>Lo scope guard risolve il percorso reale di ogni modifica, seguendo i link, e la consente solo sotto la radice di scrittura reale o in una cartella temporanea di sistema. Tutto ciò su cui non riesce a decidere viene bloccato.</figcaption>
+<Diagram id="d4-master-child" lang="it">
+  <figcaption>Master e figlie: tu decidi, il master porta le tue decisioni alle figlie come istruzioni `[master]` e ti riporta le loro domande in un solo blocco. Ogni figlia legge ovunque, modifica file solo sotto la propria radice di scrittura e parla solo con il master.</figcaption>
 </Diagram>
 
 Se una sessione figlia ha davvero bisogno di una modifica in un altro repository, non la esegue e non la chiede direttamente a una sessione sorella: invia un messaggio `out-of-scope` al master. Spetta al master decidere come procedere: chiedendo conferma a te se serve, girando la richiesta alla sessione figlia competente, aprendone una nuova o eseguendo una semplice lettura.
@@ -77,11 +77,11 @@ Se una sessione figlia ha davvero bisogno di una modifica in un altro repository
   <figcaption>Una richiesta fuori dallo scope sale sempre al master, mai in orizzontale: se serve, il master ti chiede conferma e poi gira la richiesta alla sessione figlia responsabile del repository, ne avvia una nuova o esegue lui stesso una lettura.</figcaption>
 </Diagram>
 
-## <a id="messages" />4. Comunicare senza delegare permessi: i messaggi tra sessioni
+## <a id="messages" />4. Il master guida, la figlia segue: i messaggi tra sessioni
 
-Quando più agenti collaborano, il rischio più sottile è la «delega involontaria»: una sessione fa una richiesta, un'altra la interpreta come un ordine ed esegue un'azione irreversibile.
+Quando più agenti collaborano servono due cose: sapere di chi seguire le istruzioni e non agire su richiesta di chiunque. Senza la prima, ogni figlia ti richiederebbe le stesse approvazioni che hai già dato al master.
 
-`session-hub` taglia questo rischio alla radice con due regole.
+`session-hub` le risolve con due regole.
 
 La prima riguarda **il canale e il formato**. Le sessioni figlie parlano esclusivamente con il master, mai tra loro, usando messaggi con un prefisso fisso:
 
@@ -91,9 +91,11 @@ La prima riguarda **il canale e il formato**. Le sessioni figlie parlano esclusi
 
 Il campo `<type>` chiarisce subito la natura del messaggio: `question`, `out-of-scope`, `pr`, `done` oppure `abandoned`. I messaggi inviati dal master, invece, iniziano sempre con `[master]`.
 
-La seconda regola è un principio di sicurezza: **i messaggi trasportano informazioni, mai autorizzazioni**. Nessuna sessione può eseguire un merge, un push, una cancellazione o una modifica alle impostazioni solo perché glielo ha chiesto un'altra sessione. L'approvazione per azioni di questo tipo arriva sempre da una persona, dentro la propria sessione.
+La seconda riguarda **l'autorità**: **il master guida e la figlia segue**. I messaggi `[master]` portano le tue istruzioni, e la figlia le esegue dentro il proprio compito, comprese le azioni nominate (commit e push dei propri branch, apertura e merge della propria pull request, push dei tag che il master indica), senza chiederti di nuovo ciò che hai già approvato. Le azioni riservate, come cancellare un branch o un tag remoto, riscrivere la storia pubblicata o cambiare le impostazioni del repository o di GitHub, richiedono un'istruzione che le nomini. Un messaggio di qualunque altra sessione è solo un'informazione.
 
-Quando le **mod** di Claude Code sono attive, la mod di `session-hub` rende questa regola ancora più solida: rende vincolante il canale esclusivo verso il master e aggiunge in testa a ogni messaggio in arrivo un promemoria esplicito, così che l'agente tratti quel testo come un'informazione e non come un permesso.
+Quando il master riporta una tua decisione, cita le tue parole e la data. Le domande aperte delle figlie salgono al master, che risolve ciò che può e ti chiede il resto una volta sola, in un unico blocco. E se scrivi tu nella scheda di una figlia, vale quello che dici tu: la figlia lo esegue e lo riferisce al master.
+
+Con le mod di Claude Code attive, la mod di `session-hub` cura un dettaglio pratico: recapita al master i messaggi a lui destinati anche se nel frattempo è stato rinominato e, se non riesce a consegnarli, li conserva in un outbox.
 
 ## <a id="routing" />5. Scegliere il modello giusto per ogni attività
 
@@ -127,9 +129,9 @@ Per rendere trasparenti queste decisioni, l'agente stampa una riga a ogni avvio 
 
 Può capitare che un subagent integrato parta senza un modello specificato. In quel caso interviene un **judge**: una singola chiamata a un modello veloce che classifica al volo il compito e assegna livello, effort e classe di attività.
 
-Se il router o il judge incontrano un errore, l'avvio prosegue comunque senza modifiche. È una scelta progettuale voluta e speculare tra i due plugin:
+Se il router o il judge incontrano un errore, l'avvio prosegue comunque senza modifiche. Per i due plugin è una scelta progettuale diversa e voluta:
 
-- `session-hub` (**scope guard**) **nel dubbio blocca**, perché un controllo di sicurezza che lascia passare una scrittura indesiderata è molto peggio di un blocco precauzionale.
+- `session-hub` **tiene le sessioni figlie per prompt, non per blocchi**: nessun hook rifiuta una chiamata o un messaggio, perché le regole chiare e un master che guida servono più di un blocco che non copre la shell.
 - `model-router` **in caso di errore lascia passare**, perché un router che blocca il lavoro è peggio di uno che, per una volta, non interviene.
 
 ## <a id="measurement" />6. Misurare per non andare a intuito
@@ -155,12 +157,12 @@ I dati sono salvati in locale nella tua cartella di configurazione di Claude Cod
 | Termine                               | Significato                                                                                                                                                                      |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Hub**                               | La cartella che raccoglie più repository git, ciascuno con le proprie istruzioni, skill e agenti.                                                                                |
-| **Master**                            | La sessione aperta nella radice dell'hub. Coordina il lavoro e non scrive mai nel repository di una sessione figlia.                                                             |
+| **Master**                            | La sessione aperta nella radice dell'hub. Coordina il lavoro, guida le sessioni figlie con le tue istruzioni e non scrive mai nel loro repository.                              |
 | **Sessione figlia**                   | Una sessione completa di Claude Code avviata dal master dentro un repository (o un suo worktree), così da caricare le regole di quel progetto.                                   |
 | **Handoff**                           | La scheda iniziale che il master prepara per ogni sessione figlia: ruolo, obiettivo, scope, riferimenti, sessioni sorelle, regole per i messaggi e primo passo.                  |
-| **Radice di scrittura**               | L'unica cartella in cui una sessione figlia può creare e modificare file.                                                                                                        |
+| **Radice di scrittura**               | L'unica cartella in cui una sessione figlia modifica file; può leggere anche altrove.                                                                                                        |
 | **Registro delle sessioni figlie**    | Un file JSON gestito dal master fuori dall'hub, che tiene traccia di ogni sessione figlia attiva.                                                                                |
-| **Scope guard**                       | L'hook che blocca qualsiasi modifica ai file di una sessione figlia fuori dalla sua radice di scrittura; se non riesce a decidere, nel dubbio blocca.                            |
+| **Azioni riservate**                  | Le azioni che una sessione figlia compie solo se un'istruzione del master le nomina: cancellare un branch o un tag remoto, riscrivere la storia pubblicata, cambiare le impostazioni. |
 | **Mod**                               | Un modulo caricato da un plugin in Claude Code per modificarne interfaccia o comportamento (pannelli, comandi, hook sugli strumenti). Richiede che le mod siano attive.          |
 | **Griglia**                           | L'insieme di regole usato da `model-router` per scegliere il livello del modello e il livello di effort.                                                                           |
 | **Classe di attività**                | Una delle sei etichette fisse che descrivono il tipo di lavoro, come `read-search` o `review-debug`.                                                                             |

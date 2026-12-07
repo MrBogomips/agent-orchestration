@@ -18,9 +18,9 @@ search first). If its description or parameters differ from these, follow the to
 | permission mode | the mode the children inherit, when the tool takes one (see [hub-config.md](../hub-config.md)) |
 
 **No role variables.** The tool takes no environment, so the `SESSION_HUB_*` variables cannot be set: the
-child's role comes only from its handoff, and the `session-hub-scope-guard` hook is **inactive** in it. Say so
-in the report, in one line, and offer Herdr, tmux or a terminal when one is available and the user wants the
-guard. The handoff keeps its *Session*, *Scope* and *Messages* parts, which still hold as prose.
+child's role comes only from its first prompt and its handoff, with no scope line and no handoff hook. Say so in
+the report, in one line. The handoff keeps its *Session*, *Scope* and *Messages* parts, as for every child. The
+master/child grant in the first prompt was not tested on the desktop app.
 
 - The tool accepts `cwd` only for a place the user named: the user's request naming the repository, or the hub
   configuration listing it, is that naming. The app may ask the user to confirm or trust the folder.
