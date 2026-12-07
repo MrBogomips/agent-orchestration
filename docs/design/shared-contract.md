@@ -77,17 +77,19 @@ so these names are fixed.
 | `SESSION_HUB_MASTER` | the master's session name when the child started |
 | `SESSION_HUB_MASTER_REF` | the master's ref in `ListAgents` when the child started; optional |
 | `SESSION_HUB_MASTER_SESSION_ID` | the master's session id (`CLAUDE_CODE_SESSION_ID` in its shell); optional |
-| `SESSION_HUB_SCOPE_ROOT` | absolute path of the write root |
+| `SESSION_HUB_SCOPE_ROOT` | absolute path of the write root: where the child changes files, by its prompt (no guard checks it) |
 | `SESSION_HUB_HANDOFF` | absolute path of the handoff file |
 | `SESSION_HUB_REGISTRY` | absolute path of the children record (read-only for a child; its outbox is next to it) |
-| `SESSION_HUB_GUARDS` | `on` or `off`, from the hub's `Guards` key; absent means `on` |
 
 They reach the child's classic hooks in `--bg`, tmux and Herdr panes (S4; in Herdr through `tab create` / `pane split
 --env`). The desktop app starts sessions through a tool that takes no environment and was not tested: there the
-role has to come from the handoff file, and the scope guard is inactive, which `spawn` must say in its report.
+role has to come from the handoff file.
+
+From session-hub 1.0 no hook refuses a child's write or message: the child holds its scope and follows its
+master by its prompt. `SESSION_HUB_GUARDS` is gone; a session that still has it is unaffected.
 
 A session's name can change while it runs (`/rename`, a title hook, Remote Control), and its ref changes when it
-restarts; its session id changes with neither. A child's send guard therefore takes the master as the session
+restarts; its session id changes with neither. A child's routing to its master therefore takes the master as the session
 with that id when `SESSION_HUB_MASTER_SESSION_ID` is set, and the two other values tell which recipient the model
 meant by the master. A child started without the id is tied to the master's name, as before.
 
@@ -96,7 +98,7 @@ meant by the master. A child started without the id is tied to the master's name
 - One mod per plugin, named like the plugin.
 - Commands: `/session-hub`, `/model-router`.
 - Hooks, log lines, block messages, state files and environment variables start with the plugin's name:
-  `session-hub-scope-guard`, `[session-hub] …`, `SESSION_HUB_*`, `~/.claude/model-router/`.
+  `session-hub handoff`, `[session-hub] …`, `SESSION_HUB_*`, `~/.claude/model-router/`.
 - Plugin names do not start with `claude-` or `anthropic-` (marketplace rule).
 
 ## State on disk
