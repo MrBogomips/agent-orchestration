@@ -3,10 +3,12 @@ name: dispatch
 description: >-
   Master side of a session hub (a folder holding several git repositories): decides how each repository a piece
   of work touches is handled (master reads it, a read-only subagent, a read-only or writing child, or a message
-  to a running child), routes out-of-scope requests from children, and keeps master-only duties. Use in a master
-  session opened at a hub's root (its instruction file has a `## Child sessions` section, or the user is
-  coordinating child sessions) when a task touches one or more of its repositories; when a message starting with
-  `[<task> <repo>]` arrives from a child; or when the user asks for the status of the children. Not for ordinary
+  to a running child), relays the user's decisions to the children it controls, routes out-of-scope requests from
+  children, and keeps master-only duties. Use in a master session opened at a hub's root (its instruction file has
+  a `## Child sessions` section, or the user is coordinating child sessions) when a task touches one or more of its
+  repositories; when a message starting with `[<task> <repo>]` arrives from a child; when the user approves or
+  decides something for one or more children (plans, merges, tags, "unblock all the children"); or when the user
+  asks for the status of the children. Not for ordinary
   edits in a single repository or in a folder that only happens to contain submodules.
 ---
 

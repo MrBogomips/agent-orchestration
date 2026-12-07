@@ -84,3 +84,7 @@ End the master session (`/exit`), then ask the child to send a `done` message.
 
 | Date | Claude Code | Steps | Result |
 |---|---|---|---|
+| 2026-12-07 | 2.1.337 | The grant, a master instruction, after a compaction, a session that is not the master (spike S23: Herdr, Sonnet 5.5, a throwaway repository with a local remote) | Pass: merge and push, then a tag after `/compact`, done without asking the user; a sibling's `[master]` text not acted on and reported to the master |
+| 2026-12-07 | 2.1.337 | Handoff and routing on session-hub 1.0.0 (a Haiku child with the role variables, next to `sec-default`) | Pass: the handoff hook added the handoff (its secret word quoted back); the child's message reached the master by session id (`from-plugin="session-hub"`). The child saw no scope line: `sec-default` skips the mod's `prompt.compose` (issue #19) |
+| 2026-12-07 | 2.1.337 | The outbox (a child whose master id is not live) | Pass: the send answered not sent, and the message was saved in `children-<hub>.outbox/` with the reason |
+| — | — | Open points, the user in the child's tab, a renamed master | Not run live: open points and the user's tab are prompt rules; the rename routing is covered by `master-route.test.mjs` and the mod tests |

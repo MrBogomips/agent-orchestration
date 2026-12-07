@@ -3,6 +3,24 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 1.0.1
+
+2026-12-07
+
+### Changed
+
+- `dispatch` also triggers when the user approves or decides something for the children (plans, merges, tags,
+  "unblock all the children"), so the master relays it instead of sending the user to each child (issue #117).
+
+### Documentation
+
+- `docs/architecture.md` follows an independent review against the 1.0 code: the handoff hook and the mod read
+  the role variables (no `PreToolUse` hook), spike S23's result, the outbox in `dispatch` and the panel, `path`
+  takes `--hub` only, the ignored `Scope` and `Guards` keys, and what `shell-words.mjs` and `shell-commands.mjs`
+  are still for.
+- The master/child scenario records its runs: spike S23, a live child on 1.0.0 (handoff hook and routing by
+  session id) and the outbox.
+
 ## session-hub 1.0.0
 
 2026-12-07
