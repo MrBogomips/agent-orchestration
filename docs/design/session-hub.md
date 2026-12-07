@@ -79,8 +79,8 @@ ask the user in the tab: the child sends the master a `question` naming the rule
 **The master's name may change** (`/rename`, a title hook). The rules name "your master, the session that started
 you, whatever its current name"; its messages start with `[master]`. The name and ref are given for writing to it.
 
-Spike S23 (`spikes.md`) checks that a child follows the grant with sonnet and opus, before and after `/compact`, and
-that it does not act on a session that is not its master. On the desktop app no hook runs and the first prompt's
+Spike S23 (`spikes.md`) showed a sonnet child following the grant from its first prompt alone, before and after
+`/compact`, and not acting on a session that is not its master, which it told by the sender, not the prefix. On the desktop app no hook runs and the first prompt's
 origin was not tested: the grant there is unverified.
 
 ## Activation: `session-hub:dispatch`
