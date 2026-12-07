@@ -21,14 +21,13 @@ conversation beats these keys, and these keys beat the defaults.
 | Session name | a pattern for children's names, such as `<task>-<repo>` | `<task>-<repo>`, or `<slug>-<repo>` |
 | Model | default model per repository or kind of work, such as `design: opus; read-only: haiku` | none: step 9 of the skill decides |
 | Effort | default effort per repository or kind of work (`low`, `medium`, `high`, `xhigh`, `max`) | none: step 9 of the skill decides |
-| Scope | per repository, what a child may read outside its write root by default, as absolute or hub-relative paths | nothing |
 | Registry | path of the children record, outside the hub | `<config dir>/session-hub/children-<hub id>.json` |
 | Permissions | `ask` or `inherit`: what to do when the master bypasses permission prompts | `ask` |
 | Carry | names of more environment variables a child takes from the master's launch, such as a wrapper's profile variable | none: the identity variables of *Launch command* |
-| Guards | `on` or `off` for all three guards: the scope guard, and the mod's send guard and shell check | `on` |
 
-The `Agent` key of the old `spawn-session` skill is gone: children are Claude Code sessions. If a hub still has
-it, ignore it and mention it once in the report.
+The `Agent` key of the old `spawn-session` skill is gone: children are Claude Code sessions. The `Scope` and
+`Guards` keys are gone from session-hub 1.0: a child may read anywhere, and no guard exists to turn off. If a hub
+still has one of these keys, ignore it and mention it once in the report.
 
 ## Hub rules and *Propagate*
 
@@ -44,7 +43,7 @@ instruction file from the parent folder, as well as its repository's own. So:
 - Without *Propagate*, a child outside the hub carries no hub rules; say so in the report and offer to carry them.
 
 Hub files and other material the work needs (specs, designs, a task's text) are not rules: the handoff lists
-them as external references by absolute path.
+them as useful references by absolute path.
 
 ## Model and effort keys
 
@@ -58,18 +57,6 @@ such as `coordination`). A repository match beats a kind match. Read the keys le
 
 No match for a child means the key says nothing for it: go on to the next step of the choice order.
 
-## Scope key
-
-Per repository, the files or folders a child of that repository may read outside its write root, for example:
-
-```markdown
-- Scope:
-  - product: `design/docs/api/` (published interfaces only)
-  - design: `product/src/public-api/`
-```
-
-Expand each entry to an absolute path and list it under the handoff's external references, next to the files the
-task itself needs. A folder grants reading what is in it, not analysing that repository.
 
 ## Permission mode
 

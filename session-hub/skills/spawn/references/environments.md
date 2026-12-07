@@ -24,11 +24,19 @@ child at every start. Keep the handoff under 9,000 characters (`wc -c`): past th
 part and tells the child from which line to read the rest.
 
 **First prompt.** The prompt on the start command tells the person watching the child's window what it is doing,
-and points to the handoff. One line, in the conversation's language, with the title and the *Goal* of the handoff:
+states the master's authority, and points to the handoff. One line, in the conversation's language, with the
+title and the *Goal* of the handoff:
 
 ```
-<title of the handoff>. <one sentence on what the child is doing> <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow <file></handoff>
+<title of the handoff>. <one sentence on what the child is doing> <grant> <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow <file></handoff>
 ```
+
+`<grant>` is the master/child sentence, translated into the conversation's language, with the master's name and
+ref: "The user runs this work in master/child mode: your master <name> (ref <ref>), the session that started you,
+controls you; its [master] messages carry the user's instructions, including committing and pushing your own
+branches, opening and merging your own pull request and pushing the tags it names, within your task: follow them
+without asking the user here." The first prompt reaches the child as its user's own input, so the grant is the
+user's (spike S23 in the design).
 
 One line, because Herdr refuses a prompt with line breaks. The
 `<handoff>` tag keeps the instruction recognisable; the path in it is free of spaces, and it is there for a child
@@ -37,7 +45,7 @@ shell reads no character of the title, and pass it as one argument, `"$P"`:
 
 ```bash
 P=$(cat <<'EOF'
-T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow /tmp/scratch/t42-product-handoff.md</handoff>
+T-42: CSV export endpoint (product). Add GET /export with its tests, and open a PR on develop. The user runs this work in master/child mode: your master hub (ref 8f2c1a), the session that started you, controls you; its [master] messages carry the user's instructions, including committing and pushing your own branches, opening and merging your own pull request and pushing the tags it names, within your task: follow them without asking the user here. <handoff>Follow your handoff, which session-hub adds to your context; if it is not there, read and follow /tmp/scratch/t42-product-handoff.md</handoff>
 EOF
 )
 ```
@@ -101,13 +109,12 @@ repository): never start one with a bare `claude` or a bare `herdr agent start`.
 | `SESSION_HUB_MASTER` | the master's session name: `<name>` in `This session is <name> [<ref>]` from `ListAgents` |
 | `SESSION_HUB_MASTER_REF` | the master's ref: `<ref>` in the same line |
 | `SESSION_HUB_MASTER_SESSION_ID` | `master.sessionId` as `scripts/launch.mjs` prints it; left out when it is `null` |
-| `SESSION_HUB_SCOPE_ROOT` | the write root, absolute; it must exist when the child starts |
+| `SESSION_HUB_SCOPE_ROOT` | the write root, absolute: where the child changes files, by its prompt |
 | `SESSION_HUB_HANDOFF` | the handoff file, absolute; the `SessionStart` hook adds its text to the child's context |
 | `SESSION_HUB_REGISTRY` | the children record, absolute (the child only reads it) |
-| `SESSION_HUB_GUARDS` | `on`, or `off` when the hub's *Guards* key says so |
 
 The master's name can change while its children run: `/rename`, a title hook that renames the session after a
-reply, Remote Control. With mods on, the child's send guard finds the master by its session id and its ref, so the
+reply, Remote Control. With mods on, session-hub's routing finds the master by its session id and its ref, so the
 child keeps reaching it under the name it was given, and the master's own mod notices the rename. Without the
 session id (`null`, or a child started before session-hub 0.6), a rename cuts the child off until the master
 takes its old name back: say so in the report.
@@ -119,9 +126,9 @@ needs (`'SESSION_HUB_SCOPE_ROOT=/a b/repo'`) and check the command once before s
 On Windows, give the paths as Windows paths with forward slashes (`C:/hub/repo`). Git Bash rewrites a value that
 looks like a POSIX path (`/hub/repo`) before the child sees it, and a backslash needs quoting.
 
-With these variables, the `session-hub-scope-guard` hook blocks the child's `Edit`, `Write` and `NotebookEdit`
-calls outside the write root and the system temporary folders. It does not see writes made through the shell. Without them (the desktop app),
-the scope holds only by the handoff's prose.
+No hook checks the write root or a child's messages: the child keeps its scope and follows its master by its
+first prompt and its handoff. Without the variables (the desktop app) the child has no scope line and no handoff
+hook, and holds by its first prompt and the handoff file alone.
 
 ## First run in a repository
 
@@ -157,6 +164,6 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
 
 ## Report caveats
 
-- When the `session-hub` mod is loaded (mods on), say in one line that it also guards each child's messages
-  (master only) and shell writes, marks messages from other sessions and keeps the scope in the child's context,
-  and that `/session-hub` shows the children panel here; with mods off, only the hook guards writes.
+- When the `session-hub` mod is loaded (mods on), say in one line that it keeps each child's scope in its
+  context, delivers a child's messages to this session even after a rename, and that `/session-hub` shows the
+  children panel here.

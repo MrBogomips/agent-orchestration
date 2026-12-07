@@ -1,7 +1,7 @@
 # Terminal
 
 ```bash
-cd <dir> && env SESSION_HUB_ROLE=child SESSION_HUB_MASTER=<master> SESSION_HUB_MASTER_REF=<ref> SESSION_HUB_MASTER_SESSION_ID=<id> SESSION_HUB_SCOPE_ROOT=<root> SESSION_HUB_HANDOFF=<file> SESSION_HUB_REGISTRY=<record> SESSION_HUB_GUARDS=<on|off> claude --bg <carried flags> <child flags> -- "$P"
+cd <dir> && env SESSION_HUB_ROLE=child SESSION_HUB_MASTER=<master> SESSION_HUB_MASTER_REF=<ref> SESSION_HUB_MASTER_SESSION_ID=<id> SESSION_HUB_SCOPE_ROOT=<root> SESSION_HUB_HANDOFF=<file> SESSION_HUB_REGISTRY=<record> claude --bg <carried flags> <child flags> -- "$P"
 ```
 
 `"$P"` is the first prompt (*First prompt* in [environments.md](../environments.md)), built by a `P=…` heredoc in
