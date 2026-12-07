@@ -58,28 +58,42 @@ test('a send to the master with a ref goes to the bare name', async ($, on) => {
   expect(seen).toEqual(['hub'])
 })
 
-test('a child may not message a sibling; the reason points to the master', async ($, on) => {
-  engine(on, CHILD_ENV)
-  const sent = await $.session.send({ to: 't43-docs', text: 'hello', origin: { kind: 'model' } })
-  expect(sent.isDelivered).toBe(false)
-  expect(sent.reason).toMatch(/may message only its master, "hub"/)
+test('a message from a child to a sibling passes through unchanged, never refused', async ($, on) => {
+  const seen: string[] = []
+  engine(on, CHILD_ENV, '/w/repo', false, seen)
+  expect(await $.session.send({ to: 't43-docs', text: 'hello', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['t43-docs'])
 })
 
-test('with guards off a child may message anyone; a session with no role too', async ($, on) => {
-  engine(on, { ...CHILD_ENV, SESSION_HUB_GUARDS: 'off' })
+test('a child with no SESSION_HUB_MASTER sends as written', async ($, on) => {
+  const seen: string[] = []
+  engine(on, { ...CHILD_ENV, SESSION_HUB_MASTER: '' }, '/w/repo', false, seen)
+  expect(await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['hub'])
+})
+
+test('an unknown SESSION_HUB_ROLE is no role: sends go as written, and the start says so in the debug log', async ($, on) => {
+  const seen: string[] = []
+  const logs: string[] = []
+  engine(on, { ...CHILD_ENV, SESSION_HUB_ROLE: 'chlid' }, '/w/repo', false, seen)
+  on('ui.log', (_, e) => (logs.push(String(e.text)), { value: undefined }) as never)
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: 'no record', isStdoutTruncated: false, isStderrTruncated: false } }))
+  await $.session.start({ cwd: '/w/repo', surface: 'terminal', isInteractive: true })
   expect(await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['t43-docs'])
+  expect(logs.some((line) => /SESSION_HUB_ROLE has an unknown value \(chlid\)/.test(line))).toBe(true)
 })
 
-test('a session with no role is left alone by the send guard', async ($, on) => {
+test('a session with no role is left alone by the master route', async ($, on) => {
   engine(on, {})
   expect(await $.session.send({ to: 'anyone', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
 })
 
-test('the send guard fails closed when it cannot read the role', async ($, on) => {
-  engine(on, CHILD_ENV, '/w/repo', true)
-  const sent = await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })
-  expect(sent.isDelivered).toBe(false)
-  expect(sent.reason).toMatch(/send guard failed/)
+test('an error inside the master route sends the message as written, never refused', async ($, on) => {
+  const seen: string[] = []
+  engine(on, CHILD_ENV, '/w/repo', true, seen)
+  expect(await $.session.send({ to: 'hub', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(seen).toEqual(['hub'])
 })
 
 // A child pinned to its master by ref and session id (#97): `hub` [0d9bc5] renamed to `CTX-Reviewing`.
@@ -114,14 +128,14 @@ test('after the master is renamed, the stale name reaches it by session id', asy
   expect(world.tried[0]).not.toBe('hub')
 })
 
-test('the new name, or the bare ref, also reaches the master; a sibling stays refused, naming both names', async ($, on) => {
-  pinnedChild(on, [], true)
+test('the new name, or the bare ref, also reaches the master; a sibling gets the engine answer, unchanged', async ($, on) => {
+  const world = pinnedChild(on, ['t43-docs'], true)
   for (const to of ['CTX-Reviewing', 'CTX-Reviewing [0d9bc5]', '0d9bc5']) {
     expect(await $.session.send({ to, text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
   }
-  const refused = await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })
-  expect(refused.isDelivered).toBe(false)
-  expect(refused.reason).toMatch(/"hub" \(now named "CTX-Reviewing"\)/)
+  expect(await $.session.send({ to: 't43-docs', text: 'x', origin: { kind: 'model' } })).toEqual({ isDelivered: true })
+  expect(world.tried.at(-1)).toBe('t43-docs')
+  expect(world.writes.length).toBe(0)
 })
 
 test('when the session id is not live, the message goes to the master current name', async ($, on) => {
@@ -165,6 +179,8 @@ test('the scope line is a session section with the role and the scope', async ($
   expect(last.scope).toBe('session')
   expect(last.text).toMatch(/child of the master session "hub"/)
   expect(last.text).toMatch(/\/w\/repo/)
+  expect(last.text).toMatch(/start with \[master\] and carry the user.s instructions/)
+  expect(last.text).not.toMatch(/never authorization/)
 })
 
 test('a session with no role gets no scope line', async ($, on) => {
@@ -286,6 +302,14 @@ test('a Bash call that starts no child, or one in a child session, draws only it
   const ui = await $.ui.mount({ ...bashRow('tu2', 'git status'), surface: 'terminal' } as never)
   expect(await ui.find({ type: 'Text', text: /🔀/ })).toBeUndefined()
   expect(JSON.stringify(await ui.drawn())).toMatch(/^\{"type":"engine","ref":\d+\}$/)
+})
+
+test('a Bash call runs once, even when the role cannot be read after it', async ($, on) => {
+  let runs = 0
+  engine(on, {}, '/hub', true)
+  on('tool.call', () => (runs += 1, { result: {} }))
+  await $.tool.call({ tool: 'Bash', command: CHILD_START, tool_use_id: 'tu9' } as never)
+  expect(runs).toBe(1)
 })
 
 test('a child session gets no start line, even for a launch command', async ($, on) => {
@@ -414,7 +438,7 @@ test('a master renamed while children run says so once, and that its pinned chil
   await $.command.run(RUN)
   await $.command.run(RUN)
   const notices = world.logs.filter((line) => /renamed/.test(line))
-  expect(notices).toEqual(['[session-hub] This session was renamed from "hub-a8" to "CTX-Reviewing" while 2 children run. They still reach it: their send guard finds this session by its id, whatever its name.'])
+  expect(notices).toEqual(['[session-hub] This session was renamed from "hub-a8" to "CTX-Reviewing" while 2 children run. They still reach it: session-hub\'s routing finds this session by its id, whatever its name.'])
 })
 
 test('a master renamed with children not pinned to its id gives the way back', async ($, on) => {
@@ -706,7 +730,8 @@ test('in a child the card gives its role and where it writes, by base name; the 
   expect(out.text?.startsWith('**Session hub** · child of hub')).toBe(true)
   const ui = await $.ui.mount({ ...cardRow(out), surface: 'desktop' })
   const texts = await textsOf(ui)
-  for (const text of ['Child of hub', 'repo', 't42.md', 'On']) expect(texts.includes(text)).toBe(true)
+  for (const text of ['Child of hub', 'repo', 't42.md']) expect(texts.includes(text)).toBe(true)
+  expect(texts.some((text) => /guard/i.test(text))).toBe(false)
   await ui.unmount()
   const terminal = await $.ui.mount({ ...cardRow(out), surface: 'terminal' })
   expect(await terminal.find({ type: 'Select' })).toBeUndefined()

@@ -76,7 +76,6 @@ export function statusCounts(children) {
 
 function summaryOf({ role, master, children }) {
   if (role?.kind === 'child') return `child of ${role.master ?? 'a master'}`;
-  if (role?.kind === 'invalid') return 'unknown role: guards blocking';
   if (!master?.isMaster) return 'no role';
   const live = children.filter((c) => c.status === 'running' || c.status === 'waiting-user').length;
   return `master · ${plural(children.length, 'child', 'children')}, ${live} live`;
@@ -96,10 +95,9 @@ function roleGrid({ role, master, children, file }) {
   if (role?.kind === 'child') {
     return [
       { label: 'Role', value: `Child of ${role.master ?? '?'}` }, { label: 'Write root', value: baseName(role.scopeRoot) || '–' },
-      { label: 'Handoff', value: baseName(role.handoff) || '–' }, { label: 'Guards', value: role.guardsOff ? 'Off' : 'On' },
+      { label: 'Handoff', value: baseName(role.handoff) || '–' },
     ];
   }
-  if (role?.kind === 'invalid') return [{ label: 'Role', value: 'Unknown value' }, { label: 'Guards', value: 'Blocking writes and messages' }];
   if (!master?.isMaster) return null;
   const repos = new Set(children.map((c) => c.repo).filter(isText));
   return [

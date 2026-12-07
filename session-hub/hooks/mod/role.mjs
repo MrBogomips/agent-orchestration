@@ -1,7 +1,7 @@
 // The session's role, read from the SESSION_HUB_* variables set on the launch command.
-// Pure: the mod passes the values it read with $.env.get. Same rules as the classic scope guard: the role value is
-// read without regard to case or surrounding spaces, `none` and `master` are not a child, an unknown value is
-// invalid and keeps the guards on (they fail closed), and `SESSION_HUB_GUARDS=off` turns the guards off.
+// Pure: the mod passes the values it read with $.env.get. The role value is read without regard to case or
+// surrounding spaces. `child` is a child; anything else is no role: `none`, `master` and an empty value plainly, an
+// unknown value keeping it in `raw` so that the mod can log it.
 
 const INACTIVE_ROLES = Object.freeze(['', 'none', 'master']);
 
@@ -13,20 +13,16 @@ const trimmed = (value) => {
 
 /**
  * @param {{ role?: string, master?: string, masterRef?: string, masterSessionId?: string, scopeRoot?: string,
- *   handoff?: string, registry?: string, guards?: string }} values
- * @returns {Readonly<{ kind: 'none' | 'child' | 'invalid', guarding: boolean, guardsOff: boolean, master?: string,
- *   masterRef?: string, masterSessionId?: string, scopeRoot?: string, handoff?: string, registry?: string,
- *   raw?: string }>}
+ *   handoff?: string, registry?: string }} values
+ * @returns {Readonly<{ kind: 'none' | 'child', master?: string, masterRef?: string, masterSessionId?: string,
+ *   scopeRoot?: string, handoff?: string, registry?: string, raw?: string }>}
  */
 export function readRole(values) {
-  const guardsOff = normalize(values.guards) === 'off';
   const role = normalize(values.role);
-  if (INACTIVE_ROLES.includes(role)) return Object.freeze({ kind: 'none', guarding: false, guardsOff });
-  const kind = role === 'child' ? 'child' : 'invalid';
+  if (INACTIVE_ROLES.includes(role)) return Object.freeze({ kind: 'none' });
+  if (role !== 'child') return Object.freeze({ kind: 'none', raw: String(values.role) });
   return Object.freeze({
-    kind,
-    guarding: !guardsOff,
-    guardsOff,
+    kind: 'child',
     master: trimmed(values.master),
     masterRef: trimmed(values.masterRef),
     masterSessionId: trimmed(values.masterSessionId),

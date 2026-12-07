@@ -47,7 +47,7 @@ export function renameNotice({ record, current, sessionId }) {
   if (recorded.sessionId && recorded.sessionId === sessionId) {
     return {
       name: current.name,
-      text: `${head} They still reach it: their send guard finds this session by its id, whatever its name.`,
+      text: `${head} They still reach it: session-hub's routing finds this session by its id, whatever its name.`,
     };
   }
   return {

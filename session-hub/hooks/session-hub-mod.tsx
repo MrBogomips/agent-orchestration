@@ -1,15 +1,14 @@
 // The session-hub mod: the engine glue around the pure modules in ./mod.
 //
-// In a child: the send guard (session.send), which delivers a message for the master by its session id and keeps it
-// in the outbox when the master cannot be reached, and the scope line (prompt.compose, prompt.submit). In a master:
-// the children panel
-// (drawn by ./children-pane.tsx, with the action that opens the children record), the
-// start line under a Bash call that starts children (ui.render ToolUse), the notice of a rename while children run,
-// and the scope line. In every session: the
-// /session-hub command: on the desktop app one card in the transcript (./hub-card.tsx), the children panel and the
-// table in a terminal. A child that runs under another configuration folder than its master says so
-// (./mod/identity.mjs). In the terminal the panel and the start line use the look shared with model-router
-// (./mod/look.mjs). The send guard fails closed; the panel and the start line never block anything.
+// In a child: the master route (session.send), which delivers a message for the master by its session id and keeps
+// it in the outbox when the master cannot be reached, and passes every other message through; and the scope line
+// (prompt.compose, prompt.submit). In a master: the children panel (drawn by ./children-pane.tsx, with the action that
+// opens the children record), the start line under a Bash call that starts children (ui.render ToolUse), the notice
+// of a rename while children run, and the scope line. In every session: the /session-hub command: on the desktop app
+// one card in the transcript (./hub-card.tsx), the children panel and the table in a terminal. A child that runs
+// under another configuration folder than its master says so (./mod/identity.mjs). In the terminal the panel and the
+// start line use the look shared with model-router (./mod/look.mjs). Nothing here refuses a tool call or a message:
+// an error leaves the request as it was.
 
 import { atom, memberOf, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderElement, RenderInputOf, RenderSurface } from 'claude-code'
@@ -26,7 +25,7 @@ import { childStarts, isSessionStartTool, startLineSegments, startLogText, toolS
 import type { ChildStart } from './mod/start-line.mjs'
 import { readRole } from './mod/role.mjs'
 import { SECTION_ID, roleSummary, scopeSection } from './mod/scope-line.mjs'
-import { judgeSend } from './mod/send-guard.mjs'
+import { routeSend } from './mod/master-route.mjs'
 import { childrenPane, segmentProps } from './children-pane'
 import type { Segment } from './children-pane'
 import { hasHubCard, openHubCard, renderHubCard } from './hub-card'
@@ -134,7 +133,6 @@ async function loadRole($: $): Promise<Role> {
     scopeRoot: await $.env.get('SESSION_HUB_SCOPE_ROOT'),
     handoff: await $.env.get('SESSION_HUB_HANDOFF'),
     registry: await $.env.get('SESSION_HUB_REGISTRY'),
-    guards: await $.env.get('SESSION_HUB_GUARDS'),
   })
 }
 
@@ -388,6 +386,9 @@ export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     const role = await loadRole($)
+    if (role.kind === 'none' && role.raw !== undefined) {
+      $.ui.log(`[session-hub] SESSION_HUB_ROLE has an unknown value (${role.raw.slice(0, 40)}): this session has no role.`, { to: 'debug' })
+    }
     if (role.kind === 'none') await detectMaster($, e.cwd)
     const mismatch = await loadMismatch($, role)
     if (mismatch) $.ui.log(mismatchText(mismatch))
@@ -407,14 +408,12 @@ export const register: Register = (on) => {
 
   on('session.send', async ($, e, next) => {
     const role = await loadRole($)
-    if (!role.guarding) return next(e)
-    const agents = await $.agent.list().catch(() => [])
+    if (role.kind !== 'child') return next(e)
     // The live list tells the master's current name from its ref; without a ref there is nothing to look up.
     const live = role.masterRef ? liveRows(await readListing($)) : undefined
-    const verdict = judgeSend({ role, to: e.to, agentId: e.agentId, agents, live })
-    if (!verdict.deliver) return { isDelivered: false, reason: verdict.reason }
+    const verdict = routeSend({ role, to: e.to, live })
     if (!verdict.toMaster) return next(e)
-    // By session id first: it reaches the master whatever its name. Then by the name the guard chose, if any (the
+    // By session id first: it reaches the master whatever its name. Then by the name the route chose, if any (the
     // master's current name, or without the id the name the child was given). A message neither reaches goes to the
     // outbox, never lost; a failed route never throws past here, so nothing is sent twice.
     const failed = (error: unknown) => ({ isDelivered: false as const, reason: reasonOf(error) })
@@ -435,12 +434,9 @@ export const register: Register = (on) => {
     if (next.called) {
       return { isDelivered: false as const, reason: `[session-hub] The message could not be sent: ${next.error?.message?.slice(0, 200) ?? 'unknown error'}. Tell the user.` }
     }
-    const role = await loadRole($).catch(() => undefined)
-    if (role?.guarding === false) return next(e)
-    return {
-      isDelivered: false as const,
-      reason: '[session-hub] The send guard failed, and a guard that cannot evaluate does not let a message pass. Tell the user.',
-    }
+    // The route failed before the engine had the message: it goes as the model wrote it, never refused.
+    $.ui.log(`[session-hub] master route: ${next.error?.message?.slice(0, 200) ?? next.error?.kind ?? 'unknown error'}`, { to: 'debug' })
+    return next(e)
   })
 
   // In a session with no role, a Bash call that starts children gets its start line, and a call to the registry
