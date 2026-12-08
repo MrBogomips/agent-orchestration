@@ -18,7 +18,11 @@ on:
       - '*/.claude-plugin/plugin.json'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
-
+    inputs:
+      update_harness:
+        description: "Update @mrbogomips/* packages before building"
+        type: boolean
+        default: false
 permissions:
   contents: read
   packages: read
@@ -54,6 +58,11 @@ jobs:
 
       - name: Install the site and the harness packages
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update @mrbogomips/* packages
+        if: github.event_name == 'workflow_dispatch' && inputs.update_harness
+        run: pnpm update --latest '@mrbogomips/*'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
