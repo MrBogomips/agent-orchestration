@@ -10,6 +10,7 @@ const repository = fileURLToPath(new URL("..", import.meta.url));
 const REPO_URL = "https://github.com/MrBogomips/agent-orchestration";
 
 export default defineSiteConfig("agent-orchestration", {
+  zoomImages: true,
   valueProposition: {
     en: "two plugins for Claude Code",
     it: "due plugin per Claude Code",
