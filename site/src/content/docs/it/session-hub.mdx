@@ -54,7 +54,7 @@ Per orchestrare le sessioni figlie, `session-hub` riunisce tre skill, un hook, u
 | Nome                      | Tipo    | Cosa fa                                                                                                                                                                                                                                   |
 | ------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `session-hub:dispatch`    | skill   | Lavora lato master. Per ogni repository decide se legge il master, se delega a un subagent o se serve una sessione figlia; gestisce i messaggi in arrivo, ti porta le domande delle figlie in un solo blocco, smista le richieste `out-of-scope` e trattiene i compiti riservati al master. |
-| `session-hub:spawn`       | skill   | Avvia una sessione figlia per repository (app desktop, Herdr, tmux, `claude --bg` o comandi manuali) con scope, modello, effort, variabili di ruolo `SESSION_HUB_*` e file di handoff, poi la inserisce nel registro delle sessioni figlie. |
+| `session-hub:spawn`       | skill   | Avvia una sessione figlia per repository (app desktop, Herdr, tmux, Orca, `claude --bg` o comandi manuali) con scope, modello, effort, variabili di ruolo `SESSION_HUB_*` e file di handoff, poi la inserisce nel registro delle sessioni figlie. |
 | `session-hub:setup`       | skill   | Crea o aggiorna la sezione `## Child sessions` nel file di istruzioni dell'hub, scrivendola solo dopo una tua conferma esplicita.                                                                                                         |
 | Hook dell'handoff         | hook    | Hook `SessionStart`. In una sessione figlia aggiunge il file di handoff al contesto all'avvio, dopo `/clear` e dopo ogni compattazione: la figlia non deve leggerlo e non serve concederle l'accesso alla sua cartella.                   |
 | `scripts/registry.mjs`    | script  | Legge e aggiorna il registro delle sessioni figlie in modo atomico e sicuro.                                                                                                                                                              |
@@ -83,7 +83,7 @@ Ogni chiave è facoltativa, con un ordine di precedenza preciso: ciò che indich
 | `Registry`        | Percorso del registro delle sessioni figlie, fuori dall'hub                                             | `<config dir>/session-hub/children-<hub id>.json`                |
 | `Permissions`     | `ask` oppure `inherit`: cosa fare quando il master salta le richieste di permesso                       | `ask`                                                            |
 | `Carry`           | Nomi di altre variabili d'ambiente che la sessione figlia riprende dall'avvio del master                | Nessuna                                                          |
-| `Environment`     | `auto`, `desktop`, `herdr`, `tmux`, `cli` o `manual`                                                    | `auto`                                                           |
+| `Environment`     | `auto`, `desktop`, `herdr`, `tmux`, `orca`, `cli` o `manual`                                              | `auto`                                                           |
 | `Layout`          | `tabs`, `panes` o `ask`                                                                                 | `ask`                                                            |
 | `Worktrees`       | `repo`, `always` o `never`, per le sessioni figlie che modificano file                                  | `repo`                                                           |
 | `Session name`    | Schema per i nomi delle sessioni figlie                                                                 | `<task>-<repo>`                                                  |
@@ -143,10 +143,13 @@ L'ambiente rilevato determina come viene aperta la sessione figlia:
 | App desktop | È disponibile uno strumento di avvio sessione come `start_session` |
 | Herdr       | `HERDR_ENV` vale `1` e `herdr` è nel `PATH`                        |
 | tmux        | `TMUX` è impostata e `tmux` è nel `PATH`                           |
+| Orca        | `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` o `ORCA_AGENT_SESSION_ID` è impostata |
 | Terminale   | `claude --help` elenca `--bg`                                      |
 | Manuale     | Nessuno dei casi precedenti                                        |
 
-In tutti gli ambienti il perimetro tiene per prompt. Nell'app desktop la figlia non riceve le variabili di ruolo: non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sul file di handoff.
+In tutti gli ambienti il perimetro tiene per prompt. Nell'app desktop e in Orca la figlia non riceve le variabili di ruolo: non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sul file di handoff.
+
+In Orca (una chat o un terminale di Orca, senza Herdr né tmux), ogni figlia è un workspace di Orca sotto quello del master, con una chat Claude Code avviata con `orca agent launch`: compare nella barra laterale di Orca sotto il master. Il primo prompt porta con sé l'handoff per intero e la chat prende il nome della figlia. Le impostazioni dei permessi sono quelle di Orca per i nuovi agenti e non c'è alcuna domanda sul layout. Il master scrive alla figlia con `orca agent send`; la figlia risponde con `SendMessage`. `dispatch` legge lo stato da `orca agent list` e rimuove il workspace (`orca worktree rm`) solo quando il lavoro è concluso, committato, pushato e unito.
 
 In Herdr, `spawn` registra anche il master sul pane di ogni figlia: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, prima dell'avvio della sessione. Uno strumento che raggruppa gli agenti, come herdr-jump, legge così l'albero master–figlie da `herdr agent list` invece di indovinarlo. Se questo passo fallisce, la figlia parte comunque e il master lo segnala.
 
@@ -287,7 +290,7 @@ L'ultima riga della card contiene un link al file del registro. La card più rec
   </TabItem>
 </Tabs>
 
-Quando il master avvia le sessioni figlie con un comando `Bash`, sotto il comando compare una riga per ciascuna figlia, con gli stessi colori (modello, effort e nome), per esempio `⎿ 🔀 opus ▰▰▰▱ high -> t123-product`. La mod legge questi dati dal comando scritto da `spawn`; se il comando non indica né modello né effort, la riga non compare. Nell'app desktop l'indicazione è testuale e più sobria: `Started t123-product on Opus · high`. Una figlia avviata con lo strumento `start_session` dell'app desktop non ha alcuna riga: la nomina già la card di sessione dell'app, sotto la quale non compare ciò che aggiunge una mod.
+Quando il master avvia le sessioni figlie con un comando `Bash`, sotto il comando compare una riga per ciascuna figlia, con gli stessi colori (modello, effort e nome), per esempio `⎿ 🔀 opus ▰▰▰▱ high -> t123-product`. La mod legge questi dati dal comando scritto da `spawn`; se il comando non indica né modello né effort, la riga non compare. Legge anche i comandi `orca worktree create` e `orca agent launch` con `--agent claude`. Nell'app desktop l'indicazione è testuale e più sobria: `Started t123-product on Opus · high`. Una figlia avviata con lo strumento `start_session` dell'app desktop non ha alcuna riga: la nomina già la card di sessione dell'app, sotto la quale non compare ciò che aggiunge una mod.
 
 In una sessione figlia, `/session-hub` produce un output come questo:
 
@@ -334,7 +337,7 @@ node "<plugin folder>/scripts/registry.mjs" read --hub /work/hub
 Prima di portare `session-hub` nel lavoro quotidiano, tieni presenti cinque limiti dell'implementazione attuale:
 
 - **Il perimetro tiene per prompt.** Nessun blocco tecnico: una figlia che ignora le sue regole può scrivere fuori dalla radice di scrittura, e la mod non rifiuta nessun invio.
-- **L'app desktop non riceve le variabili di ruolo.** Il suo strumento di avvio sessione non accetta variabili d'ambiente, quindi una sessione figlia aperta lì non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sull'handoff.
+- **L'app desktop e Orca non ricevono le variabili di ruolo.** Il loro strumento di avvio sessione non accetta variabili d'ambiente, quindi una sessione figlia aperta lì non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sull'handoff.
 - **Senza mod, la rinomina del master può interrompere il recapito.** Il messaggio arriva per nome: se il master è stato rinominato, può non arrivare, e non c'è l'outbox che lo conservi.
 - **Riprendere una sessione figlia richiede le sue variabili.** Se rilanci `claude --resume` senza passare le stesse variabili `SESSION_HUB_*`, la sessione perde il ruolo di figlia.
 - **La fiducia (trust) vale per singolo repository.** Avviare `claude --bg` in un repository annidato dentro un hub già attendibile fallisce con `Workspace not trusted` finché non apri quel repository almeno una volta per confermarlo.

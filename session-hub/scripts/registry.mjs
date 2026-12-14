@@ -268,12 +268,27 @@ const replaceAt = (list, index, item) => list.map((existing, i) => (i === index 
 const withoutKept = (entry) =>
   Object.fromEntries(Object.entries(entry).filter(([key]) => !KEPT_ON_UPSERT.includes(key)));
 
+// An Orca child's ids (skills/spawn/references/environments/orca.md): its chat or terminal agent's session id, its
+// workspace's `<repoId>::<path>`, and its terminal handle when it runs in a terminal.
+const ORCA_IDS = Object.freeze(['sessionId', 'worktreeId', 'terminalHandle']);
+
+function checkOrca(orca) {
+  if (orca === undefined) return;
+  const fine =
+    orca !== null &&
+    typeof orca === 'object' &&
+    !Array.isArray(orca) &&
+    Object.entries(orca).every(([key, value]) => ORCA_IDS.includes(key) && typeof value === 'string' && value !== '');
+  if (!fine) throw new RegistryError(`"orca" must be an object of non-empty strings, with keys among ${ORCA_IDS.join(', ')}`);
+}
+
 export function upsertChild(file, entry, options = {}) {
   if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
     throw new RegistryError('the entry must be a JSON object');
   }
   if (typeof entry.name !== 'string' || entry.name === '') throw new RegistryError('the entry has no name');
   if (entry.status !== undefined) checkStatus(entry.status);
+  checkOrca(entry.orca);
   const now = options.now ?? (() => new Date().toISOString());
   return update(file, options, (record) => {
     const index = record.children.findIndex((child) => child.name === entry.name);
@@ -283,7 +298,10 @@ export function upsertChild(file, entry, options = {}) {
     // A child started again under the name of one that ended is a new child: it gets a fresh entry, not the old
     // one's start time, requests or other fields.
     const restarted = !LIVE_STATUSES.includes(existing.status) && LIVE_STATUSES.includes(entry.status);
-    const next = restarted ? created() : { ...existing, ...withoutKept(entry) };
+    const merged = { ...existing, ...withoutKept(entry) };
+    // The ids arrive one by one (a terminal handle only once the agent reports): merge them, never drop one.
+    if (entry.orca !== undefined) merged.orca = { ...existing.orca, ...entry.orca };
+    const next = restarted ? created() : merged;
     return { ...record, children: replaceAt(record.children, index, next) };
   });
 }

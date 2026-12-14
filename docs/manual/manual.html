@@ -265,7 +265,7 @@ section, shows it, and writes it only when you choose <em>write it</em>. It does
   <tr><td>Registry</td><td>path of the children record, outside the hub</td><td><code>&lt;config dir&gt;/session-hub/children-&lt;hub id&gt;.json</code></td></tr>
   <tr><td>Permissions</td><td><code>ask</code> or <code>inherit</code>: what to do when the master bypasses permission prompts</td><td><code>ask</code></td></tr>
   <tr><td>Carry</td><td>names of more environment variables a child takes from the master's launch</td><td>none</td></tr>
-  <tr><td>Environment</td><td><code>auto</code>, <code>desktop</code>, <code>herdr</code>, <code>tmux</code>, <code>cli</code> or <code>manual</code></td><td><code>auto</code></td></tr>
+  <tr><td>Environment</td><td><code>auto</code>, <code>desktop</code>, <code>herdr</code>, <code>tmux</code>, <code>orca</code>, <code>cli</code> or <code>manual</code></td><td><code>auto</code></td></tr>
   <tr><td>Layout</td><td><code>tabs</code>, <code>panes</code> or <code>ask</code></td><td><code>ask</code></td></tr>
   <tr><td>Worktrees</td><td><code>repo</code>, <code>always</code> or <code>never</code>, for children that edit</td><td><code>repo</code></td></tr>
   <tr><td>Session name</td><td>a pattern for children's names</td><td><code>&lt;task&gt;-&lt;repo&gt;</code></td></tr>
@@ -336,10 +336,12 @@ starts all the children in one <code>spawn</code> call, so that their handoffs n
   <tr><td>Desktop app</td><td>a session-starting tool such as <code>start_session</code> is available</td><td>the tool, with the repository as working folder</td></tr>
   <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, the <code>parent_pane</code> token, then <code>herdr agent start</code></td></tr></tr>
   <tr><td>tmux</td><td><code>TMUX</code> is set and <code>tmux</code> is on <code>PATH</code></td><td>a window or pane running the command, given as arguments</td></tr>
+  <tr><td>Orca</td><td><code>ORCA_CLI_COMMAND</code>, <code>ORCA_TERMINAL_HANDLE</code> or <code>ORCA_AGENT_SESSION_ID</code> is set</td><td>a workspace under the master's (<code>orca worktree create --parent-worktree active</code>), then <code>orca agent launch --agent claude</code> with the first prompt and the whole handoff</td></tr>
   <tr><td>Terminal</td><td><code>claude --help</code> lists <code>--bg</code></td><td><code>claude --bg</code> from the repository</td></tr>
   <tr><td>Manual</td><td>none of the above</td><td>commands and a handoff handed to you</td></tr>
 </table>
-<p>In every environment the boundary holds by the child's prompt. In the desktop app the child gets no role variables: it has no scope line and no handoff hook, and holds by its first prompt and the handoff file.</p>
+<p>In every environment the boundary holds by the child's prompt. In the desktop app and in Orca the child gets no role variables: it has no scope line and no handoff hook, and holds by its first prompt and the handoff file.</p>
+<p>In Orca (a chat or a terminal of Orca, with neither Herdr nor tmux) each child is an Orca workspace under the master's, with a Claude Code chat in it, so it shows in Orca's sidebar under the master. Orca starts the agent itself: the children run in Orca's permission setting for new agents, and there is no layout question. The master writes to a child with <code>orca agent send</code> and follows its turn with <code>orca agent wait</code>; the child answers with <code>SendMessage</code>. Orca's own mail is not used. The record keeps the child's Orca ids (<code>sessionId</code>, <code>worktreeId</code>, <code>terminalHandle</code>), and <code>dispatch</code> reads the child's state from <code>orca agent list</code>. It removes the workspace (<code>orca worktree rm</code>) only when the child is done or abandoned and its work is committed, pushed and merged.</p>
 
 <h3>The launch command</h3>
 <p>A child starts the way the master was started, so that it uses the same account and configuration folder (two
@@ -426,6 +428,12 @@ herdr pane split --current --direction right --cwd /work/hub/product --no-focus 
   --env SESSION_HUB_ROLE=child --env SESSION_HUB_MASTER=hub ...
 herdr pane report-metadata &lt;pane-id&gt; --source session-hub --token parent_pane=$HERDR_PANE_ID
 herdr agent start t42-product --kind claude --pane &lt;pane-id&gt; -- -n t42-product --model sonnet ... -- "$P"
+
+# Orca: the workspace under the master's, then the chat in it, named afterwards
+ORCA="${ORCA_CLI_COMMAND:-${ORCA_CLI_BIN_DIR:+$ORCA_CLI_BIN_DIR/orca}}"; ORCA="${ORCA:-orca}"
+"$ORCA" worktree create --repo path:/work/hub/product --name t42-product --parent-worktree active --json
+"$ORCA" agent launch --agent claude --worktree id:&lt;worktree id&gt; --surface chat --model sonnet --effort medium --prompt "$P" --json
+"$ORCA" chat rename --session &lt;session id&gt; --name t42-product --json
 
 # Terminal: a background session, opened with `claude attach t42-product`
 cd /work/hub/product &amp;&amp; env SESSION_HUB_ROLE=child ... claude --bg -n t42-product --model sonnet ... -- "$P"</code></pre>
@@ -661,7 +669,7 @@ colours: the model, the effort and the child's name, for example
 <code>⎿  🔀 opus   ▰▰▰▱ high   -&gt; t123-product</code>. The mod reads them from the launch command that
 <code>spawn</code> writes (<code>--model</code>, <code>--effort</code> and <code>-n</code> of the <code>claude</code>
 command, also inside <code>tmux send-keys</code>, or the flags after <code>--</code> of <code>herdr agent
-start</code>); a command that names neither model nor effort gets no line. In the Claude desktop app the line is
+start</code>, or Orca's <code>worktree create</code> and <code>agent launch</code> with <code>--agent claude</code>); a command that names neither model nor effort gets no line. In the Claude desktop app the line is
 one quiet line in words, <code>Started t123-product on Opus · high</code>, and a child started with the app's own
 session tool gets no line at all: the app's session card already names it.</p>
 <figure>
@@ -676,7 +684,7 @@ at its path (2.6).</p>
 <ul>
   <li><strong>The boundary holds by the prompt.</strong> No hook blocks a child's write or message: a child that
   ignores its rules can write outside its write root, and the mod refuses no send.</li>
-  <li><strong>The desktop app gets no role variables.</strong> Its session tool takes no environment variables, so a
+  <li><strong>The desktop app and Orca get no role variables.</strong> Their start tools take no environment variables, so a
   child started there has no scope line and no handoff hook: it holds by its first prompt and the handoff file.
   Model and effort on the app's start tool are unverified.</li>
   <li><strong>With mods off, a renamed master can cut a child off.</strong> The child writes to the master's name; if the

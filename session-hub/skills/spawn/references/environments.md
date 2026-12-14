@@ -11,6 +11,7 @@ Read this file, then only the file of the environment chosen in step 5:
 | Claude desktop app | [environments/desktop-app.md](environments/desktop-app.md) |
 | Herdr | [environments/herdr.md](environments/herdr.md) |
 | tmux | [environments/tmux.md](environments/tmux.md) |
+| Orca | [environments/orca.md](environments/orca.md) |
 | Terminal | [environments/terminal.md](environments/terminal.md) |
 | Manual | [environments/manual.md](environments/manual.md) |
 
@@ -144,6 +145,8 @@ them, by keys or otherwise.
 - **`claude --bg`:** it refuses with `Workspace not trusted`. The user runs `claude` once in the repository and
   accepts the trust prompt, then you retry; or start the child in Herdr or tmux, where the prompt shows in the
   child's own window.
+- **Orca:** no trust prompt showed in a new Orca workspace (spike S24). If one does, it is in the child's chat:
+  tell the user, and record the child `waiting-user` with the reason `trust`.
 - **Herdr, tmux, manual:** the trust prompt shows in the child's window. Tell the user which window to answer it
   in. The first prompt is already in the start command and runs after the user's answer. In Herdr, `agent start`
   returns `agent_not_ready` while the dialog is open: that is expected, not a failure. Record the child as
@@ -161,9 +164,15 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
   mode. The `crossSessionInbound` setting (`accept`, `hold`, `refuse`) overrides this; for one background child
   the user can choose `--settings '{"crossSessionInbound":"accept"}'`.
 - A send to a desktop app session reports nothing back when the message is held: silence is not an answer.
+- Orca: the master's `agent send` reaches a child as its user's input; the children answer with `SendMessage`.
+  Orca mail is not used (*Channel* in [environments/orca.md](environments/orca.md)).
 
 ## Report caveats
 
 - When the `session-hub` mod is loaded (mods on), say in one line that it keeps each child's scope in its
   context, delivers a child's messages to this session even after a rename, and that `/session-hub` shows the
-  children panel here.
+  children panel here. Not for desktop app and Orca children, which have no role variables: the mod does not
+  know them as children.
+- Orca: the children have no scope line, no handoff hook and no routing after this session is renamed (the master
+  sends them its new name); they run in Orca's account and permission setting for new agents; their workspaces
+  are where Orca's *Worktree location* puts them, which may be outside the hub.

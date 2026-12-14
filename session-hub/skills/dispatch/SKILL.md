@@ -27,7 +27,8 @@ bare `claude`, `herdr` or `tmux` command instead: it would come up under another
 2. **Children record.** Reconcile it with the live sessions, as `session-hub:spawn` does in its step 3, with
    `reconcile` (commands in *Children record* below). Take the live names from the same sources as
    `session-hub:spawn` step 4 (`ListAgents`, `herdr agent list`, tmux's live panes tagged `@session_hub_child`,
-   the desktop app's linked sessions). They match the record because each child is started with `-n <name>`. If no list could be read,
+   the desktop app's linked sessions, `"$ORCA" agent list --json`). They match the record because each
+   child is started with `-n <name>`, or renamed to it in Orca. If no list could be read,
    skip the reconcile and say so. Report any child that became `lost`.
    Then read the outbox (`outbox`, *Outbox* in `children-record.md`): each message there is one a child could not
    deliver, a final report perhaps. Handle it like a message that just arrived, then remove it.
@@ -78,7 +79,8 @@ approval comment, a merge gate), set its status to `waiting-user`.
 A silent child is not stuck: never chase it, and never poll. Hear each child with `SendMessage` and
 `notify_when_idle: true`. It sends one notice, then ends, so subscribe again after each notice while the child is
 still `running`. It works only for children on this machine. A desktop or remote child sends no notice, so wait
-for its message instead.
+for its message instead. For an Orca chat child, send with `agent send` and hear the end of its turn with `agent wait`
+in the background; an Orca terminal child is heard like a Herdr child (*Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md`).
 
 ## Relaying the user's decisions
 
@@ -116,7 +118,14 @@ goes to the interface's owner, and the decision back to every sibling that uses 
 Asked for the status (also after a compaction, when the conversation lost the details), read the record
 (`registry.mjs read`) after a reconcile, and the outbox, and answer per child: name, repository, status, model and
 effort, last message, open requests, messages waiting in the outbox. The record, the outbox and the live session
-list are the source; the conversation is not.
+list are the source; the conversation is not. For a child with Orca ids, add what
+`"$ORCA" agent list --json` (the CLI resolved as `orca.md` says) reports for its `orca.sessionId`: its state and the start of its last reply.
+
+## Removing a child's workspace
+
+An Orca child's workspace is removed only when the child is `done` or `abandoned`, its work is committed, pushed and
+merged into its base branch, as *Status and cleanup* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md` checks; any check that fails goes to the user.
+Other environments leave their worktrees to the repository's own rules.
 
 ## When this session was renamed
 
@@ -124,7 +133,8 @@ With mods on, the `session-hub` mod says so when this session's name is no longe
 while children run. Children started with this session's id still reach it: nothing to do. When the notice says
 they cannot (started without the id, or before session-hub 0.6), offer the user both ways back, and do neither
 without their answer: take the old name back (`/rename <old name>`, typed by the user), or replace those children
-(*Replacing a child*), after reading their outbox messages. A child that ran before session-hub 0.6 has no outbox:
+(*Replacing a child*), after reading their outbox messages. Children started in Orca carry no session id: send each
+the new name with `agent send`, as *Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md` says. A child that ran before session-hub 0.6 has no outbox:
 its last report is in its transcript, `<config dir>/projects/<cwd slug>/<session id>.jsonl`.
 
 ## Replacing a child
