@@ -462,3 +462,14 @@ describe('command line', () => {
     assert.equal(cli(['read']).status, 1);
   });
 });
+
+test("an Orca child's ids are kept, merged on a later upsert, and checked", () => {
+  const ids = { sessionId: '4bdaff72-11ca-415a-802c-f7c8764576fb', worktreeId: 'repo-1::/Users/me/orca/workspaces/product/t42' };
+  upsertChild(file, entry('t42-product', { orca: ids }), { hub });
+  upsertChild(file, { name: 't42-product', orca: { ...ids, terminalHandle: 'term_abc' } }, { hub });
+  assert.deepEqual(readRecord(file).children[0].orca, { ...ids, terminalHandle: 'term_abc' });
+  for (const bad of [[], 'id', { sessionId: '' }, { sessionId: 3 }, { tabId: 'x' }]) {
+    assert.throws(() => upsertChild(file, entry('t43-product', { orca: bad }), { hub }), RegistryError);
+  }
+  assert.equal(readRecord(file).children.length, 1);
+});

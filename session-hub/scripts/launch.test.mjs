@@ -190,3 +190,16 @@ test('the command refuses a credential in --carry and an unknown option', () => 
     assert.equal(run.stdout, '');
   }
 });
+
+test("a host's stream-json protocol flags (Orca's chat launch) are dropped without doubts", () => {
+  const args = [
+    '--output-format', 'stream-json', '--verbose', '--input-format', 'stream-json',
+    '--permission-prompt-tool=stdio', '--setting-sources=user,project,local', '--include-partial-messages',
+    '--replay-user-messages', '--add-dir=/Users/me/Library/Application', 'Support/orca/x',
+    '--plugin-dir=/Applications/Orca.app/plugin', '--bg-pty-host', '/tmp/cc-daemon-501/x/pty/1.sock',
+  ];
+  const read = readArguments(args, { exact: false });
+  assert.deepEqual(read.unsure, []);
+  assert.deepEqual(read.flags, ['--setting-sources=user,project,local', '--plugin-dir=/Applications/Orca.app/plugin']);
+  assert.deepEqual(read.permission, { bypass: false, flags: [] });
+});

@@ -94,3 +94,22 @@ test('the transcript notice of a start is words only: the model, the effort and 
   assert.equal(startLogText({ name: 'c', model: 'gpt-x', effort: 'odd' }), '🔀 gpt-x · default effort → c');
   for (const start of [{ name: 'c', model: 'opus', effort: 'low' }, { name: 'c', model: 'haiku' }]) assert.ok(!/[▰▱]/.test(startLogText(start)));
 });
+
+test('an Orca start: worktree create or agent launch with --agent claude, by the CLI variable or its path', () => {
+  assert.deepEqual(
+    childStarts('"$ORCA_CLI_COMMAND" worktree create --name t42-product --parent-worktree active --agent claude --model sonnet --effort medium --prompt "$P" --json'),
+    [{ name: 't42-product', model: 'sonnet', effort: 'medium' }],
+  );
+  assert.deepEqual(
+    childStarts('/Applications/Orca.app/Contents/Resources/bin/orca agent launch --agent claude --worktree "$W" --model opus --prompt "$P" --json'),
+    [{ name: 'child', model: 'opus', effort: undefined }],
+  );
+  for (const command of [
+    '"$ORCA_CLI_COMMAND" worktree create --name t1 --agent codex --model gpt-6 --prompt "$P"',
+    '"$ORCA_CLI_COMMAND" worktree create --name t1 --parent-worktree active --json',
+    '"$ORCA_CLI_COMMAND" agent send abc "[master] --model opus"',
+    '"$OTHER" worktree create --name t1 --agent claude --model opus',
+  ]) {
+    assert.deepEqual(childStarts(command), [], command);
+  }
+});

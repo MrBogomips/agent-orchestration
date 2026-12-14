@@ -3,7 +3,8 @@
 // `⎿  🔀 opus   ▰▰▰▱ high   -> <child name>`, drawn like model-router's choose-model line.
 // Pure: reads the launch commands of skills/spawn/references/environments/ with the shell lexer: `claude` after
 // SESSION_HUB_ROLE=child, tmux's new-window or split-window with the command as arguments (or, as before, typed with
-// send-keys -l), and herdr agent start; and the input of the desktop app's start_session call.
+// send-keys -l), herdr agent start, and Orca's worktree create or agent launch with --agent claude; and the input of
+// the desktop app's start_session call.
 
 import { ARROW, ROUTE_ICON, effortParts, modelEffortSegments, modelParts } from './look.mjs';
 import { commandName, stripPrefix } from './shell-commands.mjs';
@@ -13,6 +14,11 @@ const ROLE_CHILD = /^SESSION_HUB_ROLE=child$/i;
 const TMUX_CREATE = Object.freeze(['new-window', 'neww', 'split-window', 'splitw']);
 const NO_EFFORT = 'default';
 const FALLBACK_NAME = 'child';
+// Orca's CLI, as the orca environment runs it: through the variable Orca sets, or by its own path.
+const ORCA_CLI = /^\$\{?ORCA_CLI_COMMAND\}?$/;
+const ORCA_STARTS = Object.freeze(['worktree create', 'agent launch']);
+
+const isOrca = (word) => (word.dynamic ? ORCA_CLI.test(word.value) : commandName(word) === 'orca');
 
 // The value of a flag in `args` before `--`: `--model x`, `--model=x`, and for names also `-n x`.
 function flag(args, names) {
@@ -70,6 +76,14 @@ function startsIn(words) {
     const separator = words.findIndex((word) => word.value === '--');
     if (verb !== 'agent' || action !== 'start' || separator < 0) return [];
     return start(words.slice(separator + 1), name);
+  }
+  if (words[0] && isOrca(words[0])) {
+    // `orca worktree create --name <name> … --agent claude --model <m> --effort <e> --prompt "$P"`: no `--`; the
+    // name is the workspace's, which spawn gives the chat too. `agent launch` names none.
+    const args = words.slice(1);
+    const verb = args.slice(0, 2).map((word) => word.value).join(' ');
+    if (!ORCA_STARTS.includes(verb) || flag(args, ['--agent']) !== 'claude') return [];
+    return start(args);
   }
   const { words: command } = stripPrefix(words);
   if (!command[0] || commandName(command[0]) !== 'claude') return [];

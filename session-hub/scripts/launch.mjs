@@ -65,6 +65,15 @@ const DROPPED = Object.freeze({
   '-w': 'optional',
   '--worktree': 'optional',
   '--add-dir': 'many',
+  // The stream-json protocol of a host that drives the session (Orca's chats): the host's own, never a child's.
+  '--output-format': 'one',
+  '--input-format': 'one',
+  '--verbose': 'none',
+  '--permission-prompt-tool': 'one',
+  '--include-partial-messages': 'none',
+  '--replay-user-messages': 'none',
+  // The pty a background session's daemon gives it (`claude --bg`, Remote Control).
+  '--bg-pty-host': 'one',
 });
 // These take a file or inline JSON; inline JSON may hold credentials (an `env` block, request headers).
 const MAY_BE_JSON = Object.freeze(['--settings', '--mcp-config']);
@@ -152,7 +161,10 @@ export function readArguments(args, { exact = false } = {}) {
       }
       if (inline === undefined) i += values.length;
     } else if (name in DROPPED) {
-      if (inline === undefined) i += take(DROPPED[name], rest).length;
+      // Split on spaces, the free words after `--add-dir=<dir>` are more folders or the rest of one with spaces:
+      // dropped either way.
+      const kind = DROPPED[name];
+      if (inline === undefined || kind === 'many') i += take(kind, rest).length;
     } else {
       unsure.push(`${name} is not a flag this script knows: not carried`);
     }
