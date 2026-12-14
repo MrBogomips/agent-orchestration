@@ -56,7 +56,8 @@ node "$R" request --hub /abs/hub --name <child> --text "<request>" --outcome "<w
   when `scripts/launch.mjs` printed `null`.
 - An entry: `name`, `repo`, `task`, `scope` (`writeRoot`, `external`: the useful references), `model`, `effort`, `status`, `reason` (set
   with `status --reason`, dropped by the next status without one), `started`, `lastMessage` (`type`, `at`, `text`),
-  `requests`. Status is one of `running`, `waiting-user`, `done`,
+  `requests`, and for a child started in Orca `orca` (`sessionId`, `worktreeId`, `terminalHandle`: non-empty
+  strings, merged key by key on `upsert`). Status is one of `running`, `waiting-user`, `done`,
   `abandoned`, `lost`. The record holds names, paths and URLs only, never project content.
 - If the script reports an error (for example a corrupt file), stop recording, tell the user what it said and
   where the file is, and carry on: the record is never a reason not to start a child or to stop the work. Never

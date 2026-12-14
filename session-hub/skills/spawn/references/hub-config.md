@@ -15,7 +15,7 @@ conversation beats these keys, and these keys beat the defaults.
 | Task IDs | the form of a task ID and where tasks live | the task ID the user gives; otherwise a short slug |
 | Propagate | hub rules to quote into the handoff of a child that works **outside** the hub | none |
 | Master only | sections or rules of the hub's instruction file that apply to the master and not to children; also duties only the master performs | none |
-| Environment | `auto`, `desktop`, `herdr`, `tmux`, `cli` or `manual` | `auto` |
+| Environment | `auto`, `desktop`, `herdr`, `tmux`, `orca`, `cli` or `manual` | `auto` |
 | Layout | `tabs`, `panes` or `ask` | `ask` |
 | Worktrees | `repo`, `always` or `never`, for children that edit files | `repo` |
 | Session name | a pattern for children's names, such as `<task>-<repo>` | `<task>-<repo>`, or `<slug>-<repo>` |
@@ -87,7 +87,8 @@ Children inherit the master's permission mode, never saved in the configuration.
 | Herdr | one tab per child | the first child in a pane to the right of the master, the next ones stacked below it |
 | tmux | one window per child | as in Herdr, in the master's window |
 
-`claude --bg` and the manual case have no layout: skip the question there.
+`claude --bg`, Orca and the manual case have no layout: skip the question there. Orca shows the children in its
+sidebar, under the master's workspace.
 
 **Asking.** With `ask`, or no *Layout* key, and no layout in the user's request, ask before starting the
 children, in one ask with two questions (and the permission mode when that is asked too): the layout, and

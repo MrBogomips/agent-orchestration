@@ -5,7 +5,7 @@ description: >-
   that each child loads that repository's own rules, skills and agents, with a written scope, a model and an
   effort level. Use when the user asks to start, spawn, open or launch a session, child or "lavorazione" in one
   or more repositories of the hub, or when `session-hub:dispatch` decides a child is needed. Use it also before
-  starting any other Claude Code session from this one in Herdr, tmux or a terminal, hub or not, so that the new
+  starting any other Claude Code session from this one in Herdr, tmux, Orca or a terminal, hub or not, so that the new
   session gets the account, configuration and permission mode this session was started with. To decide which
   repositories need a child at all, use `session-hub:dispatch` first.
 ---
@@ -55,7 +55,7 @@ command comes up under another account and cannot be reached by message.
 4. **Duplicates.** For each piece, look for a live child that already follows it (same repository, and same task
    or name), in the record and in what the environment lists: `ListAgents`, the desktop app's linked sessions,
    `herdr agent list`, tmux's tagged panes (`list-panes` in [tmux.md](references/environments/tmux.md)),
-   `claude agents --json`. If one exists, send it the new request with
+   `"$ORCA_CLI_COMMAND" agent list --json`, `claude agents --json`. If one exists, send it the new request with
    the `[master]` prefix instead of starting another, and say so.
 5. **Environment.** Pick it with the table in *Environments*, unless the configuration names one.
 6. **Master identity.** In Claude Code, `ListAgents` starts with `This session is <name> [<ref>]`: the name is
@@ -83,7 +83,7 @@ command comes up under another account and cannot be reached by message.
    Keep the reason in one line for the handoff's *Session* part. Hold no grid of your own.
 10. **Permission mode and layout.** Children start in the master's permission mode: messages between sessions
     that differ on bypassing permission prompts wait for the user's approval. Only when the master bypasses
-    permission prompts, ask at every start to confirm that mode for the children, the master's mode first and
+    permission prompts, and the environment takes a permission mode (Orca does not), ask at every start to confirm that mode for the children, the master's mode first and
     recommended; with `Permissions: inherit` in the hub configuration, don't ask and say so in the report.
     When neither the request nor the *Layout* key decides it, ask the layout and whether to save it
     as the hub's default, in the same ask as the mode when there is one (AskUserQuestion). Details in
@@ -113,6 +113,7 @@ Check in this order and take the first that applies.
 | A session-starting tool such as the desktop app's `start_session` is available (it may be deferred: search for it) | Claude desktop app | the tool, `cwd` set to the repository | none |
 | `HERDR_ENV` is `1` and `herdr` is on `PATH` | Herdr | a tab or a pane with `--env`, the `parent_pane` token, then `herdr agent start` | set |
 | `TMUX` is set and `tmux` is on `PATH` | tmux | a window or a pane running the command, given as arguments | set |
+| `ORCA_CLI_COMMAND` is set (an Orca chat or terminal) | Orca | an Orca workspace under the master's, then `agent launch` with the handoff in the prompt | none |
 | `claude --help` lists `--bg` | Terminal | `claude --bg` from the repository | set |
 | None of the above | Manual | commands and a handoff file handed to the user | set if the user runs the command as given |
 
@@ -156,3 +157,4 @@ and rules are in [references/children-record.md](references/children-record.md).
 | `--add-dir <handoff-dir>` on the start command | nothing: the handoff hook adds the file to the child's context, and the folder's trust dialog would hold every child |
 | The first prompt sent in a second step (`herdr agent prompt` after `agent start`) | the first prompt on the start command, after `--`: a first-run dialog would drop a second step |
 | Answering a child's folder-trust prompt | tell the user, who opens the folder once; retry when they say so |
+| A bare `orca` command, or `orca terminal send` to a child | `"$ORCA_CLI_COMMAND"`, and `agent send` to the child's Orca session id |

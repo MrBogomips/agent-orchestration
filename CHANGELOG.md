@@ -3,6 +3,28 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 1.1.0
+
+2026-12-14
+
+### Added
+
+- An Orca environment for `spawn` (issue #131): in an Orca chat, or an Orca terminal without Herdr or tmux, each
+  child is an Orca workspace under the master's, with a Claude Code chat started by `orca agent launch`, its model
+  and effort, and its first prompt followed by the whole handoff; `orca chat rename` gives it its name. Orca's
+  launch takes no environment, so an Orca child has no role variables, as in the desktop app (spike S24).
+- The master writes to an Orca child with `orca agent send` and follows its turn with `agent wait`; children
+  answer with `SendMessage`. `dispatch` reads an Orca child's state from `orca agent list` and removes its
+  workspace with `orca worktree rm` only when the work is committed, pushed and merged.
+- The children record keeps an Orca child's ids (`orca`: `sessionId`, `worktreeId`, `terminalHandle`).
+- The start line also reads Orca's `worktree create` and `agent launch` with `--agent claude`.
+- `Environment: orca` in the hub configuration.
+
+### Fixed
+
+- `scripts/launch.mjs` reads a master started by a host's stream-json protocol (Orca's chats) or as a background
+  session without doubts: those flags are the host's, never carried to a child.
+
 ## session-hub 1.0.1
 
 2026-12-07

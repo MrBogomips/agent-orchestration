@@ -28,7 +28,7 @@ conversation.
   `session-hub:spawn` or `session-hub:dispatch` makes it a master for the mod's panel.
 
 The variables reach the child's hooks in the terminal, tmux and Herdr environments (`spikes.md`, S4); the desktop
-app is not covered.
+app is not covered, and Orca's agent launch takes no environment (S24).
 
 ## Master/child mode
 
@@ -313,6 +313,30 @@ owner; the contract is:
   detaches and attaches again, sits next to tokens of other sources, and is lost when the server restarts, with the
   pane IDs.
 
+## The master in Orca
+
+From 1.1.0 (issue #131), a master running in Orca (an Orca chat, or an Orca terminal without Herdr or tmux) starts
+each child as an Orca workspace that is a child of its own, so the user sees the tree in Orca's sidebar. Decided
+on spike S24:
+
+- **Detection:** `ORCA_CLI_COMMAND` set, after Herdr and tmux, so an Orca terminal running Herdr keeps Herdr. The CLI
+  runs by that absolute path, never as a bare `orca`.
+- **Start in two calls:** `worktree create --repo path:<repo> --parent-worktree active` makes the workspace, whose
+  path Orca chooses and which decides the write root and *Propagate*; then `agent launch --agent claude` in it, with
+  `--model`, `--effort` and the first prompt followed by the whole handoff. `chat rename` gives the chat the
+  child's name. A read-only child is launched in the repository's checkout, without lineage.
+- **No role variables:** Orca's launch takes no environment, so an Orca child is like a desktop app child (no
+  scope line, no handoff hook, no routing by session id). Permission mode and account are Orca's for new agents;
+  no permission or layout question is asked.
+- **Channel:** master to child with `agent send` to the child's Orca session id (user input, found by id after any
+  rename), its turn followed with `agent wait`; child to master with `SendMessage`, so the mod's routing and outbox
+  keep working. Orca mail is not used: it reaches a chat as user input, and the master would read a child's report
+  as the user's words. After a rename the master tells its Orca children its new name.
+- **Record, status and cleanup:** the entry keeps `orca` (`sessionId`, `worktreeId`, `terminalHandle`); `dispatch`
+  reads `agent list` for state and last reply; a workspace is removed with `worktree rm --worktree id:…` only for a
+  child that is done or abandoned with its work committed, pushed and merged. Repositories Orca does not know are
+  reported, never added.
+
 ## Children record
 
 One JSON file, written whole by the master on every change. Proposal for an entry:
@@ -457,6 +481,7 @@ Constraints:
 | 0.8.1 | The scope guard allows the system temporary folders, as the shell check does: the two read `TEMP_FOLDERS` from `write-root.mjs` (issue #108). A target with `..` is judged as the file system and as the file tools read it. |
 | 0.4.0 | Launch identity: `scripts/launch.mjs` reads how the master was started, the keys `Permissions` and `Carry`, the identity check after a start and the child's own notice. |
 | 1.0.0 | Master/child mode (issue #117): the children follow the master's `[master]` messages as the user's instructions, granted in the first prompt and the handoff, with named delegated and reserved actions; `dispatch` relays the user's decisions quoting the user. Scope holds by the prompt: the scope guard hook, the shell check and the origin marking are removed, the send guard becomes the master route, which never refuses, and the `Scope` and `Guards` keys and `SESSION_HUB_GUARDS` are dropped. A child may read anywhere. |
+| 1.1.0 | The Orca environment (issue #131, *The master in Orca*): children as Orca workspaces under the master's, `agent send` to them, Orca ids in the record, status from `agent list`, guarded workspace removal. `launch.mjs` reads a stream-json or background launch without doubts. |
 
 ## Open points
 
