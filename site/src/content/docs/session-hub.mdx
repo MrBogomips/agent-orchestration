@@ -139,7 +139,7 @@ The detected environment determines how the child session is opened:
 | Desktop app | A session-launching tool such as `start_session` is available     |
 | Herdr       | `HERDR_ENV` is `1` and `herdr` is in `PATH`                       |
 | tmux        | `TMUX` is set and `tmux` is in `PATH`                             |
-| Orca        | `ORCA_CLI_COMMAND` is set                                         |
+| Orca        | `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set |
 | Terminal    | `claude --help` lists `--bg`                                      |
 | Manual      | None of the above                                                 |
 

@@ -171,4 +171,8 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
 
 - When the `session-hub` mod is loaded (mods on), say in one line that it keeps each child's scope in its
   context, delivers a child's messages to this session even after a rename, and that `/session-hub` shows the
-  children panel here.
+  children panel here. Not for desktop app and Orca children, which have no role variables: the mod does not
+  know them as children.
+- Orca: the children have no scope line, no handoff hook and no routing after this session is renamed (the master
+  sends them its new name); they run in Orca's account and permission setting for new agents; their workspaces
+  are where Orca's *Worktree location* puts them, which may be outside the hub.

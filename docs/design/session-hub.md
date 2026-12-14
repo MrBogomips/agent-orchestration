@@ -319,8 +319,12 @@ From 1.1.0 (issue #131), a master running in Orca (an Orca chat, or an Orca term
 each child as an Orca workspace that is a child of its own, so the user sees the tree in Orca's sidebar. Decided
 on spike S24:
 
-- **Detection:** `ORCA_CLI_COMMAND` set, after Herdr and tmux, so an Orca terminal running Herdr keeps Herdr. The CLI
-  runs by that absolute path, never as a bare `orca`.
+- **Detection:** `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` set, after Herdr and tmux,
+  so an Orca terminal running Herdr keeps Herdr. The CLI is `ORCA_CLI_COMMAND` (set in chats), else
+  `$ORCA_CLI_BIN_DIR/orca` (an Orca terminal on macOS sets only that), else `orca`.
+- **Not the terminal fallback.** The issue offered `orca terminal create` running the full `claude …` command, which
+  would keep the role variables; the user chose the native chat child, with Orca's lineage and `agent send`, and the
+  desktop app's limits.
 - **Start in two calls:** `worktree create --repo path:<repo> --parent-worktree active` makes the workspace, whose
   path Orca chooses and which decides the write root and *Propagate*; then `agent launch --agent claude` in it, with
   `--model`, `--effort` and the first prompt followed by the whole handoff. `chat rename` gives the chat the

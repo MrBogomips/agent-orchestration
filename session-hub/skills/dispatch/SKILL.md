@@ -27,7 +27,7 @@ bare `claude`, `herdr` or `tmux` command instead: it would come up under another
 2. **Children record.** Reconcile it with the live sessions, as `session-hub:spawn` does in its step 3, with
    `reconcile` (commands in *Children record* below). Take the live names from the same sources as
    `session-hub:spawn` step 4 (`ListAgents`, `herdr agent list`, tmux's live panes tagged `@session_hub_child`,
-   the desktop app's linked sessions, `"$ORCA_CLI_COMMAND" agent list --json`). They match the record because each
+   the desktop app's linked sessions, `"$ORCA" agent list --json`). They match the record because each
    child is started with `-n <name>`, or renamed to it in Orca. If no list could be read,
    skip the reconcile and say so. Report any child that became `lost`.
    Then read the outbox (`outbox`, *Outbox* in `children-record.md`): each message there is one a child could not
@@ -79,8 +79,8 @@ approval comment, a merge gate), set its status to `waiting-user`.
 A silent child is not stuck: never chase it, and never poll. Hear each child with `SendMessage` and
 `notify_when_idle: true`. It sends one notice, then ends, so subscribe again after each notice while the child is
 still `running`. It works only for children on this machine. A desktop or remote child sends no notice, so wait
-for its message instead. For an Orca child, send with `agent send` and hear the end of its turn with `agent wait`
-in the background (*Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md`).
+for its message instead. For an Orca chat child, send with `agent send` and hear the end of its turn with `agent wait`
+in the background; an Orca terminal child is heard like a Herdr child (*Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md`).
 
 ## Relaying the user's decisions
 
@@ -119,7 +119,7 @@ Asked for the status (also after a compaction, when the conversation lost the de
 (`registry.mjs read`) after a reconcile, and the outbox, and answer per child: name, repository, status, model and
 effort, last message, open requests, messages waiting in the outbox. The record, the outbox and the live session
 list are the source; the conversation is not. For a child with Orca ids, add what
-`"$ORCA_CLI_COMMAND" agent list --json` says of its `orca.sessionId`: its state and the start of its last reply.
+`"$ORCA" agent list --json` (the CLI resolved as `orca.md` says) reports for its `orca.sessionId`: its state and the start of its last reply.
 
 ## Removing a child's workspace
 

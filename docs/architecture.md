@@ -249,7 +249,7 @@ says so in its scope line and in `/session-hub`.
 | Claude desktop app | a session-starting tool such as `start_session` is available | they cannot: the tool takes no environment | **inactive**; the child holds by its first prompt and the handoff alone, unverified |
 | Herdr | `HERDR_ENV` is `1` and `herdr` is on `PATH` | `--env KEY=VALUE` on `herdr tab create` or `herdr pane split`, then the `parent_pane` token (`herdr pane report-metadata`), then `herdr agent start` | active |
 | tmux | `TMUX` is set and `tmux` is on `PATH` | `-e` variables on the new pane, which runs the command given as arguments | active |
-| Orca | `ORCA_CLI_COMMAND` is set | they cannot: `orca worktree create --parent-worktree active` makes the child's workspace under the master's, then `orca agent launch --agent claude` starts it with the first prompt and the whole handoff, and `orca chat rename` names it (spike S24) | **inactive**, as in the desktop app; the master writes to the child with `orca agent send` |
+| Orca | `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set | they cannot: `orca worktree create --parent-worktree active` makes the child's workspace under the master's, then `orca agent launch --agent claude` starts it with the first prompt and the whole handoff, and `orca chat rename` names it (spike S24) | **inactive**, as in the desktop app; the master writes to the child with `orca agent send` |
 | Terminal | `claude --help` lists `--bg` | an `env …` prefix on `claude --bg`, run from the repository | active |
 | Manual | none of the above, or a start failed | an `env …` prefix in the command block handed to the user | active only if the user runs the command as given |
 

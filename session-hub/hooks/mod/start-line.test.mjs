@@ -104,6 +104,15 @@ test('an Orca start: worktree create or agent launch with --agent claude, by the
     childStarts('/Applications/Orca.app/Contents/Resources/bin/orca agent launch --agent claude --worktree "$W" --model opus --prompt "$P" --json'),
     [{ name: 'child', model: 'opus', effort: undefined }],
   );
+  // The start of orca.md: the workspace's name is the last folder of the --worktree selector.
+  assert.deepEqual(
+    childStarts('"$ORCA" agent launch --agent claude --worktree "id:repo-1::/Users/me/orca/workspaces/product/t42-product" --surface chat --model sonnet --effort medium --prompt "$P" --json'),
+    [{ name: 't42-product', model: 'sonnet', effort: 'medium' }],
+  );
+  assert.deepEqual(
+    childStarts('"$ORCA_CLI_BIN_DIR/orca" agent launch --agent claude --worktree path:/hub/product --model haiku --prompt "$P"'),
+    [{ name: 'product', model: 'haiku', effort: undefined }],
+  );
   for (const command of [
     '"$ORCA_CLI_COMMAND" worktree create --name t1 --agent codex --model gpt-6 --prompt "$P"',
     '"$ORCA_CLI_COMMAND" worktree create --name t1 --parent-worktree active --json',
