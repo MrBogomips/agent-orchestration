@@ -328,7 +328,9 @@ on spike S24:
   variables (`env` not empty: `CLAUDE_CONFIG_DIR` for another account, a profile, `XDG_*`, `HOME`, the *Carry* key),
   the child is a **terminal child** instead, with no question: a chat child would run under Orca's own account and
   configuration, the default one, and could not message the master (the case that showed it: a master started with
-  its own `CLAUDE_CONFIG_DIR` whose children ran on the default configuration). Spike S25.
+  its own `CLAUDE_CONFIG_DIR` whose children ran on the default configuration). Spike S25. A `CLAUDE_CONFIG_DIR`
+  equal to `ORCA_CLAUDE_CONFIG_DIR`, the folder Orca gives its agents, is Orca's own and keeps the chat child; that
+  Orca sets `CLAUDE_CONFIG_DIR` so for an account it manages (`orca account add`) is untested.
 - **Start in two calls:** `worktree create --repo path:<repo> --parent-worktree active` makes the workspace, whose
   path Orca chooses and which decides the write root and *Propagate*; then `agent launch --agent claude` in it, with
   `--model`, `--effort` and the first prompt followed by the whole handoff. `chat rename` gives the chat the

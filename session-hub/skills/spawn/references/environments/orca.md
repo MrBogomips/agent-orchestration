@@ -23,9 +23,10 @@ and the channel in this file stand where the guide differs (it would send to ter
 Run *Launch command* step 1 in [environments.md](../environments.md) before each batch of starts. Then, without
 asking:
 
-- **`env` is empty:** a **chat child**, Orca's own agent launch (below). The master runs in the account and
-  configuration Orca gives every agent, so the child does too.
-- **`env` is not empty** (`CLAUDE_CONFIG_DIR`, a profile, `XDG_*`, `HOME`, a *Carry* variable): a **terminal
+- **`env` is empty, or holds only `CLAUDE_CONFIG_DIR` with the value of `ORCA_CLAUDE_CONFIG_DIR`:** a **chat
+  child**, Orca's own agent launch (below). The master runs in the configuration Orca gives every agent (Orca sets
+  `ORCA_CLAUDE_CONFIG_DIR` in its agents to that folder), so the child does too.
+- **Otherwise** (`CLAUDE_CONFIG_DIR` of another folder, a profile, `XDG_*`, `HOME`, a *Carry* variable): a **terminal
   child** (*Terminal child with the master's identity* below). Orca's agent launch takes no environment (spike S24):
   a chat child would run in Orca's default configuration, under another account, and could not message the master.
 
