@@ -143,9 +143,11 @@ The detected environment determines how the child session is opened:
 | Terminal    | `claude --help` lists `--bg`                                      |
 | Manual      | None of the above                                                 |
 
-Across all environments, the boundary holds by prompt. In the desktop app and in Orca, the child does not receive the role variables: it has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff file.
+Across all environments, the boundary holds by prompt. In the desktop app and in an Orca chat, the child does not receive the role variables: it has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff file.
 
 In Orca (an Orca chat or terminal, without Herdr or tmux), each child is an Orca workspace under the master's, with a Claude Code chat started with `orca agent launch`: it appears in Orca's sidebar under the master. The initial prompt carries the full handoff, and the chat takes the child's name. Permission settings follow Orca's settings for new agents, and you are not asked about the layout. The master writes to the child with `orca agent send`; the child replies with `SendMessage`. `dispatch` reads status from `orca agent list` and removes the workspace (`orca worktree rm`) only once the work is finished, committed, pushed, and merged.
+
+Orca doesn't accept environment variables on launch, so a chat child runs with Orca's default configuration. If you started the master with its own account or configuration (`CLAUDE_CONFIG_DIR`, a profile), `spawn` launches each child session, without asking, in an Orca terminal inside the child's workspace, still under the master's: the full `claude` command carries the master's identity, role variables, model, effort, and permission mode, just like in Herdr. A child session launched this way has the scope line and the handoff hook, and you can reach it with `SendMessage`. The first time it starts in a new workspace, it asks in its Orca tab whether you trust the folder: answer there.
 
 In Herdr, `spawn` also records the master on each child's pane: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, before the child starts. A tool that groups agents, such as herdr-jump, then reads the master–child tree from `herdr agent list` instead of guessing it. If this step fails, the child starts anyway and the master reports it.
 
@@ -327,7 +329,7 @@ node "<plugin folder>/scripts/registry.mjs" read --hub /work/hub
 The current implementation has five practical limitations:
 
 - **The boundary holds by prompt.** No technical guard: a child that ignores its rules can write outside its write root, and the mod never rejects a send.
-- **The desktop app and Orca do not receive role variables.** Their session-launching tools do not accept environment variables, so a child session opened there has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff.
+- **The desktop app and Orca chats do not receive role variables.** Their session-launching tools do not accept environment variables, so a child session opened there has neither the scope line nor the handoff hook, and relies on the initial prompt and the handoff.
 - **Without mods, renaming the master can break routing.** Messages are addressed by name: if the master has been renamed, a message may not arrive, and there is no outbox to hold it.
 - **Resuming a child session requires its variables.** If you run `claude --resume` without prepending the same `SESSION_HUB_*` variables, the session loses its child role.
 - **Trust is per repository.** Running `claude --bg` in a repository nested inside an already trusted hub fails with `Workspace not trusted` until you open that repository at least once to confirm trust.

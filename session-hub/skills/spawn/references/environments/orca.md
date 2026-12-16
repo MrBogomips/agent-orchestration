@@ -2,7 +2,8 @@
 
 The master runs inside Orca: in an Orca chat (`ORCA_AGENT_SESSION_ID` is set) or in an Orca terminal
 (`ORCA_TERMINAL_HANDLE` is set) with neither Herdr nor tmux in it. Each child becomes an Orca workspace that is a
-child of the master's workspace, with a Claude Code chat in it, so it shows in Orca's sidebar under the master.
+child of the master's workspace, so it shows in Orca's sidebar under the master: with a Claude Code chat in it, or,
+when the master runs with its own account or configuration, a Claude Code in an Orca terminal that keeps them.
 
 **The CLI.** Orca sets `ORCA_CLI_COMMAND` in its chats, and only `ORCA_CLI_BIN_DIR` in its terminals on macOS.
 Start every Bash call that runs Orca's CLI with
@@ -17,13 +18,30 @@ guide that matches the installed version, `"$ORCA" skills get orca-cli`, for com
 and the channel in this file stand where the guide differs (it would send to terminal agents by Orca mail). Read IDs from the JSON each command returns (`--json`); never derive them. Never use
 `orchestration task-create`, `dispatch --inject` or `check --wait` for a child: they are Orca's supervised mode.
 
-## What the child gets, and what it does not
+## Chat child or terminal child
+
+Run *Launch command* step 1 in [environments.md](../environments.md) before each batch of starts. Then, without
+asking:
+
+- **`ownIdentity` is empty:** a **chat child**, Orca's own agent launch (below). The master runs in the
+  configuration Orca gives every agent, so the child does too. `launch.mjs` leaves out of `ownIdentity` the
+  `XDG_*` folders, which shells and hosts set for other tools, and a `CLAUDE_CONFIG_DIR` equal to
+  `ORCA_CLAUDE_CONFIG_DIR`, the folder Orca gives its agents.
+- **`ownIdentity` names a variable** (`CLAUDE_CONFIG_DIR` of another folder, `SHALLOW_PROFILE`, `HOME` other than
+  the account's, a *Carry* variable): an **identity terminal child** (*Identity terminal child* below). Orca's agent
+  launch takes no environment (spike S24): a chat child would run in Orca's default configuration, under another
+  account, and could not message the master.
+
+`launch.mjs` drops Orca's per-agent view plugin (`--plugin-dir …/orca/claude-agent-view/…`) by itself: Orca adds it
+only to the agents it starts, and it is not the master's.
+
+## What a chat child gets, and what it does not
 
 Orca starts the agent itself, with the account and the permission setting it uses for every new agent, and takes no
 environment variables or extra `claude` flags (spike S24 in the design). So:
 
-- **Launch command.** Run *Launch command* step 1 for `model` and `effort` (step 9 of the skill) and `master`; its
-  `unsure` lines about flags don't apply, since nothing is carried. Skip steps 2 to 6.
+- **Launch command.** Use `model` and `effort` (step 9 of the skill) and `master` from step 1; its `unsure` lines
+  about flags don't apply, since nothing is carried. Skip steps 2 to 6.
 
 - **No role variables.** As in the desktop app, the child has no `SESSION_HUB_*` variables: no scope line, no
   handoff hook, no routing by its master's session id. Its role comes from its first prompt and its handoff, which
@@ -69,7 +87,7 @@ Two calls: the workspace first, so that its path is known when the handoff is wr
   the child is already in its worktree, on its branch, and must not make another. When the repository's policy
   names a location the workspace is not in, say so in the report.
 
-**2. The agent.** Write the handoff now (step 11 of the skill). Build the first prompt (*First prompt* in
+**2. The agent**, for a chat child (for an identity terminal child, see below). Write the handoff now (step 11 of the skill). Build the first prompt (*First prompt* in
 [environments.md](../environments.md)) and append the whole handoff to it, after a blank line, in the same Bash
 call. The child has no hook to read the handoff, and Orca passes a multi-line prompt as one argument. Keep the
 handoff file too: the child reads it again after a compaction, as its handoff says.
@@ -89,7 +107,7 @@ $(cat <file>)"
 - Leave out `--model` and `--effort` when the child inherits and the master set none.
 - `--surface chat`, always: the channel below needs a chat, and S24 tested one. When the user asks for a terminal,
   pass `--surface terminal`; Orca may also fall back to a terminal by itself (`outcome.kind` is `terminal`).
-  A terminal child is reached like a Herdr child (*Terminal child* below).
+  Such a child is an *Orca fallback terminal* (below), not an identity terminal child.
 - **Read the result.** `outcome.kind` is `structured` (a chat) or `terminal`, `outcome.sessionId` the chat's Orca
   session id, and `prompt.outcome` is `journaled` or `handed-to-terminal` when the prompt arrived. Anything else:
   tell the user and record the child `waiting-user`.
@@ -105,9 +123,12 @@ lists under `<name>` in `ListAgents`:
 "$ORCA" chat rename --session <sessionId> --name <name> --json
 ```
 
-**Terminal child.** It has no chat to rename and refuses `agent send`: record the name it lists under in
-`ListAgents`, and talk to it with `SendMessage` and `notify_when_idle`, as in Herdr. Its handle is the launch
-result's `outcome.handle`.
+**Orca fallback terminal.** A child that `agent launch` started in a terminal (`--surface terminal`, or Orca's own
+fall-back) has no chat to rename and refuses `agent send`; Orca started it, so it has no role variables and no
+session id of its master either. Record the name it lists under in `ListAgents`, and talk to it with
+`SendMessage` and `notify_when_idle`, as in Herdr. Its handle is the launch result's `outcome.handle`. If the
+master is renamed, it cannot be told the new name: say so to the user, who can rename the master back or have the
+child replaced.
 
 **Read-only child**, or `Worktrees: never`: skip the first call and launch the agent in the repository's
 checkout, `--worktree path:<repo>`. It has no lineage to the master, since `agent launch` takes no parent.
@@ -116,10 +137,58 @@ checkout, `--worktree path:<repo>`. It has no lineage to the master, since `agen
 is not listed, the child runs under another account: tell the user, and record it `abandoned` with that reason.
 
 **Record.** In step 13, add the Orca ids to the entry, so that status, messages and cleanup find the child by id,
-whatever its name: `"orca": {"sessionId": "<sessionId>", "worktreeId": "<result.worktree.id>"}`, and for a terminal
-child `"terminalHandle": "<outcome.handle>"` instead of the session id, which it has only once it reports to Orca.
+whatever its name: `"orca": {"sessionId": "<sessionId>", "worktreeId": "<result.worktree.id>"}`, and for an Orca
+fallback terminal `"terminalHandle": "<outcome.handle>"` instead of the session id, which it has only once it reports
+to Orca.
+
+## Identity terminal child
+
+The workspace is made as in *Start*, step 1. A read-only child, or `Worktrees: never`, has no workspace of its own:
+it runs in the repository's checkout, `--worktree path:<repo>`, with no lineage. Then the child is a Claude Code
+started in an Orca terminal of that workspace, with the whole
+launch command, as in Herdr: identity variables, role variables, carried flags, model, effort and permission mode
+(*Launch command* steps 2 to 6 in [environments.md](../environments.md), and step 10 of the skill for the mode).
+
+1. **Write the handoff** (step 11 of the skill) and the first prompt (*First prompt* in
+   [environments.md](../environments.md)) to files outside the hub and every repository: the handoff hook reads
+   the handoff, so the first prompt stays the one line that points to it. The terminal's shell knows none of this
+   session's variables, so the command reads the prompt from its file.
+2. **Start it**, the command given literally in single quotes, so that the start line can read it:
+
+   ```bash
+   "$ORCA" terminal create --worktree "id:<worktree id>" --title <name> \
+     --command 'env <identity> <role variables> claude <flags> -n <name> --model <model> --effort <effort> <permission flags> -- "$(cat "<prompt file>")"' --json
+   ```
+
+   A read-only child: `--worktree path:<repo>` instead of the id.
+
+   `<identity>` and `<role variables>` are `KEY="VALUE"` words: every variable of `launch.mjs`'s `env`, then
+   `SESSION_HUB_ROLE=child`, `SESSION_HUB_MASTER`, `SESSION_HUB_MASTER_REF`, `SESSION_HUB_MASTER_SESSION_ID`,
+   `SESSION_HUB_SCOPE_ROOT`, `SESSION_HUB_HANDOFF`, `SESSION_HUB_REGISTRY`. `<flags>` are `launch.mjs`'s `flags`.
+   Orca writes the command to a temporary script and runs it in the terminal's login shell (S25), which parses it
+   again: put **every value in double quotes** (`CLAUDE_CONFIG_DIR="…"`, `--settings "…"`, the prompt file in
+   `$(cat "…")`), so that a space (a session name, a path under `Application Support`) stays in its value. A value
+   holding `'`, `"`, `$`, a backtick or a backslash cannot go in this command: don't start that child, and tell
+   the user which value.
+3. **Read the result:** `result.terminal.handle` is the child's terminal handle.
+4. **Trust.** On the first start in a new workspace the folder-trust prompt shows in the child's terminal (S25):
+   tell the user which Orca tab (`<name>`) to answer it in, and record the child `waiting-user` with the reason
+   `trust`; it is `running` once it lists in `ListAgents` or its first message arrives. Never answer it.
+5. **Check** the identity: `ListAgents` lists `<name>` when the child runs under the master's configuration
+   folder. If it is not listed once the trust prompt is answered, it runs under another identity: tell the user,
+   and record it `abandoned` with that reason.
+6. **Record:** `"orca": {"worktreeId": "<result.worktree.id>", "terminalHandle": "<handle>"}`; a read-only child
+   has no workspace of its own, so only `"terminalHandle"`.
+
+It is reached as a Herdr child: `SendMessage` both ways and `notify_when_idle`, never `agent send` (Orca refuses it
+for a terminal agent) nor `terminal send`. It has the role variables: scope line, handoff hook, routing by its
+master's session id, and it shows in the mod's children panel. Orca lists it as a `terminal` agent in
+`agent list`, without its view plugin.
 
 ## Channel
+
+For a chat child. An identity terminal child is reached as *Identity terminal child* says, an Orca fallback terminal
+as its paragraph in *Start* says.
 
 - **Master to child:** `"$ORCA" agent send <sessionId> "[master] …" --json`. It reaches the child as
   its user's input, finds it by id after any rename, and queues behind a running turn; `--now` interrupts that
@@ -131,7 +200,7 @@ child `"terminalHandle": "<outcome.handle>"` instead of the session id, which it
 - **Child to master:** `SendMessage` to the master's name, as in every environment, so the master's mod keeps
   routing and the outbox. Orca mail (`orchestration send`) is not used: it reaches a chat as its user's input, and
   the master would take a child's report for the user's words.
-- **The master renamed:** the children have no session id to find it by. Send each Orca child its new name with
+- **The master renamed:** chat children have no session id to find it by. Send each its new name with
   `agent send` (`[master] My session name is now <name>; send your messages there.`).
 - Never type into a child's terminal with `terminal send`.
 
@@ -140,7 +209,8 @@ child `"terminalHandle": "<outcome.handle>"` instead of the session id, which it
 - **Status:** `"$ORCA" agent list --json` lists each agent with `orcaSessionId`, `state`, its workspace
   and `lastAssistantMessage`; match the record's `orca.sessionId`. `worktree ps --json` adds the workspaces.
   A chat keeps its id across `/clear`; a terminal agent gets a new one and `agent list` shows no handle, so match a
-  terminal child by its `worktreeId`.
+  terminal child by its `worktreeId`, and one with no `worktreeId` (a read-only child) by its name in
+  `ListAgents`. A read-only child's checkout is the repository's own: never removed.
 - **Removing a child's workspace** deletes its checkout. Only once the child is `done` or `abandoned`, and only
   when all of these hold, checked in the workspace: no uncommitted change (`git status --porcelain` empty), no
   unpushed commit, and its branch merged into the base (`git merge-base --is-ancestor <branch> origin/<base>` after

@@ -42,7 +42,8 @@ it may change, which model it uses, and that it follows and reports only to the 
 - **A record and a panel.** The master keeps a record of every child, stored outside the hub, and a live panel
   shows each child's state, model and last message. A renamed master still gets its children's messages.
 - **Works where you work:** Herdr, tmux, `claude --bg`, plain commands to paste, the desktop app or Orca (where the
-  child holds by its handoff alone; in Orca each child is a workspace under the master's).
+  child holds by its handoff alone; in Orca each child is a workspace under the master's, and keeps the master's
+  account and configuration).
 
 ![The children panel](docs/manual/images/sh-panel.png)
 

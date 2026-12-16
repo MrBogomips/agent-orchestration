@@ -146,6 +146,7 @@ test('the description puts identity, flags and permission together', () => {
   });
   assert.deepEqual(launch, {
     env: { HOME: '/profiles/work', CLAUDE_CONFIG_DIR: '/profiles/work/.claude' },
+    ownIdentity: ['HOME', 'CLAUDE_CONFIG_DIR'],
     flags: ['--settings', '/s.json'],
     model: 'opus',
     effort: null,
@@ -202,4 +203,50 @@ test("a host's stream-json protocol flags (Orca's chat launch) are dropped witho
   assert.deepEqual(read.unsure, []);
   assert.deepEqual(read.flags, ['--setting-sources=user,project,local', '--plugin-dir=/Applications/Orca.app/plugin']);
   assert.deepEqual(read.permission, { bypass: false, flags: [] });
+});
+
+test("Orca's per-agent view plugin is the host's own: dropped without doubts, also split on spaces", () => {
+  const split = [
+    '--dangerously-skip-permissions', '--plugin-dir', '/Users/me/Library/Application',
+    'Support/orca/claude-agent-view/642a63bedcb512dad48c/orca-agent-view', '--settings', '/p/settings.json',
+  ];
+  const read = readArguments(split, { exact: false });
+  assert.deepEqual(read.unsure, []);
+  assert.deepEqual(read.flags, ['--settings', '/p/settings.json']);
+  assert.deepEqual(read.permission, { bypass: true, flags: ['--dangerously-skip-permissions'] });
+
+  const exact = readArguments(
+    ['--plugin-dir', '/Users/me/Library/Application Support/orca/claude-agent-view/abc/orca-agent-view', '--plugin-dir', '/p/mine'],
+    { exact: true },
+  );
+  assert.deepEqual(exact.unsure, []);
+  assert.deepEqual(exact.flags, ['--plugin-dir', '/p/mine']);
+
+  const inline = readArguments(['--plugin-dir=/home/me/.config/orca/claude-agent-view/abc/orca-agent-view'], { exact: true });
+  assert.deepEqual(inline.flags, []);
+});
+
+test("Orca's view plugin takes only the words of its path: a prompt after it stays a prompt", () => {
+  const read = readArguments(
+    ['--plugin-dir', '/Users/me/Library/Application', 'Support/orca/claude-agent-view/x/orca-agent-view', 'fix', 'it', '--model', 'opus'],
+    { exact: false },
+  );
+  assert.deepEqual(read.flags, []);
+  assert.equal(read.model, undefined);
+  assert.equal(read.unsure.length, 1);
+  assert.match(read.unsure[0], /may be a prompt or more flags/);
+  const inline = readArguments(['--plugin-dir=/Users/me/Library/Application', 'Support/orca/claude-agent-view/x/orca-agent-view', 'hello'], { exact: false });
+  assert.deepEqual(inline.flags, []);
+  assert.deepEqual(inline.unsure, []);
+});
+
+test('own identity: the variables that choose an account, not XDG folders, nor Orca\'s own config folder', () => {
+  const describe = (env, carry = []) =>
+    describeLaunch({ env, accountHome: '/Users/me', startPid: 9, carry, readProcess: table({}) }).ownIdentity;
+  assert.deepEqual(describe({ XDG_CONFIG_HOME: '/Users/me/.config' }), []);
+  assert.deepEqual(describe({ CLAUDE_CONFIG_DIR: '/Users/me/.claude', ORCA_CLAUDE_CONFIG_DIR: '/Users/me/.claude' }), []);
+  assert.deepEqual(describe({ CLAUDE_CONFIG_DIR: '/p/work/.claude', ORCA_CLAUDE_CONFIG_DIR: '/Users/me/.claude' }), ['CLAUDE_CONFIG_DIR']);
+  assert.deepEqual(describe({ CLAUDE_CONFIG_DIR: '/p/work/.claude' }), ['CLAUDE_CONFIG_DIR']);
+  assert.deepEqual(describe({ HOME: '/p/work', SHALLOW_PROFILE: 'work' }), ['HOME', 'SHALLOW_PROFILE']);
+  assert.deepEqual(describe({ HOME: '/Users/me', MY_ACCOUNT: 'w' }, ['MY_ACCOUNT']), ['MY_ACCOUNT']);
 });

@@ -83,7 +83,7 @@ command comes up under another account and cannot be reached by message.
    Keep the reason in one line for the handoff's *Session* part. Hold no grid of your own.
 10. **Permission mode and layout.** Children start in the master's permission mode: messages between sessions
     that differ on bypassing permission prompts wait for the user's approval. Only when the master bypasses
-    permission prompts, and the environment takes a permission mode (Orca does not), ask at every start to confirm that mode for the children, the master's mode first and
+    permission prompts, and the environment takes a permission mode (an Orca chat child does not), ask at every start to confirm that mode for the children, the master's mode first and
     recommended; with `Permissions: inherit` in the hub configuration, don't ask and say so in the report.
     When neither the request nor the *Layout* key decides it, ask the layout and whether to save it
     as the hub's default, in the same ask as the mode when there is one (AskUserQuestion). Details in
@@ -93,8 +93,9 @@ command comes up under another account and cannot be reached by message.
 12. **Start** each child as [references/environments.md](references/environments.md) and the environment's own
     file say: the master's identity variables and configuration flags as `scripts/launch.mjs` prints them, then
     `--model`, `--effort`, the permission mode, and the `SESSION_HUB_*` variables, except where the
-    environment's file says otherwise (the desktop app and Orca take none of these but the model and effort, and
-    get the handoff in the first prompt). After the start, check each
+    environment's file says otherwise (the desktop app and an Orca chat child take none of these but the model and
+    effort, and get the handoff in the first prompt; Orca starts an identity terminal child instead when
+    `launch.mjs`'s `ownIdentity` is not empty). After the start, check each
     child's identity (*Launch command*, step 6). Start the children in parallel; with stacked panes, make
     the panes one after another first. The first child in a repository may stop at the folder-trust check:
     follow *First run in a repository* in `environments.md`.
@@ -102,8 +103,8 @@ command comes up under another account and cannot be reached by message.
     with `master` (its name, ref and session id, as given to the children).
 14. **Report** in a few lines, per child: name, repository, write root, model and effort (and whether they were
     inherited), environment, how the user opens it, how it reports back. Add the caveats that apply: the channel
-    caveats from `environments.md`; in the desktop app and in Orca, that the child has no scope line and no
-    handoff hook because the environment takes no environment variables; hub rules not carried into a handoff, in one line, with an offer to carry
+    caveats from `environments.md`; in the desktop app and for an Orca chat child, that the child has no scope
+    line and no handoff hook because the environment takes no environment variables; hub rules not carried into a handoff, in one line, with an offer to carry
     them; the mod caveat from *Report caveats* in `environments.md`. Don't print the handoffs; offer to show them.
 
 ## Environments
@@ -115,7 +116,7 @@ Check in this order and take the first that applies.
 | A session-starting tool such as the desktop app's `start_session` is available (it may be deferred: search for it) | Claude desktop app | the tool, `cwd` set to the repository | none |
 | `HERDR_ENV` is `1` and `herdr` is on `PATH` | Herdr | a tab or a pane with `--env`, the `parent_pane` token, then `herdr agent start` | set |
 | `TMUX` is set and `tmux` is on `PATH` | tmux | a window or a pane running the command, given as arguments | set |
-| `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set (an Orca chat or terminal) | Orca | an Orca workspace under the master's, then `agent launch` with the handoff in the prompt | none |
+| `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set (an Orca chat or terminal) | Orca | an Orca workspace under the master's, then `agent launch` with the handoff in the prompt; when `launch.mjs`'s `ownIdentity` is not empty, `terminal create` with the whole `claude` command instead | none (chat), set (terminal) |
 | `claude --help` lists `--bg` | Terminal | `claude --bg` from the repository | set |
 | None of the above | Manual | commands and a handoff file handed to the user | set if the user runs the command as given |
 
@@ -154,9 +155,10 @@ and rules are in [references/children-record.md](references/children-record.md).
 | A write root that does not contain the child's worktree | the worktree as write root, or the repository when the worktree lives under it |
 | The hub's whole instruction file quoted into the handoff | for a child inside the hub, only which parts are master-only; *Propagate* quotes only for a child outside the hub |
 | `--model` from the master's launch kept next to the chosen one | the chosen `--model` replaces the carried one |
-| A child started with a bare `claude` or `herdr agent start`, the master's launch not read | `scripts/launch.mjs` first; its `env` and `flags` on every start, then the identity check (not in the desktop app and Orca, which start the agent themselves) |
-| A long prompt passed on the command line | the handoff in a file, and the one-line first prompt of `environments.md` that points to it; in the desktop app and Orca, which have no handoff hook, the handoff follows the first prompt |
+| A child started with a bare `claude` or `herdr agent start`, the master's launch not read | `scripts/launch.mjs` first; its `env` and `flags` on every start, then the identity check (not in the desktop app and an Orca chat child, which start the agent themselves) |
+| A long prompt passed on the command line | the handoff in a file, and the one-line first prompt of `environments.md` that points to it; in the desktop app and an Orca chat child, which have no handoff hook, the handoff follows the first prompt |
 | `--add-dir <handoff-dir>` on the start command | nothing: the handoff hook adds the file to the child's context, and the folder's trust dialog would hold every child |
 | The first prompt sent in a second step (`herdr agent prompt` after `agent start`) | the first prompt on the start command, after `--`: a first-run dialog would drop a second step |
 | Answering a child's folder-trust prompt | tell the user, who opens the folder once; retry when they say so |
-| A bare `orca` command, or `orca terminal send` to a child | the CLI resolved as *The CLI* in `orca.md` says, and `agent send` to the child's Orca session id |
+| A bare `orca` command, or `orca terminal send` to a child | the CLI resolved as *The CLI* in `orca.md` says, and `agent send` to a chat child's Orca session id, `SendMessage` to a terminal child |
+| An Orca chat child for a master started with its own `CLAUDE_CONFIG_DIR` | an identity terminal child (`orca.md`): a chat child runs in Orca's default configuration, under another account |
