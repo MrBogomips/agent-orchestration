@@ -117,6 +117,7 @@ test('an Orca start: worktree create or agent launch with --agent claude, by the
     '"$ORCA_CLI_COMMAND" worktree create --name t1 --agent codex --model gpt-6 --prompt "$P"',
     '"$ORCA_CLI_COMMAND" worktree create --name t1 --parent-worktree active --json',
     '"$ORCA_CLI_COMMAND" agent send abc "[master] --model opus"',
+    '"$ORCA" worktree activate --worktree "id:repo-1::/o/t42-product" --json',
     '"$OTHER" worktree create --name t1 --agent claude --model opus',
   ]) {
     assert.deepEqual(childStarts(command), [], command);

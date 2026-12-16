@@ -4,8 +4,9 @@ The master runs inside Orca: in an Orca chat (`ORCA_AGENT_SESSION_ID` is set) or
 (`ORCA_TERMINAL_HANDLE` is set) with neither Herdr nor tmux in it. Each child becomes an Orca workspace that is a
 child of the master's workspace (Orca keeps the lineage in `parentWorktreeId`): with a Claude Code chat in it, or,
 when the master runs with its own account or configuration, a Claude Code in an Orca terminal that keeps them. The
-sidebar lists a child under its own repository's project, not under the master's card, and may hide that project
-until one of its workspaces is activated (*Show* below).
+sidebar lists a child under its own repository's project; a child in another project than the master's is not
+nested under the master's card, and the sidebar may hide its project until one of its workspaces is activated
+(*Show* below).
 
 **The CLI.** Orca sets `ORCA_CLI_COMMAND` in its chats, and only `ORCA_CLI_BIN_DIR` in its terminals on macOS.
 Start every Bash call that runs Orca's CLI with
@@ -154,11 +155,15 @@ start* step 1 differs from the master's `repoId` from step 2), each in its own B
 - `result.activated` is `true` when it worked. Otherwise go on, and say in the report which project and workspace
   to open by hand.
 - Then, when at least one child was activated, activate the master's workspace, `--worktree "id:<master's id>"`,
-  so that the view comes back to this session. Orca refuses a folder workspace (`folder:<id>`): then say in the
+  so that Orca's view ends on this session. Orca refuses a folder workspace (`folder:<id>`, S26): then say in the
   report that Orca's view moved to the last child.
+- When the master's workspace is unknown (*Before the start* step 2 failed), activate every child that has a
+  workspace and say in the report that Orca's view moved to the last one.
 - A child in the master's own repository needs no activation: it is listed in the master's project.
-- Activation does not nest a child under the master's card: the sidebar shows it under its own repository's
-  project.
+- Activation does not nest a cross-project child under the master's card: the sidebar lists it under its own
+  repository's project.
+- **In the report**, name each child's project (`displayName` from step 1) and workspace (`<name>`), and say
+  which ones *Show* could not make visible.
 
 **Check.** `ListAgents` lists `<name>` once the chat is renamed: then `SendMessage` reaches the master from it. If it
 is not listed, the child runs under another account: tell the user, and record it `abandoned` with that reason.

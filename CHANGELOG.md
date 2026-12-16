@@ -14,7 +14,7 @@ listed newest first. The format follows Keep a Changelog, and both plugins use s
   once the batch has started (`orca worktree activate`), which adds its project to the filter, then activates the
   master's workspace again so that the view comes back to it.
 - The Orca reference and the report no longer say that the children show under the master's card: they are
-  listed under their repositories' projects, children of the master's workspace in Orca's lineage. The report
+  listed under their repositories' projects (a child in another project is not nested under the master's card), children of the master's workspace in Orca's lineage. The report
   names each child's project and workspace, and says when a project is hidden or the view could not come back.
 
 ## session-hub 1.2.0

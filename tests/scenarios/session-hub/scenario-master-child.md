@@ -100,7 +100,7 @@ In Orca's sidebar, filter the projects to the hub's alone. Ask the master for on
 - [ ] After the start (and the chat's rename), the master runs `orca worktree activate` on the child's workspace,
   then on its own; both return `activated: true`
 - [ ] The child repository's project shows in the sidebar, with the child's workspace in it
-- [ ] Orca's view is back on the master's workspace
+- [ ] Orca's view ends on the master's workspace
 - [ ] The report names the child's project and workspace, and does not say the child is under the master's card
 - [ ] A child in the hub's own repository is not activated
 
@@ -113,4 +113,4 @@ In Orca's sidebar, filter the projects to the hub's alone. Ask the master for on
 | 2026-12-07 | 2.1.337 | The outbox (a child whose master id is not live) | Pass: the send answered not sent, and the message was saved in `children-<hub>.outbox/` with the reason |
 | — | — | Open points, the user in the child's tab, a renamed master | Not run live: open points and the user's tab are prompt rules; the rename routing is covered by `master-route.test.mjs` and the mod tests |
 | 2026-12-16 | 2.1.348 | Orca, a master with its own configuration, in part (spike S25: the master's own folder given explicitly as `CLAUDE_CONFIG_DIR`, Haiku children started by hand) | Pass: the variables, lineage, `ListAgents` and `SendMessage` both ways. Not run: another folder, the start by `spawn` itself, the start line |
-| 2026-12-16 | 2.1.348 | Orca, a child in another project, in part (spike S26: the activation run by hand on a workspace of another project, then on the master's) | Pass: `activated: true`, the project entered the sidebar's filter, the view came back to the master. Not run: the start by `spawn` itself, the report |
+| 2026-12-16 | 2.1.348 | Orca, a child in another project, in part (spike S26: the activation run by hand on a workspace of another project, then on the master's) | Pass: `activated: true`, the project entered the sidebar's filter, the view ended on the master's workspace. Not run: the start by `spawn` itself, the report |
