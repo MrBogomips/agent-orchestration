@@ -3,6 +3,20 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 1.2.1
+
+2026-12-16
+
+### Fixed
+
+- In Orca, a child in another repository than the master's could stay out of Orca's sidebar: the sidebar's
+  project filter hid the child's project (issue #135, spike S26). `spawn` now activates each such child's workspace
+  once the batch has started (`orca worktree activate`), which adds its project to the filter, then activates the
+  master's workspace again so that the view comes back to it.
+- The Orca reference and the report no longer say that the children show under the master's card: they are
+  listed under their repositories' projects, children of the master's workspace in Orca's lineage. The report
+  names each child's project and workspace, and says when a project is hidden or the view could not come back.
+
 ## session-hub 1.2.0
 
 2026-12-16

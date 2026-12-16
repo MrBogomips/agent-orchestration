@@ -88,7 +88,7 @@ Children inherit the master's permission mode, never saved in the configuration.
 | tmux | one window per child | as in Herdr, in the master's window |
 
 `claude --bg`, Orca and the manual case have no layout: skip the question there. Orca shows the children in its
-sidebar, under the master's workspace.
+sidebar, under their repositories' projects.
 
 **Asking.** With `ask`, or no *Layout* key, and no layout in the user's request, ask before starting the
 children, in one ask with two questions (and the permission mode when that is asked too): the layout, and

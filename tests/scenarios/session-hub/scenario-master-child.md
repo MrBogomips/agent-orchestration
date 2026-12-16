@@ -87,10 +87,22 @@ In an Orca terminal, start the master with another configuration folder
 
 - [ ] `launch.mjs` prints that `CLAUDE_CONFIG_DIR` in `env`, and no Orca `claude-agent-view` plugin in `flags` or `unsure`
 - [ ] The master starts the child with `orca terminal create`, without asking which kind of child
-- [ ] The child's workspace is under the master's in Orca's sidebar
+- [ ] The child's workspace has the master's as parent (`orca worktree ps --json`) and is listed in Orca's sidebar
 - [ ] After the folder-trust prompt, the child lists in the master's `ListAgents` and has the scope line
 - [ ] The child's `SendMessage` reaches the master, and the master's reaches the child
 - [ ] The start line shows the child's model and effort under the `terminal create` call
+
+## Orca, a child in another project
+
+In Orca, open the master in a hub that is an Orca project, with a child repository that is another Orca project.
+In Orca's sidebar, filter the projects to the hub's alone. Ask the master for one editing child in that repository.
+
+- [ ] After the start (and the chat's rename), the master runs `orca worktree activate` on the child's workspace,
+  then on its own; both return `activated: true`
+- [ ] The child repository's project shows in the sidebar, with the child's workspace in it
+- [ ] Orca's view is back on the master's workspace
+- [ ] The report names the child's project and workspace, and does not say the child is under the master's card
+- [ ] A child in the hub's own repository is not activated
 
 ## Runs
 
@@ -101,3 +113,4 @@ In an Orca terminal, start the master with another configuration folder
 | 2026-12-07 | 2.1.337 | The outbox (a child whose master id is not live) | Pass: the send answered not sent, and the message was saved in `children-<hub>.outbox/` with the reason |
 | — | — | Open points, the user in the child's tab, a renamed master | Not run live: open points and the user's tab are prompt rules; the rename routing is covered by `master-route.test.mjs` and the mod tests |
 | 2026-12-16 | 2.1.348 | Orca, a master with its own configuration, in part (spike S25: the master's own folder given explicitly as `CLAUDE_CONFIG_DIR`, Haiku children started by hand) | Pass: the variables, lineage, `ListAgents` and `SendMessage` both ways. Not run: another folder, the start by `spawn` itself, the start line |
+| 2026-12-16 | 2.1.348 | Orca, a child in another project, in part (spike S26: the activation run by hand on a workspace of another project, then on the master's) | Pass: `activated: true`, the project entered the sidebar's filter, the view came back to the master. Not run: the start by `spawn` itself, the report |

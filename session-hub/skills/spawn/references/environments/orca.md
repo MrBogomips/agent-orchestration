@@ -2,8 +2,10 @@
 
 The master runs inside Orca: in an Orca chat (`ORCA_AGENT_SESSION_ID` is set) or in an Orca terminal
 (`ORCA_TERMINAL_HANDLE` is set) with neither Herdr nor tmux in it. Each child becomes an Orca workspace that is a
-child of the master's workspace, so it shows in Orca's sidebar under the master: with a Claude Code chat in it, or,
-when the master runs with its own account or configuration, a Claude Code in an Orca terminal that keeps them.
+child of the master's workspace (Orca keeps the lineage in `parentWorktreeId`): with a Claude Code chat in it, or,
+when the master runs with its own account or configuration, a Claude Code in an Orca terminal that keeps them. The
+sidebar lists a child under its own repository's project, not under the master's card, and may hide that project
+until one of its workspaces is activated (*Show* below).
 
 **The CLI.** Orca sets `ORCA_CLI_COMMAND` in its chats, and only `ORCA_CLI_BIN_DIR` in its terminals on macOS.
 Start every Bash call that runs Orca's CLI with
@@ -51,16 +53,20 @@ environment variables or extra `claude` flags (spike S24 in the design). So:
   agents.
 - **Model and effort** go on the start: `--model <id>` and `--effort <level>`. Orca refuses `--effort` without
   `--model`: when step 9 chose only an effort, pass the master's own model as `--model`.
-- **No layout.** The children are in Orca's sidebar, under the master's workspace. Skip the layout question.
+- **No layout.** The children are workspaces in Orca's sidebar, under their repositories' projects (*Show*
+  below). Skip the layout question.
 
 ## Before the start
 
 1. **The repository is an Orca project.** `"$ORCA" repo show --repo path:<repo> --json`. When Orca does
    not know it, don't add it: tell the user that the repository needs adding to Orca (`orca repo add --path
-   <repo>`, or the app's *Add project*), and offer another environment for that child meanwhile.
+   <repo>`, or the app's *Add project*), and offer another environment for that child meanwhile. Keep its
+   `displayName` and `id` for *Show*. When it has `hiddenAt`, the user hid the project from the sidebar: say so in
+   the report, with `orca repo unhide --repo id:<id>` or the app's menu to show it again; never unhide it yourself.
 2. **The master's workspace.** `"$ORCA" worktree show --worktree active --json` names the workspace the
-   children hang under (a worktree, or the hub's folder workspace). If it fails, Orca does not know the folder this
-   session runs in: start the children with `--no-parent` and say in the report that they have no lineage.
+   children hang under (a worktree, or the hub's folder workspace). Keep its `id` and `repoId` for *Show*. If it
+   fails, Orca does not know the folder this session runs in: start the children with `--no-parent` and say in the
+   report that they have no lineage.
 3. **Working mode.** An editing child gets its own Orca workspace, which is its worktree. A read-only child, or an
    editing child with `Worktrees: never`, works in the repository's checkout: it is started with `agent launch`
    (*Read-only child* below).
@@ -133,6 +139,27 @@ child replaced.
 **Read-only child**, or `Worktrees: never`: skip the first call and launch the agent in the repository's
 checkout, `--worktree path:<repo>`. It has no lineage to the master, since `agent launch` takes no parent.
 
+**Show.** Orca's sidebar may filter projects: it then lists only the projects in its filter, and a new workspace
+in another project stays out of sight, whatever its lineage. Activating a workspace adds its project to the
+filter and moves Orca's view to it (spike S26). Once every child of the batch has started, and been renamed when it
+is a chat, activate each child whose repository is not the master's (the repository's `id` from *Before the
+start* step 1 differs from the master's `repoId` from step 2), each in its own Bash call:
+
+```bash
+"$ORCA" worktree activate --worktree "id:<worktree id>" --json
+```
+
+- `<worktree id>` is the child's `result.worktree.id`; for a read-only child, the `id` of `"$ORCA" worktree show
+  --worktree path:<repo> --json`.
+- `result.activated` is `true` when it worked. Otherwise go on, and say in the report which project and workspace
+  to open by hand.
+- Then, when at least one child was activated, activate the master's workspace, `--worktree "id:<master's id>"`,
+  so that the view comes back to this session. Orca refuses a folder workspace (`folder:<id>`): then say in the
+  report that Orca's view moved to the last child.
+- A child in the master's own repository needs no activation: it is listed in the master's project.
+- Activation does not nest a child under the master's card: the sidebar shows it under its own repository's
+  project.
+
 **Check.** `ListAgents` lists `<name>` once the chat is renamed: then `SendMessage` reaches the master from it. If it
 is not listed, the child runs under another account: tell the user, and record it `abandoned` with that reason.
 
@@ -170,10 +197,11 @@ launch command, as in Herdr: identity variables, role variables, carried flags, 
    `$(cat "…")`), so that a space (a session name, a path under `Application Support`) stays in its value. A value
    holding `'`, `"`, `$`, a backtick or a backslash cannot go in this command: don't start that child, and tell
    the user which value.
-3. **Read the result:** `result.terminal.handle` is the child's terminal handle.
+3. **Read the result:** `result.terminal.handle` is the child's terminal handle. Then make it visible as *Show*
+   says (in *Start*), with the batch.
 4. **Trust.** On the first start in a new workspace the folder-trust prompt shows in the child's terminal (S25):
-   tell the user which Orca tab (`<name>`) to answer it in, and record the child `waiting-user` with the reason
-   `trust`; it is `running` once it lists in `ListAgents` or its first message arrives. Never answer it.
+   tell the user which Orca tab (`<name>`) to answer it in, in which project and workspace, and record the child
+   `waiting-user` with the reason `trust`; it is `running` once it lists in `ListAgents` or its first message arrives. Never answer it.
 5. **Check** the identity: `ListAgents` lists `<name>` when the child runs under the master's configuration
    folder. If it is not listed once the trust prompt is answered, it runs under another identity: tell the user,
    and record it `abandoned` with that reason.
