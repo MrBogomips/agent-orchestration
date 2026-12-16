@@ -9,12 +9,13 @@ listed newest first. The format follows Keep a Changelog, and both plugins use s
 
 ### Fixed
 
-- In Orca, a master started with its own account or configuration (`CLAUDE_CONFIG_DIR`, or any identity variable
-  `scripts/launch.mjs` prints) started its children on Orca's default configuration: Orca's agent launch takes no
+- In Orca, a master started with its own account or configuration (`CLAUDE_CONFIG_DIR`, `SHALLOW_PROFILE`, a `HOME`
+  other than the account's, a *Carry* variable) started its children on Orca's default configuration: Orca's agent launch takes no
   environment. Such a master now starts each child, without asking, as an Orca terminal running the whole
   `claude` command, in a workspace still under the master's: the child gets the master's identity, its carried
   flags, the permission mode and the role variables, and is reached with `SendMessage` as in Herdr (spike S25).
-  A master with no identity variables keeps the chat child.
+  A master with no identity of its own keeps the chat child; `scripts/launch.mjs` prints the new `ownIdentity`
+  list, which leaves out the `XDG_*` folders and the configuration folder Orca gives its agents.
 - `scripts/launch.mjs` drops Orca's per-agent view plugin (`--plugin-dir …/orca/claude-agent-view/…`), which it
   used to report as a flag to carry and as a doubt about a value with spaces.
 

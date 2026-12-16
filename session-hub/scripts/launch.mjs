@@ -80,7 +80,7 @@ const MAY_BE_JSON = Object.freeze(['--settings', '--mcp-config']);
 const BYPASS_FLAG = '--dangerously-skip-permissions';
 // The plugin Orca gives each agent it starts, in a folder of its own for that agent: the host's, never a child's.
 // Orca adds it only to its own launches (spike S25), and its path holds a space on macOS (`Application Support`).
-const HOST_PLUGIN_DIR = /[\\/]orca[\\/]claude-agent-view[\\/]/i;
+const HOST_PLUGIN_DIR = /[\\/]orca[\\/]claude-agent-view[\\/][^\\/]+[\\/][^\\/]+$/i;
 const BYPASS_MODE = 'bypassPermissions';
 // The id Claude Code gives the session's shell: session-hub's routing finds a child's master by it, whatever its name.
 const SESSION_ID = /^[0-9A-Za-z_-]{1,128}$/;
@@ -101,10 +101,16 @@ function take(kind, rest) {
   return free.slice(0, 1);
 }
 
-// True when a --plugin-dir names Orca's per-agent view plugin. Split on spaces, its path is the free words after it.
+// When a --plugin-dir names Orca's per-agent view plugin, how many words of `rest` its path takes; else undefined.
+// Split on spaces, the path is the fewest free words that end it, so that a prompt after it stays a prompt.
 function hostPluginDir(inline, rest, exact) {
-  const words = inline !== undefined ? [inline, ...(exact ? [] : take('many', rest))] : take(exact ? 'one' : 'many', rest);
-  return words.length > 0 && HOST_PLUGIN_DIR.test(words.join(' '));
+  const free = exact ? take('one', rest) : take('many', rest);
+  const first = inline !== undefined ? [inline] : [];
+  const most = inline !== undefined && exact ? 0 : free.length;
+  for (let used = inline !== undefined ? 0 : 1; used <= most; used += 1) {
+    if (HOST_PLUGIN_DIR.test([...first, ...free.slice(0, used)].join(' '))) return used;
+  }
+  return undefined;
 }
 
 /**
@@ -153,10 +159,8 @@ export function readArguments(args, { exact = false } = {}) {
       if (name === '--model') model = value;
       else effort = value;
       if (inline === undefined && value !== undefined) i += 1;
-    } else if (name === '--plugin-dir' && hostPluginDir(inline, rest, exact)) {
-      // Split on spaces, the folder's path runs on over the free words that follow it.
-      if (inline === undefined) i += exact ? 1 : take('many', rest).length;
-      else if (!exact) i += take('many', rest).length;
+    } else if (name === '--plugin-dir' && hostPluginDir(inline, rest, exact) !== undefined) {
+      i += hostPluginDir(inline, rest, exact);
     } else if (name in CARRIED) {
       const kind = CARRIED[name];
       const values = valueOf(kind);
@@ -244,6 +248,18 @@ export function carryNames(text) {
   return names;
 }
 
+// The variables that choose an account or a configuration of the user's own: not the XDG folders, which shells and
+// hosts set for other tools, and not a CLAUDE_CONFIG_DIR that is the folder Orca gives every agent it starts.
+const OWN_IDENTITY = Object.freeze(['HOME', 'CLAUDE_CONFIG_DIR', 'SHALLOW_PROFILE']);
+
+/** The names, among the identity printed, that set this session apart from what a host gives a new agent. */
+export function ownIdentity(identity, env, extra = []) {
+  return [...OWN_IDENTITY, ...extra].filter((name) => {
+    if (identity[name] === undefined) return false;
+    return !(name === 'CLAUDE_CONFIG_DIR' && identity[name] === env.ORCA_CLAUDE_CONFIG_DIR);
+  });
+}
+
 /** The identity variables to set for a new session, from this one's environment. */
 export function identityEnv(env, accountHome, extra = []) {
   const out = {};
@@ -268,8 +284,10 @@ export function describeLaunch({ env = process.env, accountHome, startPid = proc
   for (const name of carry) {
     if (env[name] === undefined || env[name] === '') unsure.push(`${name} (--carry) is not set in this session: not carried`);
   }
+  const identity = identityEnv(env, accountHome, carry);
   return {
-    env: identityEnv(env, accountHome, carry),
+    env: identity,
+    ownIdentity: ownIdentity(identity, env, carry),
     flags: read.flags,
     model: read.model ?? null,
     effort: read.effort ?? null,

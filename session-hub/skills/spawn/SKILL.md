@@ -94,8 +94,8 @@ command comes up under another account and cannot be reached by message.
     file say: the master's identity variables and configuration flags as `scripts/launch.mjs` prints them, then
     `--model`, `--effort`, the permission mode, and the `SESSION_HUB_*` variables, except where the
     environment's file says otherwise (the desktop app and an Orca chat child take none of these but the model and
-    effort, and get the handoff in the first prompt; Orca starts a terminal child instead when the master has
-    identity variables). After the start, check each
+    effort, and get the handoff in the first prompt; Orca starts an identity terminal child instead when
+    `launch.mjs`'s `ownIdentity` is not empty). After the start, check each
     child's identity (*Launch command*, step 6). Start the children in parallel; with stacked panes, make
     the panes one after another first. The first child in a repository may stop at the folder-trust check:
     follow *First run in a repository* in `environments.md`.
@@ -116,7 +116,7 @@ Check in this order and take the first that applies.
 | A session-starting tool such as the desktop app's `start_session` is available (it may be deferred: search for it) | Claude desktop app | the tool, `cwd` set to the repository | none |
 | `HERDR_ENV` is `1` and `herdr` is on `PATH` | Herdr | a tab or a pane with `--env`, the `parent_pane` token, then `herdr agent start` | set |
 | `TMUX` is set and `tmux` is on `PATH` | tmux | a window or a pane running the command, given as arguments | set |
-| `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set (an Orca chat or terminal) | Orca | an Orca workspace under the master's, then `agent launch` with the handoff in the prompt; when `launch.mjs` prints identity variables, `terminal create` with the whole `claude` command instead | none (chat), set (terminal) |
+| `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` is set (an Orca chat or terminal) | Orca | an Orca workspace under the master's, then `agent launch` with the handoff in the prompt; when `launch.mjs`'s `ownIdentity` is not empty, `terminal create` with the whole `claude` command instead | none (chat), set (terminal) |
 | `claude --help` lists `--bg` | Terminal | `claude --bg` from the repository | set |
 | None of the above | Manual | commands and a handoff file handed to the user | set if the user runs the command as given |
 
@@ -161,4 +161,4 @@ and rules are in [references/children-record.md](references/children-record.md).
 | The first prompt sent in a second step (`herdr agent prompt` after `agent start`) | the first prompt on the start command, after `--`: a first-run dialog would drop a second step |
 | Answering a child's folder-trust prompt | tell the user, who opens the folder once; retry when they say so |
 | A bare `orca` command, or `orca terminal send` to a child | the CLI resolved as *The CLI* in `orca.md` says, and `agent send` to a chat child's Orca session id, `SendMessage` to a terminal child |
-| An Orca chat child for a master started with its own `CLAUDE_CONFIG_DIR` | a terminal child (`orca.md`): a chat child runs in Orca's default configuration, under another account |
+| An Orca chat child for a master started with its own `CLAUDE_CONFIG_DIR` | an identity terminal child (`orca.md`): a chat child runs in Orca's default configuration, under another account |

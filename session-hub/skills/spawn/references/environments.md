@@ -71,7 +71,8 @@ repository): never start one with a bare `claude` or a bare `herdr agent start`.
    node "${CLAUDE_PLUGIN_ROOT}/scripts/launch.mjs"                       # add --carry <NAME,NAME> for the *Carry* key
    ```
 
-   It walks up to this session's `claude` process and prints JSON: `env`, `flags`, `model`, `effort`,
+   It walks up to this session's `claude` process and prints JSON: `env`, `ownIdentity` (the variables of `env`
+   that choose an account or a configuration of the user's own; Orca reads it), `flags`, `model`, `effort`,
    `permission` (`bypass`, `flags`), `master` (`sessionId`, for the role variables) and `unsure`. Each line of `unsure` is something it could not read for certain
    (a value with spaces, a flag it does not know, no `claude` process found): ask the user about it before
    starting anything. If the script fails, ask the user for the command that started this session; never guess.
@@ -146,7 +147,7 @@ them, by keys or otherwise.
   accepts the trust prompt, then you retry; or start the child in Herdr or tmux, where the prompt shows in the
   child's own window.
 - **Orca:** no trust prompt showed in a new workspace for a chat child (spike S24); if one does, it is in the
-  child's chat. A terminal child shows it in its terminal on the first start in a workspace (S25). Either way tell
+  child's chat. An identity terminal child shows it in its terminal on the first start in a workspace (S25). Either way tell
   the user which Orca tab to answer it in, and record the child `waiting-user` with the reason `trust`.
 - **Herdr, tmux, manual:** the trust prompt shows in the child's window. Tell the user which window to answer it
   in. The first prompt is already in the start command and runs after the user's answer. In Herdr, `agent start`
@@ -166,7 +167,7 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
   the user can choose `--settings '{"crossSessionInbound":"accept"}'`.
 - A send to a desktop app session reports nothing back when the message is held: silence is not an answer.
 - Orca: the master's `agent send` reaches a chat child as its user's input; the children answer with
-  `SendMessage`. A terminal child is reached with `SendMessage`, as in Herdr. Orca mail is not used (*Channel* in
+  `SendMessage`. An Orca terminal child is reached with `SendMessage`, as in Herdr. Orca mail is not used (*Channel* in
   [environments/orca.md](environments/orca.md)).
 
 ## Report caveats
@@ -177,7 +178,7 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
   know them as children.
 - Orca chat children: no scope line, no handoff hook and no routing after this session is renamed (the master
   sends them its new name); they run in Orca's account and permission setting for new agents.
-- Orca terminal children: they run in an Orca terminal, with this session's account and configuration and the
-  role variables, because this session was started with its own (`CLAUDE_CONFIG_DIR` or another identity
+- Orca identity terminal children: they run in an Orca terminal, with this session's account and configuration and the
+  role variables, because this session was started with its own (`ownIdentity` of `launch.mjs`: `CLAUDE_CONFIG_DIR` or another
   variable); Orca does not load its view plugin in them.
 - Orca: the workspaces are where Orca's *Worktree location* puts them, which may be outside the hub.

@@ -80,7 +80,7 @@ A silent child is not stuck: never chase it, and never poll. Hear each child wit
 `notify_when_idle: true`. It sends one notice, then ends, so subscribe again after each notice while the child is
 still `running`. It works only for children on this machine. A desktop or remote child sends no notice, so wait
 for its message instead. For an Orca chat child, send with `agent send` and hear the end of its turn with `agent wait`
-in the background; an Orca terminal child is heard like a Herdr child (*Channel* and *Terminal child with the master's identity* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md`).
+in the background; an Orca terminal child is heard like a Herdr child (*Channel*, *Identity terminal child* and *Orca fallback terminal* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md`).
 
 ## Relaying the user's decisions
 
@@ -119,7 +119,7 @@ Asked for the status (also after a compaction, when the conversation lost the de
 (`registry.mjs read`) after a reconcile, and the outbox, and answer per child: name, repository, status, model and
 effort, last message, open requests, messages waiting in the outbox. The record, the outbox and the live session
 list are the source; the conversation is not. For a child with Orca ids, add what
-`"$ORCA" agent list --json` (the CLI resolved as `orca.md` says) reports for its `orca.sessionId` (a terminal child: its `orca.worktreeId`): its state and the start of its last reply.
+`"$ORCA" agent list --json` (the CLI resolved as `orca.md` says) reports for its `orca.sessionId` (a terminal child: its `orca.worktreeId`, or its name in `ListAgents` when it has none): its state and the start of its last reply.
 
 ## Removing a child's workspace
 
@@ -134,7 +134,8 @@ while children run. Children started with this session's id still reach it: noth
 they cannot (started without the id, or before session-hub 0.6), offer the user both ways back, and do neither
 without their answer: take the old name back (`/rename <old name>`, typed by the user), or replace those children
 (*Replacing a child*), after reading their outbox messages. Orca chat children carry no session id: send each
-the new name with `agent send` (Orca terminal children have it), as *Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md` says. A child that ran before session-hub 0.6 has no outbox:
+the new name with `agent send` (identity terminal children have it; an Orca fallback terminal can be told nothing:
+say so to the user), as *Channel* in `${CLAUDE_PLUGIN_ROOT}/skills/spawn/references/environments/orca.md` says. A child that ran before session-hub 0.6 has no outbox:
 its last report is in its transcript, `<config dir>/projects/<cwd slug>/<session id>.jsonl`.
 
 ## Replacing a child
