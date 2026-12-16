@@ -182,3 +182,8 @@ Say the ones that apply in the report. Change no setting yourself: the choice is
   role variables, because this session was started with its own (`ownIdentity` of `launch.mjs`: `CLAUDE_CONFIG_DIR` or another
   variable); Orca does not load its view plugin in them.
 - Orca: the workspaces are where Orca's *Worktree location* puts them, which may be outside the hub.
+- Orca: say where each child is in the sidebar: under its repository's project (name it) as a workspace named
+  `<name>`, a child of this session's workspace in Orca's lineage, not under its card. For a child in another
+  project than this session's, say whether *Show* in `environments/orca.md` made it visible; when it did not, or
+  the project is hidden (`hiddenAt`), name the project and the workspace to open. When the view could not come
+  back to this session's workspace, say so.

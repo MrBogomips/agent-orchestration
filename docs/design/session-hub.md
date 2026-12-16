@@ -316,8 +316,7 @@ owner; the contract is:
 ## The master in Orca
 
 From 1.1.0 (issue #131), a master running in Orca (an Orca chat, or an Orca terminal without Herdr or tmux) starts
-each child as an Orca workspace that is a child of its own, so the user sees the tree in Orca's sidebar. Decided
-on spike S24:
+each child as an Orca workspace that is a child of its own (Orca's lineage). Decided on spike S24:
 
 - **Detection:** `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` set, after Herdr and tmux,
   so an Orca terminal running Herdr keeps Herdr. The CLI is `ORCA_CLI_COMMAND` (set in chats), else
@@ -336,6 +335,14 @@ on spike S24:
   path Orca chooses and which decides the write root and *Propagate*; then `agent launch --agent claude` in it, with
   `--model`, `--effort` and the first prompt followed by the whole handoff. `chat rename` gives the chat the
   child's name. A read-only child is launched in the repository's checkout, without lineage.
+- **Where the children show (1.2.1, issue #135, spike S26):** the sidebar lists a workspace under its own
+  repository's project (a cross-project child is not nested under its parent's card), and its project filter can
+  hide a project the master's is not.
+  After the batch, `worktree activate --worktree id:<id>` runs for each child whose repository is not the master's:
+  it adds the project to the filter and moves Orca's view, so the master's own workspace is activated last (a
+  folder workspace cannot be: the view then stays on the last child, a choice made so that the children are
+  visible, and the report says so). The report names each child's project and
+  workspace; a project hidden with `repo hide` is reported, never unhidden.
 - **Chat child, no role variables:** Orca's launch takes no environment, so an Orca child is like a desktop app child (no
   scope line, no handoff hook, no routing by session id). Permission mode and account are Orca's for new agents;
   no permission or layout question is asked.
