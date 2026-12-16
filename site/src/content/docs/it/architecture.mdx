@@ -267,5 +267,6 @@ Qui trovi i requisiti minimi dell'ambiente e ciò che è stato verificato sulle 
 
 - **Verificato sulla `2.1.329`:** `--effort` nel comando di avvio e le variabili `SESSION_HUB_*` raggiungono la sessione figlia in `-p`, `--bg`, tmux e Herdr; una sessione in un repository annidato nell'hub carica sia il file di istruzioni dell'hub sia il proprio.
 - **Verificato sulla `2.1.346`, in Orca 1.4.309:** una figlia avviata con `orca agent launch` ha il workspace sotto quello del master, ma nessuna variabile `SESSION_HUB_*`; `SendMessage` raggiunge il master e `orca agent send` raggiunge la figlia anche dopo una rinomina.
+- **Verificato sulla `2.1.348`, in Orca 1.4.311:** una figlia avviata con `orca terminal create` e il comando `claude` completo ha il workspace sotto quello del master, `CLAUDE_CONFIG_DIR` e tutte le variabili `SESSION_HUB_*`; compare in `ListAgents` e `SendMessage` funziona nei due sensi.
 - **Verificato sulla `2.1.330`:** il routing funziona sia in modalità di permessi automatica sia in modalità predefinita.
 - **Non verificato:** il tool di avvio dell'app desktop (variabili di ruolo, modello ed effort).

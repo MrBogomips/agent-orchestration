@@ -260,5 +260,6 @@ The principle is the same: neither the plugin that coordinates child sessions no
 
 - **Verified on `2.1.329`:** `--effort` on the launch command and `SESSION_HUB_*` variables reach the child session in `-p`, `--bg`, tmux, and Herdr; a session in a repository nested under the hub loads both the hub's instruction file and its own.
 - **Verified on `2.1.346`, in Orca 1.4.309:** a child started with `orca agent launch` has its workspace under the master's, but no `SESSION_HUB_*` variables; `SendMessage` reaches the master and `orca agent send` reaches the child even after a rename.
+- **Verified on `2.1.348`, in Orca 1.4.311:** a child session launched with `orca terminal create` and the full `claude` command has its workspace under the master's, along with `CLAUDE_CONFIG_DIR` and all `SESSION_HUB_*` variables; it appears in `ListAgents`, and `SendMessage` works both ways.
 - **Verified on `2.1.330`:** routing works in both auto permission mode and default mode.
 - **Unverified:** the desktop app launch tool (role variables, model, and effort).

@@ -322,16 +322,31 @@ on spike S24:
 - **Detection:** `ORCA_CLI_COMMAND`, `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` set, after Herdr and tmux,
   so an Orca terminal running Herdr keeps Herdr. The CLI is `ORCA_CLI_COMMAND` (set in chats), else
   `$ORCA_CLI_BIN_DIR/orca` (an Orca terminal on macOS sets only that), else `orca`.
-- **Not the terminal fallback.** The issue offered `orca terminal create` running the full `claude …` command, which
-  would keep the role variables; the user chose the native chat child, with Orca's lineage and `agent send`, and the
-  desktop app's limits.
+- **A chat child, unless the master has an identity to carry.** The issue offered `orca terminal create` running the
+  full `claude …` command, which would keep the role variables; the user chose the native chat child, with Orca's
+  lineage and `agent send`, and the desktop app's limits. From 1.2.0, when `scripts/launch.mjs` prints identity
+  variables (`env` not empty: `CLAUDE_CONFIG_DIR` for another account, a profile, `XDG_*`, `HOME`, the *Carry* key),
+  the child is a **terminal child** instead, with no question: a chat child would run under Orca's own account and
+  configuration, the default one, and could not message the master (the case that showed it: a master started with
+  its own `CLAUDE_CONFIG_DIR` whose children ran on the default configuration). Spike S25.
 - **Start in two calls:** `worktree create --repo path:<repo> --parent-worktree active` makes the workspace, whose
   path Orca chooses and which decides the write root and *Propagate*; then `agent launch --agent claude` in it, with
   `--model`, `--effort` and the first prompt followed by the whole handoff. `chat rename` gives the chat the
   child's name. A read-only child is launched in the repository's checkout, without lineage.
-- **No role variables:** Orca's launch takes no environment, so an Orca child is like a desktop app child (no
+- **Chat child, no role variables:** Orca's launch takes no environment, so an Orca child is like a desktop app child (no
   scope line, no handoff hook, no routing by session id). Permission mode and account are Orca's for new agents;
   no permission or layout question is asked.
+- **Terminal child:** the workspace as above, then `orca terminal create --worktree id:<id> --title <name> --command
+  '<command>'`, where the command is the Herdr-style start: `env <identity> <role variables> claude <carried flags>
+  -n <name> --model … --effort … <permission> -- "$(cat <first prompt file>)"`. Orca writes the command to a
+  temporary script and runs it in the terminal's login shell, so the environment and a multi-line prompt arrive
+  whole; the prompt is read from a file because the terminal's shell knows none of the master's variables. The
+  child has the role variables (scope line, handoff hook, routing by session id, the mod's children panel), takes
+  the permission mode as Herdr does, and is reached as a Herdr child: `SendMessage` both ways, `notify_when_idle`,
+  the identity check in `ListAgents`. Its folder-trust prompt, on the first start in a workspace, shows in its
+  terminal and the user answers it. Orca lists it as a `terminal` agent; the entry keeps `orca.worktreeId` and
+  `orca.terminalHandle`. Orca's per-agent view plugin (`--plugin-dir …/orca/claude-agent-view/…`), which Orca adds
+  only to its own launches, is the host's: `launch.mjs` drops it, so it is neither carried nor a doubt.
 - **Channel:** master to child with `agent send` to the child's Orca session id (user input, found by id after any
   rename), its turn followed with `agent wait`; child to master with `SendMessage`, so the mod's routing and outbox
   keep working. Orca mail is not used: it reaches a chat as user input, and the master would read a child's report

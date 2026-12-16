@@ -122,3 +122,18 @@ test('an Orca start: worktree create or agent launch with --agent claude, by the
     assert.deepEqual(childStarts(command), [], command);
   }
 });
+
+test('an Orca terminal child: terminal create with the whole claude command, given literally, in --command', () => {
+  const inner = `env CLAUDE_CONFIG_DIR=/p/work/.claude ${ENV} claude -n t42-product --model sonnet --effort medium --permission-mode acceptEdits -- "$(cat /tmp/h/t42-product.prompt)"`;
+  assert.deepEqual(
+    childStarts(`"$ORCA" terminal create --worktree "id:repo-1::/o/t42-product" --title t42-product --command '${inner}' --json`),
+    [{ name: 't42-product', model: 'sonnet', effort: 'medium' }],
+  );
+  for (const command of [
+    '"$ORCA" terminal create --worktree active --command "$CMD" --json',
+    '"$ORCA" terminal create --worktree active --command \'pnpm dev\' --json',
+    `"$ORCA" terminal create --worktree active --command 'claude -n x --model opus' --json`,
+  ]) {
+    assert.deepEqual(childStarts(command), [], command);
+  }
+});

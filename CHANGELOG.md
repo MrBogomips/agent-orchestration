@@ -3,6 +3,25 @@
 What changed in each release of `session-hub` and `model-router`. Each plugin has its own version; releases are
 listed newest first. The format follows Keep a Changelog, and both plugins use semantic versioning.
 
+## session-hub 1.2.0
+
+2026-12-16
+
+### Fixed
+
+- In Orca, a master started with its own account or configuration (`CLAUDE_CONFIG_DIR`, or any identity variable
+  `scripts/launch.mjs` prints) started its children on Orca's default configuration: Orca's agent launch takes no
+  environment. Such a master now starts each child, without asking, as an Orca terminal running the whole
+  `claude` command, in a workspace still under the master's: the child gets the master's identity, its carried
+  flags, the permission mode and the role variables, and is reached with `SendMessage` as in Herdr (spike S25).
+  A master with no identity variables keeps the chat child.
+- `scripts/launch.mjs` drops Orca's per-agent view plugin (`--plugin-dir …/orca/claude-agent-view/…`), which it
+  used to report as a flag to carry and as a doubt about a value with spaces.
+
+### Added
+
+- The start line reads Orca's `terminal create` whose `--command` is a child's `claude` command.
+
 ## session-hub 1.1.0
 
 2026-12-14

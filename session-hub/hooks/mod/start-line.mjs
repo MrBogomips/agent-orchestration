@@ -3,8 +3,9 @@
 // `⎿  🔀 opus   ▰▰▰▱ high   -> <child name>`, drawn like model-router's choose-model line.
 // Pure: reads the launch commands of skills/spawn/references/environments/ with the shell lexer: `claude` after
 // SESSION_HUB_ROLE=child, tmux's new-window or split-window with the command as arguments (or, as before, typed with
-// send-keys -l), herdr agent start, and Orca's worktree create or agent launch with --agent claude; and the input of
-// the desktop app's start_session call.
+// send-keys -l), herdr agent start, Orca's worktree create or agent launch with --agent claude, and Orca's terminal
+// create with the whole claude command, given literally, in --command; and the input of the desktop app's
+// start_session call.
 
 import { ARROW, ROUTE_ICON, effortParts, modelEffortSegments, modelParts } from './look.mjs';
 import { commandName, stripPrefix } from './shell-commands.mjs';
@@ -17,6 +18,7 @@ const FALLBACK_NAME = 'child';
 // Orca's CLI, as the orca environment resolves it: `$ORCA`, `$ORCA_CLI_COMMAND`, `$ORCA_CLI_BIN_DIR/orca`, or a path.
 const ORCA_CLI = /^\$\{?(ORCA|ORCA_CLI_COMMAND)\}?$|^\$\{?ORCA_CLI_BIN_DIR\}?\/orca$/;
 const ORCA_STARTS = Object.freeze(['worktree create', 'agent launch']);
+const ORCA_TERMINAL = 'terminal create';
 
 const isOrca = (word) => (word.dynamic ? ORCA_CLI.test(word.value) : commandName(word) === 'orca');
 
@@ -83,6 +85,11 @@ function startsIn(words) {
     // folder is the last of the --worktree selector.
     const args = words.slice(1);
     const verb = args.slice(0, 2).map((word) => word.value).join(' ');
+    // `terminal create … --command '<env … SESSION_HUB_ROLE=child … claude …>'`: the command it runs, read as any other.
+    if (verb === ORCA_TERMINAL) {
+      const line = flag(args, ['--command']);
+      return line === undefined ? [] : childStarts(line);
+    }
     if (!ORCA_STARTS.includes(verb) || flag(args, ['--agent']) !== 'claude') return [];
     const folder = flag(args, ['--worktree'])?.match(/^(?:id:[^:]*::|path:)(?:.*\/)?([^/]+)\/?$/)?.[1];
     return start(args, folder);

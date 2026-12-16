@@ -203,3 +203,24 @@ test("a host's stream-json protocol flags (Orca's chat launch) are dropped witho
   assert.deepEqual(read.flags, ['--setting-sources=user,project,local', '--plugin-dir=/Applications/Orca.app/plugin']);
   assert.deepEqual(read.permission, { bypass: false, flags: [] });
 });
+
+test("Orca's per-agent view plugin is the host's own: dropped without doubts, also split on spaces", () => {
+  const split = [
+    '--dangerously-skip-permissions', '--plugin-dir', '/Users/me/Library/Application',
+    'Support/orca/claude-agent-view/642a63bedcb512dad48c/orca-agent-view', '--settings', '/p/settings.json',
+  ];
+  const read = readArguments(split, { exact: false });
+  assert.deepEqual(read.unsure, []);
+  assert.deepEqual(read.flags, ['--settings', '/p/settings.json']);
+  assert.deepEqual(read.permission, { bypass: true, flags: ['--dangerously-skip-permissions'] });
+
+  const exact = readArguments(
+    ['--plugin-dir', '/Users/me/Library/Application Support/orca/claude-agent-view/abc/orca-agent-view', '--plugin-dir', '/p/mine'],
+    { exact: true },
+  );
+  assert.deepEqual(exact.unsure, []);
+  assert.deepEqual(exact.flags, ['--plugin-dir', '/p/mine']);
+
+  const inline = readArguments(['--plugin-dir=/home/me/.config/orca/claude-agent-view/abc/orca-agent-view'], { exact: true });
+  assert.deepEqual(inline.flags, []);
+});

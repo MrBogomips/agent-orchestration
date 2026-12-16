@@ -147,9 +147,11 @@ L'ambiente rilevato determina come viene aperta la sessione figlia:
 | Terminale   | `claude --help` elenca `--bg`                                      |
 | Manuale     | Nessuno dei casi precedenti                                        |
 
-In tutti gli ambienti il perimetro tiene per prompt. Nell'app desktop e in Orca la figlia non riceve le variabili di ruolo: non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sul file di handoff.
+In tutti gli ambienti il perimetro tiene per prompt. Nell'app desktop e in una chat di Orca la figlia non riceve le variabili di ruolo: non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sul file di handoff.
 
 In Orca (una chat o un terminale di Orca, senza Herdr né tmux), ogni figlia è un workspace di Orca sotto quello del master, con una chat Claude Code avviata con `orca agent launch`: compare nella barra laterale di Orca sotto il master. Il primo prompt porta con sé l'handoff per intero e la chat prende il nome della figlia. Le impostazioni dei permessi sono quelle di Orca per i nuovi agenti e non c'è alcuna domanda sul layout. Il master scrive alla figlia con `orca agent send`; la figlia risponde con `SendMessage`. `dispatch` legge lo stato da `orca agent list` e rimuove il workspace (`orca worktree rm`) solo quando il lavoro è concluso, committato, pushato e unito.
+
+L'avvio di Orca non accetta variabili d'ambiente, quindi una chat figlia gira con la configurazione predefinita di Orca. Se hai avviato il master con un account o una configurazione propri (`CLAUDE_CONFIG_DIR`, un profilo), `spawn` avvia ogni figlia, senza chiedere, in un terminale di Orca nel workspace della figlia, sempre sotto quello del master: il comando `claude` completo porta l'identità del master, le variabili di ruolo, il modello, l'effort e la modalità dei permessi, come in Herdr. Una figlia così ha la riga dello scope e l'hook dell'handoff, e si raggiunge con `SendMessage`. Al primo avvio in un workspace nuovo chiede se ti fidi della cartella, nella sua scheda di Orca: rispondi lì.
 
 In Herdr, `spawn` registra anche il master sul pane di ogni figlia: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, prima dell'avvio della sessione. Uno strumento che raggruppa gli agenti, come herdr-jump, legge così l'albero master–figlie da `herdr agent list` invece di indovinarlo. Se questo passo fallisce, la figlia parte comunque e il master lo segnala.
 
@@ -337,7 +339,7 @@ node "<plugin folder>/scripts/registry.mjs" read --hub /work/hub
 Prima di portare `session-hub` nel lavoro quotidiano, tieni presenti cinque limiti dell'implementazione attuale:
 
 - **Il perimetro tiene per prompt.** Nessun blocco tecnico: una figlia che ignora le sue regole può scrivere fuori dalla radice di scrittura, e la mod non rifiuta nessun invio.
-- **L'app desktop e Orca non ricevono le variabili di ruolo.** Il loro strumento di avvio sessione non accetta variabili d'ambiente, quindi una sessione figlia aperta lì non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sull'handoff.
+- **L'app desktop e le chat di Orca non ricevono le variabili di ruolo.** Il loro strumento di avvio sessione non accetta variabili d'ambiente, quindi una sessione figlia aperta lì non ha la riga dello scope né l'hook dell'handoff e si basa sul primo prompt e sull'handoff.
 - **Senza mod, la rinomina del master può interrompere il recapito.** Il messaggio arriva per nome: se il master è stato rinominato, può non arrivare, e non c'è l'outbox che lo conservi.
 - **Riprendere una sessione figlia richiede le sue variabili.** Se rilanci `claude --resume` senza passare le stesse variabili `SESSION_HUB_*`, la sessione perde il ruolo di figlia.
 - **La fiducia (trust) vale per singolo repository.** Avviare `claude --bg` in un repository annidato dentro un hub già attendibile fallisce con `Workspace not trusted` finché non apri quel repository almeno una volta per confermarlo.

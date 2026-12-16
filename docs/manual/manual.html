@@ -336,12 +336,13 @@ starts all the children in one <code>spawn</code> call, so that their handoffs n
   <tr><td>Desktop app</td><td>a session-starting tool such as <code>start_session</code> is available</td><td>the tool, with the repository as working folder</td></tr>
   <tr><td>Herdr</td><td><code>HERDR_ENV</code> is <code>1</code> and <code>herdr</code> is on <code>PATH</code></td><td>a tab or pane with <code>--env</code>, the <code>parent_pane</code> token, then <code>herdr agent start</code></td></tr></tr>
   <tr><td>tmux</td><td><code>TMUX</code> is set and <code>tmux</code> is on <code>PATH</code></td><td>a window or pane running the command, given as arguments</td></tr>
-  <tr><td>Orca</td><td><code>ORCA_CLI_COMMAND</code>, <code>ORCA_TERMINAL_HANDLE</code> or <code>ORCA_AGENT_SESSION_ID</code> is set</td><td>a workspace under the master's (<code>orca worktree create --parent-worktree active</code>), then <code>orca agent launch --agent claude</code> with the first prompt and the whole handoff</td></tr>
+  <tr><td>Orca</td><td><code>ORCA_CLI_COMMAND</code>, <code>ORCA_TERMINAL_HANDLE</code> or <code>ORCA_AGENT_SESSION_ID</code> is set</td><td>a workspace under the master's (<code>orca worktree create --parent-worktree active</code>), then <code>orca agent launch --agent claude</code> with the first prompt and the whole handoff; for a master started with its own account or configuration, <code>orca terminal create</code> running the whole <code>claude</code> command</td></tr>
   <tr><td>Terminal</td><td><code>claude --help</code> lists <code>--bg</code></td><td><code>claude --bg</code> from the repository</td></tr>
   <tr><td>Manual</td><td>none of the above</td><td>commands and a handoff handed to you</td></tr>
 </table>
-<p>In every environment the boundary holds by the child's prompt. In the desktop app and in Orca the child gets no role variables: it has no scope line and no handoff hook, and holds by its first prompt and the handoff file.</p>
+<p>In every environment the boundary holds by the child's prompt. In the desktop app and in an Orca chat the child gets no role variables: it has no scope line and no handoff hook, and holds by its first prompt and the handoff file.</p>
 <p>In Orca (a chat or a terminal of Orca, with neither Herdr nor tmux) each child is an Orca workspace under the master's, with a Claude Code chat in it, so it shows in Orca's sidebar under the master. Orca starts the agent itself: the children run in Orca's permission setting for new agents, and there is no layout question. The master writes to a child with <code>orca agent send</code> and follows its turn with <code>orca agent wait</code>; the child answers with <code>SendMessage</code>. Orca's own mail is not used. The record keeps the child's Orca ids (<code>sessionId</code>, <code>worktreeId</code>, <code>terminalHandle</code>), and <code>dispatch</code> reads the child's state from <code>orca agent list</code>. It removes the workspace (<code>orca worktree rm</code>) only when the child is done or abandoned and its work is committed, pushed and merged.</p>
+<p>Orca's agent launch takes no environment variables, so a chat child runs in Orca's default configuration. When you started the master with its own account or configuration (<code>CLAUDE_CONFIG_DIR</code>, a profile, or another variable that <code>launch.mjs</code> prints), <code>spawn</code> starts each child, without asking, as a Claude Code in an Orca terminal of the child's workspace, still under the master's: <code>orca terminal create --command '&lt;env … claude …&gt;'</code> with the master's identity, the role variables, the carried flags, the model, the effort and the permission mode, as in Herdr. Such a child has the scope line and the handoff hook, and is reached with <code>SendMessage</code>. On its first start in a new workspace it shows the folder-trust prompt in its Orca tab: answer it there.</p>
 
 <h3>The launch command</h3>
 <p>A child starts the way the master was started, so that it uses the same account and configuration folder (two
@@ -684,7 +685,7 @@ at its path (2.6).</p>
 <ul>
   <li><strong>The boundary holds by the prompt.</strong> No hook blocks a child's write or message: a child that
   ignores its rules can write outside its write root, and the mod refuses no send.</li>
-  <li><strong>The desktop app and Orca get no role variables.</strong> Their start tools take no environment variables, so a
+  <li><strong>The desktop app and Orca chats get no role variables.</strong> Their start tools take no environment variables, so a
   child started there has no scope line and no handoff hook: it holds by its first prompt and the handoff file.
   Model and effort on the app's start tool are unverified.</li>
   <li><strong>With mods off, a renamed master can cut a child off.</strong> The child writes to the master's name; if the

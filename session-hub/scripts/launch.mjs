@@ -78,6 +78,9 @@ const DROPPED = Object.freeze({
 // These take a file or inline JSON; inline JSON may hold credentials (an `env` block, request headers).
 const MAY_BE_JSON = Object.freeze(['--settings', '--mcp-config']);
 const BYPASS_FLAG = '--dangerously-skip-permissions';
+// The plugin Orca gives each agent it starts, in a folder of its own for that agent: the host's, never a child's.
+// Orca adds it only to its own launches (spike S25), and its path holds a space on macOS (`Application Support`).
+const HOST_PLUGIN_DIR = /[\\/]orca[\\/]claude-agent-view[\\/]/i;
 const BYPASS_MODE = 'bypassPermissions';
 // The id Claude Code gives the session's shell: session-hub's routing finds a child's master by it, whatever its name.
 const SESSION_ID = /^[0-9A-Za-z_-]{1,128}$/;
@@ -96,6 +99,12 @@ function take(kind, rest) {
   }
   if (kind === 'many') return free;
   return free.slice(0, 1);
+}
+
+// True when a --plugin-dir names Orca's per-agent view plugin. Split on spaces, its path is the free words after it.
+function hostPluginDir(inline, rest, exact) {
+  const words = inline !== undefined ? [inline, ...(exact ? [] : take('many', rest))] : take(exact ? 'one' : 'many', rest);
+  return words.length > 0 && HOST_PLUGIN_DIR.test(words.join(' '));
 }
 
 /**
@@ -144,6 +153,10 @@ export function readArguments(args, { exact = false } = {}) {
       if (name === '--model') model = value;
       else effort = value;
       if (inline === undefined && value !== undefined) i += 1;
+    } else if (name === '--plugin-dir' && hostPluginDir(inline, rest, exact)) {
+      // Split on spaces, the folder's path runs on over the free words that follow it.
+      if (inline === undefined) i += exact ? 1 : take('many', rest).length;
+      else if (!exact) i += take('many', rest).length;
     } else if (name in CARRIED) {
       const kind = CARRIED[name];
       const values = valueOf(kind);
