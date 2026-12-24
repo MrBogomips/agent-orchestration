@@ -1,0 +1,99 @@
+/*
+ * The home of agent-orchestration: what every section shares, and the opening. The type, the colours of the room, the line
+ * and the controls come from the packages; here is only the composition.
+ */
+
+/* a drawing made for one width */
+.only-s, .only-sm, .only-l, .only-ml { display: none !important; }
+@media (max-width: 599px) { .only-s { display: block !important; } }
+@media (max-width: 1099px) { .only-sm { display: block !important; } }
+@media (min-width: 1100px) { .only-l { display: block !important; } }
+@media (min-width: 600px) { .only-ml { display: block !important; } }
+
+/* what only a script can do is not offered without one */
+html:not(.js) .home .js-only { display: none; }
+
+.home { overflow-x: clip; }
+.home .fig { height: auto; overflow: visible; }
+.home [id] { scroll-margin-top: calc(var(--hdr) + var(--s-4)); }
+.home .h { font-size: var(--fs-display-2); font-weight: 400; letter-spacing: -0.035em; line-height: 1.03; text-wrap: balance; }
+.home .lead { font-size: var(--fs-lead); line-height: 1.45; text-wrap: pretty; color: var(--ink-2); }
+.home .on-wall .lead { color: var(--chalk-2); }
+.home :is(.where, .frame, .level, .after, .ways, .start) { padding-block: clamp(4rem, 9vw, 8rem); }
+.home .on-wall { background: var(--wall); color: var(--chalk); overflow: clip; }
+.head { display: grid; gap: var(--s-5); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+@media (min-width: 900px) { .head { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); column-gap: var(--s-7); align-items: end; } }
+
+/* the plugin a section is about: the line that comes from the edge ends in its name */
+.plugin { position: relative; display: flex; align-items: center; margin-bottom: var(--s-5); font: 500 var(--fs-h3)/1.2 var(--font-display); }
+.plugin::before { content: ""; width: 3rem; height: 4px; margin-right: .9rem; border-radius: 4px; background: var(--line); box-shadow: none; }
+.on-wall .plugin::before { background: var(--chalk); }
+
+.hint { font-size: var(--fs-small); font-weight: 500; color: var(--ink-2); }
+.on-wall .hint, .on-wall .fine { color: var(--chalk-2); }
+.fine { font-size: var(--fs-small); line-height: 1.45; color: var(--ink-2); }
+
+/* facts: a rule above each, no box */
+.facts { display: grid; gap: var(--s-5) var(--s-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.facts > div { padding-top: var(--s-4); border-top: 2px solid var(--ink); }
+.facts dt { font: 500 var(--fs-h3)/1.2 var(--font-display); letter-spacing: -0.01em; margin-bottom: .5rem; }
+.facts dd { color: var(--ink-2); }
+.on-wall .facts > div { border-color: var(--chalk-3); }
+.on-wall .facts dd { color: var(--chalk-2); }
+.on-wall a { text-decoration-color: var(--chalk-3); }
+
+/* a thing to press beside a drawing */
+.chip { min-height: 2.375rem; padding: .3rem 1rem; border: 1px solid var(--rule-2); border-radius: var(--r-press); font-size: var(--fs-small); font-weight: 500; text-align: left; transition: background var(--t-press), color var(--t-press), border-color var(--t-press); }
+.chip:hover { background: var(--tint); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+html:not(.js) .home :is(.chip, .task) { pointer-events: none; background: none; border-color: transparent; color: inherit; padding-inline: 0; min-height: 0; }
+
+/* ---------- what the drawings are made of, beyond the shared line ---------- */
+.home .rm { fill: var(--ground-2); stroke: var(--ink); stroke-width: 2; transition: fill var(--t-state); }
+.home .rm.is-on { fill: var(--tint); }
+.on-wall .rm { fill: var(--wall-2); stroke: var(--chalk); }
+.home .cell { fill: none; stroke: var(--chalk); stroke-width: 1.5; }
+.home .cell.is-on { fill: var(--chalk); }
+.fig__t--name { font: 500 22px var(--font-display); fill: var(--ink); letter-spacing: -0.01em; }
+.on-wall .fig__t--name { fill: var(--chalk); }
+.only-sm .fig__t--name { font-size: 19px; }
+
+/* ---------- the opening ---------- */
+.open { position: relative; view-transition-name: room; }
+.open__in { display: grid; padding-block: clamp(2rem, 4vw, 3.5rem) clamp(2.5rem, 5vw, 4rem); }
+.open__title { font: 400 clamp(1.6rem, 8.4vw, 4.75rem)/1 var(--font-display); letter-spacing: -0.04em; }
+.open__title span { display: block; }
+.open__say { display: grid; gap: var(--s-5); align-content: start; margin-top: var(--s-5); }
+.open__lead { max-width: 36rem; font-size: var(--fs-lead); line-height: 1.45; }
+.open__act { display: flex; flex-wrap: wrap; gap: .75rem; }
+.open__meta { font-size: var(--fs-small); color: var(--chalk-2); }
+.open__job { max-width: 40rem; margin-top: var(--s-7); font-weight: 500; }
+.open__fig { margin-top: var(--s-5); }
+.open__fig .only-sm { max-width: 30rem; margin-inline: auto; }
+.open__ctl { display: grid; gap: var(--s-4) var(--s-6); margin-top: var(--s-5); }
+.open__press { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); }
+.open__go { min-width: 8rem; }
+.open__count { font-size: var(--fs-small); }
+.open__count b { display: inline-block; min-width: 1ch; margin-left: .35rem; font: 400 var(--fs-display-3)/1 var(--font-display); vertical-align: -.2em; font-variant-numeric: tabular-nums; }
+.open__said { display: grid; gap: var(--s-3); }
+.open__said p { max-width: 38rem; }
+@media (max-width: 599px) { .open__press .pick { width: 100%; } .open__press .pick button { flex: 1; } }
+
+@media (min-width: 1100px) {
+  .open__in { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: var(--s-7); }
+  .open__title { font-size: clamp(3rem, 4.7vw, 4.5rem); white-space: nowrap; }
+  .open__say { margin-top: 0; gap: var(--s-4); }
+  .open__job, .open__fig, .open__ctl { grid-column: 1 / -1; }
+  .open__job { max-width: none; margin-top: var(--s-6); }
+  .open__fig { margin-top: var(--s-4); }
+  .open__ctl { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+}
+
+/* what is not decided yet is dotted; the answer draws the line over it */
+.js .open .done { stroke-dasharray: 1 2; stroke-dashoffset: 1.02; transition: none; }
+.js .open .is-done > .done { stroke-dashoffset: 0; transition: stroke-dashoffset var(--t-draw) var(--ease-travel); }
+.open .ask { opacity: 0; transition: opacity var(--t-state); }
+.js .open [data-lane]:not(.is-done) .ask { opacity: 1; }
+.js .open:not(.is-over) .ended { opacity: 0; }
+.open .ended, .open [data-way-part] { transition: opacity var(--t-state); }
+.open[data-way="hub"] [data-way-part="hand"], .open[data-way="hand"] [data-way-part="hub"] { opacity: 0; }

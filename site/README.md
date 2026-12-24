@@ -6,7 +6,7 @@ The source of <https://mrbogomips.github.io/agent-orchestration/>, in English (a
 It is an Astro site on Starlight, themed and checked by the MrBogomips site harness: `@mrbogomips/theme`
 gives the look, the header and footer, the language switch and the theme toggles; `@mrbogomips/seo` gives
 the metadata, the sitemap, `llms.txt`, the Markdown copies and the gates. The site's URL, base path,
-languages, mark and inks come from its entry, `agent-orchestration`, in the harness's registry.
+languages, mark and hue come from its entry, `agent-orchestration`, in the harness's registry.
 
 ## Build and preview
 
@@ -47,8 +47,8 @@ pnpm exec mrbogomips-seo check:previews dist --site agent-orchestration
 ```
 
 `check.mjs` adds what the gates do not see: every page exists in both languages, Italian pages link Italian
-pages, every link to an anchor finds it, every diagram text has its Italian translation, and no source
-carries AI attribution.
+pages, every link to an anchor finds it, every diagram has its text in both languages and is shown by a page, and no
+source carries AI attribution.
 
 ## Layout
 
@@ -56,14 +56,15 @@ carries AI attribution.
 | --- | --- |
 | `astro.config.mjs` | One call to the harness's `defineSiteConfig`: title, sidebar, edit link, styles |
 | `src/content/docs/` | The pages in MDX, English at the root and Italian under `it/` |
-| `src/components/` | `Shot` (a screenshot in a window frame), `Diagram` (an inlined diagram), `Version` |
-| `src/lib/` | Reading the plugins' versions and the diagrams, with their translation |
-| `src/styles/site.css` | The home page's sections, cards, steps, frames and the diagrams' classes, on the harness's tokens |
-| `diagrams/<id>.svg` | Diagrams, written in English and inlined in the pages |
-| `diagrams/i18n/it.json` | The diagrams' Italian text: `{ "English text": "translation" }` |
-| `assets/img/`, `assets/shots/` | Illustrations and the screenshots taken for the site (`<name>.it.png` for an Italian one) |
+| `src/components/home/` | The home page: a section for each file, its words in `text.ts`, its drawings in `scenes.ts`, its scripts in `play*.ts` |
+| `src/components/` | `Shot` (a screenshot), `Terminal` (what `/model-router` prints), `Diagram`, `Version` |
+| `src/lib/` | Reading the plugins' versions |
+| `src/styles/site.css` | What the documentation pages add to the theme, on the harness's tokens |
+| `diagrams/` | The diagrams as data, in both languages; `check.mjs` in it checks them |
+| `assets/shots/` | The screenshots taken for the site (`<name>.it.png` for an Italian one) |
 | `glossary/` | The terms each language keeps or translates |
-| `scripts/prepare.mjs` | Writes the changelog page, the PDF manual and the hero image before each build (all ignored by git) |
+| `scripts/prepare.mjs` | Writes the changelog page and the PDF manual before each build (both ignored by git) |
+| `scripts/usage-rows.mjs` | Prints the terminal views of `/model-router` from the manual's demo log, for `Terminal` |
 | `redirects.json` | The old `/en/` addresses, served as redirect stubs |
 
 Screenshots that the user manual already has are imported from `docs/manual/images/`, so there is one copy;
@@ -82,12 +83,13 @@ the site name, and a description of 70 to 160). Every page has an Italian twin w
   work the same in both languages.
 - **Links** between pages are absolute paths with the base: `/agent-orchestration/quickstart/` in English,
   `/agent-orchestration/it/quickstart/` in Italian.
-- **Screenshots**: `<Shot bar="herdr · hub">`, then a Markdown image with its alt text and a
-  `<figcaption>`. **Diagrams**: `<Diagram id="d1-hub" lang="en">` with a `<figcaption>`. **Switches**
+- **Screenshots**: `<Shot>`, then a Markdown image with its alt text and a `<figcaption>`. **What
+  `/model-router` prints**: `<Terminal label="…" tab="models" window="7d">` with a `<figcaption>`; the text comes
+  from the plugin's own code, so it never goes out of date. **Diagrams**: `<Diagram id="d1-hub" lang="en">` with a `<figcaption>`. **Switches**
   (Herdr and tmux, terminal and desktop app): Starlight's `<Tabs syncKey="…">`, which keeps the same choice
   across the site.
 - **Callouts**: `:::note`, `:::tip`, `:::warning`. Demonstration data is marked with
-  `<span class="badge demo">Demo data</span>`.
+  `<span class="demo">Demo data</span>`.
 - Facts go in the text, captions in the components' content. Use fenced code blocks with a language (`text`
   for plain output).
 
@@ -95,14 +97,27 @@ Tone: a colleague explaining the system during a knowledge transfer. Technical a
 saying why as well as what; no marketing filler, no invented facts. Every claim must match the plugins' READMEs,
 `docs/architecture.md` and `docs/design/`.
 
+## The home page
+
+The home sells the two plugins and explains neither at length: the documentation does. One line runs through it, from
+the person who decides to the sessions that work. What it shows is the plugins' own behaviour: the routing scene runs
+`model-router/lib/route.mjs`, the figures come from `model-router/lib/aggregate.mjs` and the panel from
+`session-hub/hooks/mod/panel.mjs`. All its text is in the HTML without JavaScript, every control works from the keyboard,
+and each drawing has a second version for a phone. The words live in `src/components/home/text.ts`, English and Italian
+side by side.
+
 ## Writing a diagram
 
-One SVG per file, hand-written: a `viewBox` and no fixed size, `role="img"`, a `<title>`, text only in `<text>`
-and `<tspan>`, colours only through the classes of `src/styles/site.css` (`d-node`, `d-primary`, `d-accent`,
-`d-zone`, `d-title`, `d-cap`, `d-edge` and the rest), never a colour value, so it follows the theme. Leave each
-label room for an Italian text about a third longer than the English one, and add its translation to
-`diagrams/i18n/it.json`: a missing one fails the build and `check.mjs`. Ids are prefixed with the file name at
-build time.
+A diagram is data: a title, a description for those who do not see it, and two drawings, `across` (680 units wide) and
+`down` (340, shown on a phone at its own size). The parts are in `diagrams/parts.mjs`: `box`, `arrow`, `line`, `words`,
+`group`, `ring`, `cells`. `src/components/Drawing.astro` draws them with the harness's diagram components, which bring
+the colours of both themes.
+
+- A text is a string when it is the same in both languages (a name, a command), else a pair `[English, Italian]`.
+- One `main` box and one `hot` arrow at most in a drawing; a dotted arrow for what does not always happen.
+- Lines turn at right angles. Leave the Italian text room: it is often longer.
+- `node check.mjs` finds a missing language and a part outside its drawing; the browser gate finds a label too wide
+  for its box.
 
 ## Publishing
 

@@ -1,0 +1,41 @@
+---
+// session-hub: the panel the plugin draws beside the chat, printed here by the plugin's own code, and what holds the sessions.
+import { formatRow, headerRow, panelRows } from "../../../../session-hub/hooks/mod/panel.mjs";
+import { fill, HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+interface Segment {
+  text: string;
+  bold?: boolean;
+  tone?: string;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].frame;
+const WIDTH = 100;
+const DAY = "2026-12-21T";
+const children = [
+  { name: "t42-api", status: "running", model: "opus", effort: "high", lastMessage: { type: "pr", at: `${DAY}10:42` } },
+  { name: "t42-web", status: "waiting-user", model: "sonnet", effort: "medium", lastMessage: { type: "question", at: `${DAY}10:47` } },
+  { name: "t42-docs", status: "done", model: "haiku", effort: "low", lastMessage: { type: "done", at: `${DAY}10:31` } },
+];
+const live = new Map([["t42-api", "busy"], ["t42-web", "idle"]]);
+const rows: Segment[][] = panelRows({ children }, live).map((row: unknown) => formatRow(row, WIDTH));
+const links = { limits: urlOf(lang, "session-hub/#perimeter"), hub: urlOf(lang, "session-hub/#parallel") };
+---
+
+<section class="frame" aria-labelledby="h-frame">
+  <div class="wrap">
+    <header class="head"><h2 class="h" id="h-frame">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <figure class="term">
+      <pre data-language="text" tabindex="0" role="region" aria-label={t.panel} translate="no"><code><span class="dim">{headerRow(WIDTH)}</span>{rows.map((row) => <>{"\n"}{row.map(({ text, bold, tone }) => <span class:list={[bold && "strong", tone === "dim" && "dim", tone === "fair" && "fair"]}>{text}</span>)}</>)}</code></pre>
+      <figcaption>{t.caption}</figcaption>
+    </figure>
+    <dl class="facts">
+      {t.facts.map(({ title, html }) => <div><dt>{title}<span class="vh">: </span></dt><dd set:html={fill(html, links)} /></div>)}
+    </dl>
+  </div>
+</section>

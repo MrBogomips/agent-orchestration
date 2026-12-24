@@ -149,7 +149,13 @@ In Orca (an Orca chat or terminal, without Herdr or tmux), each child session is
 
 Orca doesn't accept environment variables on launch, so a chat child runs with Orca's default configuration. If you started the master with its own account or configuration (`CLAUDE_CONFIG_DIR`, a profile), `spawn` launches each child session, without asking, in an Orca terminal inside the child's workspace, still under the master's: the full `claude` command carries the master's identity, role variables, model, effort, and permission mode, just like in Herdr. A child session launched this way has the scope line and the handoff hook, and you can reach it with `SendMessage`. The first time it starts in a new workspace, it asks in its Orca tab whether you trust the folder: answer there.
 
-In Herdr, `spawn` also records the master on each child's pane: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, before the child starts. A tool that groups agents, such as herdr-jump, then reads the master–child tree from `herdr agent list` instead of guessing it. If this step fails, the child starts anyway and the master reports it.
+In Herdr, `spawn` also records the master on each child's pane before the child starts:
+
+```shell
+herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID
+```
+
+A tool that groups agents, such as herdr-jump, then reads the master–child tree from `herdr agent list` instead of guessing it. If this step fails, the child starts anyway and the master reports it.
 
 ### <a id="how-a-child-session-is-launched" />How a child session is launched
 
@@ -199,7 +205,14 @@ Messages from the master always start with `[master]`. The master never polls it
 
 One simple rule applies: **the master leads and the child follows**. `[master]` messages carry your instructions, and the child carries them out within its task without asking you for confirmation in its tab. The actions it may take are named explicitly: committing and pushing its own branches, opening and updating its own pull requests, merging its own pull request when the master says so (with green checks, unless told otherwise), and pushing the tags the master names. Reserved actions always require an instruction that names them: deleting a remote branch or tag, rewriting published history, or changing repository or GitHub settings.
 
-When a decision is yours, the master relays it quoting your words and the date, for example `[master] The user approved on December 7, 2026: "merge on green CI". Merge your PR #12 when checks are green.` A decision the master makes on its own is marked as its own.
+When a decision is yours, the master relays it quoting your words and the date, for example:
+
+```text
+[master] The user approved on December 7, 2026: "merge on green CI".
+Merge your PR #12 when checks are green.
+```
+
+A decision the master makes on its own is marked as its own.
 
 A message from any other session, including a sibling, is information only: the child does not act on it and tells the master. If you write in a child's tab, what you say takes precedence: the child carries it out within its task and reports it to the master. And if a repository rule is stricter than an instruction from the master, the child does not ask you in its tab: it sends the master a `question` naming the rule.
 
@@ -251,9 +264,9 @@ The bottom line of the card links to the record file. The most recent card refre
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminal">
     <Shot>
-      ![The child sessions panel next to the master chat, with one row per running child session](../../../assets/shots/sh-panel-live.png)
+      ![The child sessions panel: for each child, its state, live status, model, effort, and last message](../../../../docs/manual/images/sh-panel.png)
 
-      <figcaption>The child sessions panel next to the master chat in an active hub.</figcaption>
+      <figcaption>The panel rows: state in the record, live status from the session list, model and effort, last message. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -266,23 +279,11 @@ The bottom line of the card links to the record file. The most recent card refre
   </TabItem>
 </Tabs>
 
-<Tabs syncKey="tui-desktop">
-  <TabItem label="Terminal">
-    <Shot>
-      ![The child sessions panel: for each child, its state, live status, model, effort, and last message](../../../../docs/manual/images/sh-panel.png)
+<Shot>
+  ![In the Claude desktop app, the Session hub card on the Record view: record counts and recent events, with the menu to filter by child session](../../../../docs/manual/images/sh-desktop-record.png)
 
-      <figcaption>The panel rows: state in the record, live status from the session list, model and effort, last message. <span class="badge demo">Demo data</span></figcaption>
-    </Shot>
-  </TabItem>
-
-  <TabItem label="Desktop app">
-    <Shot>
-      ![In the Claude desktop app, the Session hub card on the Record view: record counts and recent events, with the menu to filter by child session](../../../../docs/manual/images/sh-desktop-record.png)
-
-      <figcaption>The Record view: counts and recent events from the record.</figcaption>
-    </Shot>
-  </TabItem>
-</Tabs>
+  <figcaption>The Record view: counts and recent events from the record.</figcaption>
+</Shot>
 
 When the master launches child sessions through a `Bash` command, a line appears under the command for each child, showing its model, effort, and name in the same colors (for example, `⎿ 🔀 opus ▰▰▰▱ high -> t123-product`). The mod reads these values from the launch command written by `spawn`; a command specifying neither model nor effort gets no line. It also reads `orca worktree create` and `orca agent launch` commands with `--agent claude`. In the desktop app, the line is plain text: `Started t123-product on Opus · high`. A child launched with the desktop app's `start_session` tool gets no line at all because the app's own session card already names it, and nothing added by a mod renders beneath that card.
 

@@ -1,0 +1,26 @@
+---
+// The parts of one drawing (diagrams/parts.mjs), drawn with the shared diagram components.
+import DiagramArrow from "@mrbogomips/components/DiagramArrow.astro";
+import DiagramBox from "@mrbogomips/components/DiagramBox.astro";
+import { say } from "../../diagrams/parts.mjs";
+
+interface Props {
+  parts: readonly any[];
+  lang: string;
+}
+
+const { parts, lang } = Astro.props;
+const labelOf = (label?: readonly any[]) => label && { x: label[0], y: label[1], text: say(label[2], lang), anchor: label[3] };
+const CELL = 11;
+const through = (points: readonly number[][]) => points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join(" ");
+---
+{parts.map((p) => {
+  if (p.part === "box") return <DiagramBox x={p.at[0]} y={p.at[1]} w={p.at[2]} h={p.at[3]} title={say(p.title, lang)} detail={p.detail.map((text: any) => say(text, lang))} ink={p.ink} main={p.main} quiet={p.quiet} />;
+  if (p.part === "arrow") return <><DiagramArrow points={p.points} dashed={p.dashed} hot={p.hot} label={labelOf(p.label)} />{p.both && <DiagramArrow points={[...p.points].reverse()} />}</>;
+  if (p.part === "line") return <path class={p.dotted ? "mb-dg-lifeline" : "mb-dg-line"} d={through(p.points)} />;
+  if (p.part === "group") return <rect class="mb-dg-group" x={p.at[0]} y={p.at[1]} width={p.at[2]} height={p.at[3]} />;
+  if (p.part === "ring") return <circle class="mb-dg-ring dg-stop" cx={p.x} cy={p.y} r={p.r} />;
+  if (p.part === "cells") return [0, 1, 2, 3].map((i) => <rect class={i < p.filled ? "dg-cell is-on" : "dg-cell"} x={p.x + i * (CELL + 4)} y={p.y} width={CELL} height={CELL} />);
+  if (p.part === "words") return <text class:list={[p.tag ? "mb-dg-tag" : p.strong ? "mb-dg-text" : "mb-dg-detail", p.code && "dg-code"]} x={p.x} y={p.y} text-anchor={p.anchor ?? "middle"}>{say(p.text, lang)}</text>;
+  throw new Error(`a drawing has no part "${p.part}"`);
+})}

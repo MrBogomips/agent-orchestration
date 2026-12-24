@@ -4,15 +4,11 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { checkSources, siteLinks } from './check.mjs';
-
-const SVG = '<svg viewBox="0 0 10 10" role="img"><title>A hub</title><text>master</text></svg>';
+import { checkSources, siteLinks, unmatchedDiagrams } from './check.mjs';
 
 function site(files) {
   const root = mkdtempSync(join(tmpdir(), 'site-check-'));
   const all = {
-    'diagrams/d1.svg': SVG,
-    'diagrams/i18n/it.json': JSON.stringify({ 'A hub': 'Un hub', master: 'master' }),
     'src/content/docs/index.mdx': '# Home\n\nSee [the concept](/agent-orchestration/concept/#hub).\n',
     'src/content/docs/concept.mdx': '## <a id="hub" />The hub\n',
     'src/content/docs/it/index.mdx': 'Vedi [i concetti](/agent-orchestration/it/concept/#hub).\n',
@@ -36,7 +32,7 @@ function problemsOf(files) {
   }
 }
 
-test('a site with both languages, kept anchors and translated diagrams passes', () => {
+test('a site with both languages and kept anchors passes', () => {
   assert.deepEqual(problemsOf({}), []);
 });
 
@@ -56,8 +52,15 @@ test('reports an Italian page that links an English page, and a missing anchor',
   assert.deepEqual(problems, ['it/index: links to the en page concept', 'it/index: links to #scope, which en/concept does not declare']);
 });
 
-test('reports diagram text with no Italian translation and AI attribution', () => {
-  const problems = problemsOf({ 'diagrams/i18n/it.json': JSON.stringify({ 'A hub': 'Un hub' }), 'src/content/docs/concept.mdx': '## <a id="hub" />Hub\n\nGenerated with Claude.\n' });
-  assert.ok(problems.includes('diagrams/d1.svg: no Italian text for "master"'), problems.join('\n'));
-  assert.ok(problems.some((p) => p.startsWith('src/content/docs/concept.mdx: forbidden text')), problems.join('\n'));
+test('reports AI attribution', () => {
+  const problems = problemsOf({ 'src/content/docs/concept.mdx': '## <a id="hub" />Hub\n\nGenerated with Claude.\n' });
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0].startsWith('src/content/docs/concept.mdx: forbidden text'), problems[0]);
+});
+
+test('reports a diagram a page asks for that does not exist, and one that no page shows', () => {
+  assert.deepEqual(unmatchedDiagrams(['<Diagram id="d1" lang="en">', '<Diagram id="d9" lang="it">'], ['d1', 'd2']), [
+    'diagram d9: a page shows it, and diagrams/ does not hold it',
+    'diagram d2: no page shows it',
+  ]);
 });

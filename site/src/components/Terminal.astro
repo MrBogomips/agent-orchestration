@@ -1,0 +1,33 @@
+---
+// What /model-router prints, from the plugin's own code and demo data (scripts/usage-rows.mjs), with a caption as content.
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+
+interface Props {
+  /** What the text shows, for who does not see it whole. */
+  label: string;
+  help?: boolean;
+  tab?: "overview" | "models" | "classes" | "decisions" | "savings";
+  window?: "24h" | "7d" | "30d" | "all";
+  level?: "user" | "project";
+  /** Days of use the demo log holds; six weeks when it is not given. */
+  days?: number;
+}
+
+interface Segment {
+  text: string;
+  tone?: string | null;
+}
+
+const { label, ...view } = Astro.props;
+const script = join(process.cwd(), "scripts", "usage-rows.mjs");
+const rows: (Segment & { segments?: Segment[] })[] = JSON.parse(execFileSync(process.execPath, [script, JSON.stringify(view)], { encoding: "utf8" }));
+/** A terminal gives an emoji two columns: the page must too, or the frames around it break. */
+const pieces = (text: string) => text.split(/(\p{Emoji_Presentation})/u).filter(Boolean);
+const isWide = (piece: string) => /^\p{Emoji_Presentation}$/u.test(piece);
+const toneOf = (tone?: string | null) => (tone ? `tone-${tone}` : undefined);
+---
+<figure class="shot printed">
+  <pre data-language="text" tabindex="0" role="region" aria-label={label} translate="no"><code>{rows.map((row, i) => <>{i > 0 && "\n"}{(row.segments ?? [row]).map(({ text, tone }) => <span class={toneOf(tone)}>{pieces(text).map((piece) => isWide(piece) ? <span class="wide">{piece}</span> : piece)}</span>)}</>)}</code></pre>
+  <slot />
+</figure>

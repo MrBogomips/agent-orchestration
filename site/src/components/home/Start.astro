@@ -1,0 +1,45 @@
+---
+// One plugin or both: each has its command, its first sentence and what it does without the other.
+import { ARROW } from "@mrbogomips/components/line";
+import Command from "@mrbogomips/components/line/Command.astro";
+import { version } from "../../lib/repo.mjs";
+import { BASE, fill, HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].start;
+const plugins = ["session-hub", "model-router"] as const;
+const links = { requirements: urlOf(lang, "quickstart/#requirements") };
+---
+
+<section class="start on-wall" id="start" aria-labelledby="h-start">
+  <div class="wrap">
+    <header class="head"><h2 class="h" id="h-start">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="start__market"><p class="hint">{t.market}</p><Command lang={lang} command="/plugin marketplace add MrBogomips/claude-plugins" /></div>
+    <p class="hint start__then">{t.then}</p>
+    <div class="start__two">
+      {plugins.map((name) => {
+        const plugin = t.plugins[name];
+        return (
+          <div class="start__one">
+            <h3 id={`h-start-${name}`} translate="no">{name} <span class="start__version">{version(name)}</span></h3>
+            <p class="start__gives">{plugin.gives}</p>
+            <Command lang={lang} command={`/plugin install ${name}@mrbogomips`} />
+            <p class="hint">{plugin.say}</p>
+            <Command lang={lang} command={plugin.sentence} />
+            <p>{plugin.with}</p>
+            <p><a href={urlOf(lang, `${name}/`)}>{plugin.docs}</a></p>
+          </div>
+        );
+      })}
+    </div>
+    <dl class="facts">
+      {t.leaves.map(({ title, text }) => <div><dt>{title}<span class="vh">: </span></dt><dd>{text}</dd></div>)}
+    </dl>
+    <p class="start__needs" set:html={fill(t.needsHtml, links)} />
+    <p class="open__act"><a class="btn btn--chalk" href={urlOf(lang, "quickstart/")}>{t.quickstart}<Fragment set:html={ARROW} /></a><a class="btn btn--chalkline" href={`${BASE}downloads/user-manual.pdf`}>{t.manual}</a></p>
+  </div>
+</section>

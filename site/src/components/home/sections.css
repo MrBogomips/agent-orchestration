@@ -1,0 +1,129 @@
+/* The sections of the home after the opening. */
+
+/* ---------- where a message goes ---------- */
+.where__in { display: grid; gap: var(--s-6) var(--s-8); }
+.where__fig .fig__t:not(.fig__t--name) { font-size: 17px; }
+.where__list > .hint { margin-bottom: var(--s-4); }
+.msg { display: grid; gap: .35rem .9rem; padding-block: var(--s-4); border-top: 1px solid var(--rule-2); transition: border-color var(--t-state); }
+.msg .chip { justify-self: start; align-self: start; }
+.msg__says { font: 500 var(--fs-h3)/1.25 var(--font-display); letter-spacing: -0.01em; }
+.msg__then { color: var(--ink-2); }
+.where__draw { max-width: 30rem; width: 100%; margin-inline: auto; }
+@media (min-width: 600px) { .msg { grid-template-columns: 9.5rem minmax(0, 1fr); } .msg__then { grid-column: 2; } .msg__says { align-self: center; } }
+@media (min-width: 1000px) {
+  .where__in { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: start; }
+  .where__draw { position: sticky; top: calc(var(--hdr) + var(--s-5)); max-width: 34rem; }
+}
+/* On a phone the drawing stays in sight while the messages pass under it. */
+@media (max-width: 999px) {
+  .js .where__in { display: flex; flex-direction: column; }
+  .js .where__draw { order: -1; position: sticky; z-index: 1; top: var(--hdr); max-width: none; margin-inline: calc(-1 * var(--gutter)); width: auto; padding: var(--s-3) var(--gutter); background: var(--ground); border-bottom: 1px solid var(--rule); }
+  .js .where__draw svg { width: auto; max-width: 100%; height: min(42svh, 22rem); margin-inline: auto; }
+  .js .where .msg { scroll-margin-top: 60svh; }
+}
+
+/* ---------- the panel ---------- */
+.home .frame { background: var(--ground-2); }
+.term { max-width: 100%; }
+.term pre { overflow-x: auto; padding: var(--s-5); background: var(--wall-2); color: var(--chalk); font-size: .9rem; line-height: 1.7; }
+.term .strong { font-weight: 700; }
+.term .dim { color: var(--chalk-2); }
+.term .fair { color: var(--pale); }
+.term figcaption { margin-top: .75rem; font-size: var(--fs-small); color: var(--ink-2); }
+
+/* ---------- the level of a task ---------- */
+.level__in { display: grid; gap: var(--s-6) var(--s-7); }
+.level__in > * { min-width: 0; }
+.level__out { margin-top: var(--s-5); }
+.level__line { margin-top: .4rem; padding: .7rem 1rem; background: var(--wall-2); }
+.level__line code { white-space: normal; overflow-wrap: anywhere; font-size: .95rem; }
+.tasks { margin-top: .5rem; }
+.tasks li + li { border-top: 1px solid var(--chalk-3); }
+.task { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; width: 100%; min-height: 2.75rem; padding: .55rem 1rem; border-radius: var(--r-press); text-align: left; transition: background var(--t-press), color var(--t-press); }
+.task > span { flex: 1 1 14rem; font-weight: 500; }
+.task code, .task em { font-size: var(--fs-fine); font-style: normal; color: var(--chalk-2); }
+.task:hover { background: var(--wall-2); }
+.task[aria-pressed="true"] { background: var(--chalk); color: var(--wall-2); }
+.task[aria-pressed="true"] :is(code, em) { color: inherit; }
+.level__set { display: grid; gap: var(--s-5); margin-top: var(--s-5); }
+.level__from .pick { margin-top: .5rem; }
+.level .fine { margin-top: var(--s-5); }
+@media (min-width: 1100px) {
+  .level__in { grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); align-items: start; }
+  .level__ctl { grid-area: 1 / 1; }
+  .level__draw { grid-area: 1 / 2; padding-top: var(--s-5); }
+}
+
+.slide { display: grid; gap: .35rem; font-size: var(--fs-small); font-weight: 500; }
+.slide > span:first-child { display: flex; justify-content: space-between; gap: 1rem; }
+.slide output { font-variant-numeric: tabular-nums; font-weight: 650; }
+.slide input { appearance: none; width: 100%; height: 2rem; margin: 0; background: none; cursor: grab; }
+.slide input:active { cursor: grabbing; }
+.slide input::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--pale); }
+.slide input::-moz-range-track { height: 6px; border-radius: 6px; background: var(--pale); }
+.slide input::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 5px solid var(--chalk); border-radius: 50%; background: var(--wall); }
+.slide input::-moz-range-thumb { box-sizing: border-box; width: 26px; height: 26px; border: 5px solid var(--chalk); border-radius: 50%; background: var(--wall); }
+/* The two marks stand under the points of the track where the plugin starts to act: the thumb's centre runs 13px inside it. */
+.slide__ticks { position: relative; display: block; height: 2.6rem; font-size: var(--fs-fine); color: var(--chalk-2); }
+.slide__ticks span { position: absolute; top: 0; padding: .55rem 0 0 .45rem; border-left: 2px solid var(--chalk-2); line-height: 1.2; }
+.slide__ticks span:first-child { left: calc(13px + (100% - 26px) * var(--up)); }
+.slide__ticks span:last-child { left: calc(13px + (100% - 26px) * var(--down)); }
+
+@media (max-width: 599px) {
+  /* Each mark says its name on its own side, so neither line crosses the other's words. */
+  .slide__ticks span:first-child { left: auto; right: calc(100% - 13px - (100% - 26px) * var(--up)); padding: .55rem .45rem 0 0; border-left: 0; border-right: 2px solid var(--chalk-2); text-align: right; }
+}
+/* Under the wide layout the drawing and its line stay in sight while the reader changes the task under them. */
+@media (max-width: 1099px) and (min-height: 700px) {
+  .js .level__draw { position: sticky; z-index: 1; top: var(--hdr); margin-inline: calc(-1 * var(--gutter)); padding: var(--s-4) var(--gutter); background: var(--wall); border-bottom: 1px solid var(--chalk-3); }
+  .js .level__draw svg { width: auto; max-width: 100%; height: min(32svh, 20rem); }
+  .js .level__out { margin-top: var(--s-3); }
+  /* A control reached with the keyboard stops under the drawing, never behind it. */
+  .js .level__ctl :is(button, input) { scroll-margin-top: calc(var(--hdr) + 58svh); }
+}
+
+/* ---------- what happens afterwards ---------- */
+.after__list { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin-top: .6rem; }
+.after__list li { display: flex; flex-direction: column; gap: .3rem; }
+@media (max-width: 599px) { .after__list { flex-direction: column; } .after__list li { flex-direction: row; flex-wrap: wrap; align-items: center; } .after__list .after__is { padding-left: .3rem; } }
+.after__is { padding-left: 1rem; font-size: var(--fs-small); color: var(--ink-2); }
+.js .after__is { opacity: 0; transition: opacity var(--t-state); }
+.js .chip[aria-pressed="true"] + .after__is { opacity: 1; color: var(--ink); font-weight: 600; }
+html:not(.js) .after__is { padding-left: 0; }
+.after__draw { margin-block: var(--s-5) var(--s-4); }
+.after .fig { overflow: visible; }
+/* The drawing shrinks with the page, its labels do not. */
+@media (min-width: 600px) and (max-width: 1099px) { .after .fig__t { font-size: 21px; } }
+@media (min-width: 600px) and (max-width: 799px) { .after .fig__t { font-size: 28px; } }
+@media (min-width: 1100px) and (max-width: 1199px) { .level .fig__t { font-size: 16px; } }
+.figures { display: flex; flex-wrap: wrap; gap: var(--s-5) var(--s-8); }
+.figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.figures dd { font: 400 var(--fs-display-2)/1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.figures dt { margin-top: .4rem; max-width: 17rem; font-size: var(--fs-small); line-height: 1.35; color: var(--ink-2); }
+.after .fine { margin-top: var(--s-4); }
+.verdict { display: grid; gap: var(--s-3) var(--s-7); margin-top: clamp(2.5rem, 5vw, 4.5rem); padding-top: var(--s-5); border-top: 2px solid var(--ink); }
+.verdict h3 { font-size: var(--fs-h2); }
+.verdict p { font-size: var(--fs-lead); line-height: 1.45; color: var(--ink-2); }
+@media (min-width: 900px) { .verdict { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); } }
+
+/* ---------- the ways of working ---------- */
+.home .ways { background: var(--ground-2); }
+.ways__list li { display: grid; grid-template-columns: clamp(4.5rem, 24%, 13.75rem) minmax(0, 1fr); align-items: center; gap: var(--s-4) clamp(1.25rem, 5vw, 4.5rem); padding-block: var(--s-5); border-top: 1px solid var(--rule-2); }
+.ways__list h3 { font: 400 var(--fs-display-3)/1.08 var(--font-display); letter-spacing: -0.03em; }
+.ways__list h3 a { text-decoration-thickness: 1px; }
+.ways__list p { margin-top: .5rem; max-width: 40rem; color: var(--ink-2); }
+.ways .rm { stroke-width: 3; fill: var(--ground); }
+
+/* ---------- the start ---------- */
+.start__market .cmd, .start__one .cmd { margin-top: .5rem; }
+.start__then { margin-top: var(--s-6); }
+.start__two { display: grid; gap: var(--s-6) var(--s-7); margin-top: .75rem; }
+.start__one { display: grid; gap: .75rem; align-content: start; min-width: 0; padding-top: var(--s-5); border-top: 4px solid var(--chalk); }
+.start__one h3 { font: 400 var(--fs-display-3)/1.08 var(--font-display); letter-spacing: -0.03em; }
+.start__version { margin-left: .4rem; font: 500 var(--fs-small)/1 var(--font-code); letter-spacing: 0; color: var(--chalk-2); }
+.start__gives { font-size: var(--fs-lead); line-height: 1.35; }
+.start__one p:not(.start__gives, .hint) { color: var(--chalk-2); }
+.start__one a { color: var(--chalk); font-weight: 500; }
+.start__one .cmd { margin-top: 0; }
+.start__needs { max-width: 44rem; margin-block: var(--s-6) var(--s-5); color: var(--chalk-2); }
+@media (min-width: 960px) { .start__two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
