@@ -120,17 +120,20 @@ export function messagesScene(t: HomeText["where"]): string {
   const [api, web, docs] = [66, 210, 354];
   const master = { x: 146, y: 116, width: 128, height: 72 };
   const [middle, foot, top, height] = [master.y + master.height / 2, master.y + master.height, 312, 72];
+  /** Where a message stops to be read: just under the master. */
+  const door = foot + 14;
   const toLane = (x: number): string => fall([web, foot], 250, [x, top], 26);
   const lane = (x: number, repo: string) => room(x - 56, top, 112, height, "rm", `data-stop="${repo}"`) + label(x, top + 43, repo, "middle", "fig__t--name");
   const body =
     path(`M${web} 34 V${master.y}`) + [api, web, docs].map((x) => path(toLane(x))).join("") + path(`M${master.x + master.width} ${middle} H330`) +
     path(route([[api, top + height], [api, 420], [web, 420], [web, top + height]], 20), GHOST) + label((api + web) / 2, 448, t.never) +
     ring(web, 34, 13, "st", 'data-stop="you"') + label(web + 28, 39, t.you, "start", "fig__t--strong") +
-    room(master.x, master.y, master.width, master.height, "rm", 'data-stop="master"') + label(web, middle + 6, t.master, "middle", "fig__t--name") +
     room(330, middle - 24, 80, 48, "rm", 'data-stop="record"') + label(370, middle + 5, t.record, "middle", "fig__t--strong") +
     lane(api, "api") + lane(web, "web") + lane(docs, "docs") +
-    track("up", `M${web} ${top} V${foot}`) + track("you", `M${web} ${foot} V34`) + track("record", `M${web} ${foot} V${middle} H330`) + track("api", toLane(api)) +
-    traveller(web, top, 12);
+    track("up", `M${web} ${top} V${door}`) + track("you", `M${web} ${door} V34`) + track("record", `M${web} ${door} V${middle} H318`) + track("api", fall([web, door], 250, [api, top], 26)) +
+    traveller(web, top, 12) +
+    // The message goes in at the door and comes out on the other side: it passes behind the room, never over its name.
+    room(master.x, master.y, master.width, master.height, "rm", 'data-stop="master"') + label(web, middle + 6, t.master, "middle", "fig__t--name");
   return frame(body, { width: 420, height: 460, weight: 8, cls: "where__fig", description: t.scene, data: "data-messages" });
 }
 
