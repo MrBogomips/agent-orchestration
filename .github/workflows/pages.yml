@@ -2,7 +2,7 @@ name: Pages
 
 # Builds site/ (Astro and Starlight on the MrBogomips site harness), runs the harness's gates and
 # deploys it to GitHub Pages (the repository's Pages source must be "GitHub Actions"). The pages read
-# the plugins' manifests, CHANGELOG.md and the user manual's screenshots and PDF, so a change to any
+# the plugins' manifests, CHANGELOG.md and the user manual's screenshots, so a change to any
 # of them redeploys too.
 #
 # The harness packages are private on GitHub Packages: the owner grants this repository the Read

@@ -3,7 +3,7 @@
 import { ARROW } from "@mrbogomips/components/line";
 import Command from "@mrbogomips/components/line/Command.astro";
 import { version } from "../../lib/repo.mjs";
-import { BASE, fill, HOME, urlOf, type Lang } from "./text";
+import { fill, HOME, urlOf, type Lang } from "./text";
 
 interface Props {
   lang: Lang;
@@ -40,6 +40,6 @@ const links = { requirements: urlOf(lang, "quickstart/#requirements") };
       {t.leaves.map(({ title, text }) => <div><dt>{title}<span class="vh">: </span></dt><dd>{text}</dd></div>)}
     </dl>
     <p class="start__needs" set:html={fill(t.needsHtml, links)} />
-    <p class="open__act"><a class="btn btn--chalk" href={urlOf(lang, "quickstart/")}>{t.quickstart}<Fragment set:html={ARROW} /></a><a class="btn btn--chalkline" href={`${BASE}downloads/user-manual.pdf`}>{t.manual}</a></p>
+    <p class="open__act"><a class="btn btn--chalk" href={urlOf(lang, "quickstart/")}>{t.quickstart}<Fragment set:html={ARROW} /></a></p>
   </div>
 </section>

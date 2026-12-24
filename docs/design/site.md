@@ -9,10 +9,10 @@ and why.
 - Show the value of the plugins at a glance, with real screenshots, and explain them well enough that a reader who
   is not technical understands what model-router does and why.
 - Cover the concept, a quickstart, the architecture with diagrams, the ways of working that session-hub makes
-  possible, model-router's algorithm, judge and statistics, the PDF manual and the changelog.
+  possible, model-router's algorithm, judge and statistics, and the changelog.
 - Stay true: every claim matches the plugins' READMEs, `docs/architecture.md` and this folder.
 
-Not a goal: replacing the user manual (the site links to it) or documenting other agents.
+Not a goal: replacing or publishing the user manual, or documenting other agents.
 
 ## Decisions
 
