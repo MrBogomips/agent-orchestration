@@ -1,5 +1,5 @@
 // The agent-orchestration site on the MrBogomips site harness. The URL, base path, languages, mark
-// and inks come from the site's entry ("agent-orchestration") in the governed-site registry of
+// and hue come from the site's entry ("agent-orchestration") in the governed-site registry of
 // @mrbogomips/seo; the site adds its title, sidebar, edit link and its own styles. Pages read the
 // plugins' versions, the diagrams and the user manual's screenshots from the repository around
 // `site/`, so Vite may serve files from the whole repository.

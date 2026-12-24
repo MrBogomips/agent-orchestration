@@ -154,7 +154,7 @@ When the mod is active, the same line also appears in color directly under the `
 <Shot>
   ![Three Agent calls with the colored 🔀 line under each: model, effort bar, effort, and routing reason](../../../../docs/manual/images/mr-agent-lines.png)
 
-  <figcaption>Three subagents launched from a sonnet session: the judge lowered the first to haiku, the second explicitly requested opus and was left unchanged, and the third stayed on sonnet with its effort set. <span class="badge demo">Demo data</span></figcaption>
+  <figcaption>Three subagents launched from a sonnet session: the judge lowered the first to haiku, the second explicitly requested opus and was left unchanged, and the third stayed on sonnet with its effort set. <span class="demo">Demo data</span></figcaption>
 </Shot>
 
 If the agent launches multiple `Agent` calls in the same message, Claude Code collapses them into a single `"background agents launched"` line. Press `ctrl+o` to expand them and read each call's `🔀` line.
@@ -187,12 +187,8 @@ set up model routing for this project
 
 The `model-router:setup` skill asks which defaults and exceptions you want to set and scans the repository to suggest common candidates (migrations, infrastructure, billing, generated code, bulk refactors). Like `session-hub:setup`, it previews the exact `## Model routing` section first and writes it to the project's `AGENTS.md` only after you confirm. For full details, see the [model-router page](/agent-orchestration/model-router/#configure).
 
-<div class="cta-band">
-  <div>
-    ## <a id="keep-the-manual-handy" />Keep the manual handy
+## <a id="keep-the-manual-handy" />Keep the manual handy
 
-    For a single offline reference, the full manual collects every command, keybinding, and option for both plugins, along with an end-to-end walkthrough and a troubleshooting guide.
-  </div>
+For a single offline reference, the full manual collects every command, keybinding, and option for both plugins, along with an end-to-end walkthrough and a troubleshooting guide.
 
-  <a class="btn btn-primary" href="/agent-orchestration/downloads/user-manual.pdf">Download the manual (PDF)</a>
-</div>
+[Download the manual (PDF)](/agent-orchestration/downloads/user-manual.pdf)

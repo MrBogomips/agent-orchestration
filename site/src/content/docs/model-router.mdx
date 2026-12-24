@@ -28,10 +28,6 @@ That wastes resources in both directions:
 - **The judge**: a fast classifier that catches helpers launched without an explicit model and assigns one on the fly.
 - **Measurement**: a local tracker that records, for every task class and model-plus-effort pair, how often work succeeds on the first try ([first-pass yield](#fpy)) and what a successful result costs.
 
-<figure class="illus">
-  ![Illustration: tasks arriving at a dispatch point and being routed to models of different sizes](../../../assets/img/illus-router.png)
-</figure>
-
 ## <a id="how" />How it works
 
 `model-router` splits selection rules and automatic routing into two independent layers, and the first works on its own.
@@ -135,7 +131,7 @@ With the mod enabled, the same line appears in color beneath every `Agent` call,
     <Shot>
       ![Three Agent calls, each with a colored 🔀 line underneath showing model, effort meter, effort, and reason](../../../../docs/manual/images/mr-agent-lines.png)
 
-      <figcaption>Model in bold, colored by tier; meter and effort colored by intensity, from green for `low` to red for `xhigh`; reason dimmed. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Model in bold, colored by tier; meter and effort colored by intensity, from green for `low` to red for `xhigh`; reason dimmed. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -421,7 +417,7 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
     <Shot>
       ![In the terminal, the Overview tab: status, KPI tiles, sparklines, FPY bars by tier and effort, and subagents and routing decisions from the current session](../../../../docs/manual/images/mr-overview.png)
 
-      <figcaption>Overview: KPI tiles, sparklines, and FPY bars over the last 7 days, followed by this session's subagents and decisions. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Overview: KPI tiles, sparklines, and FPY bars over the last 7 days, followed by this session's subagents and decisions. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -439,7 +435,7 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
     <Shot>
       ![In the terminal, the Models tab: closed tasks, tokens, cost, FPY, and cost per success by tier and effort](../../../../docs/manual/images/mr-models.png)
 
-      <figcaption>Models: closed tasks, tokens, cost, FPY with bar, cost per success, and observed model IDs by tier and effort. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Models: closed tasks, tokens, cost, FPY with bar, cost per success, and observed model IDs by tier and effort. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -457,7 +453,7 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
     <Shot>
       ![In the terminal, the Decisions tab: the last twelve routing decisions with action, model before and after, subagent type, and reason](../../../../docs/manual/images/mr-decisions.png)
 
-      <figcaption>Decisions: the last twelve routing decisions across all sessions (UTC); `•` marks ones from the current session. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Decisions: the last twelve routing decisions across all sessions (UTC); `•` marks ones from the current session. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -475,7 +471,7 @@ Overview, Models, Decisions, and the report, side by side in the terminal and th
     <Shot>
       ![The model-router report page: the Savings section with the verdict, cost per success, savings, weekly spend, and savings per model pair](../../../../docs/manual/images/mr-report.png)
 
-      <figcaption>Top half of the report page, opened in a browser. <span class="badge demo">Demo data</span></figcaption>
+      <figcaption>Top half of the report page, opened in a browser. <span class="demo">Demo data</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -499,7 +495,7 @@ The terminal's Classes tab maps to the desktop app's Task classes view. The even
 <Shot>
   ![In the terminal, the Classes tab: grid pick, best measured cell, warnings, and cells per task class](../../../../docs/manual/images/mr-classes.png)
 
-  <figcaption>Terminal, Classes tab: for each task class, the grid's pick alongside the best measured cell, weak-signal markers, and individual cells (`*` marks the recommended one). <span class="badge demo">Demo data</span></figcaption>
+  <figcaption>Terminal, Classes tab: for each task class, the grid's pick alongside the best measured cell, weak-signal markers, and individual cells (`*` marks the recommended one). <span class="demo">Demo data</span></figcaption>
 </Shot>
 
 If you want a wider canvas, the report page shows the exact same numbers from the same aggregation, paired with weekly trends and a dedicated card per task class. It is saved to `<config dir>/model-router/report.html`: the terminal opens it straight in your default browser, while the desktop app links to it from the Trend view.
@@ -532,7 +528,7 @@ Expect a handful of scored tasks. Tiles show `⚪ weak` because each covers fewe
   <figcaption>Decisions after day one, real data: what the router did on every launch and why.</figcaption>
 </Shot>
 
-### <a id="after-seven-days-demo-data" />After seven days <span class="badge demo">Demo data</span>
+### <a id="after-seven-days-demo-data" />After seven days <span class="demo">Demo data</span>
 
 Tiles show solid numbers once they cross five tasks, and starting in week two you also get deltas against the previous week. The **Classes** tab fills out as the first cells clear the three-task mark needed to surface a recommendation.
 
@@ -542,7 +538,7 @@ Tiles show solid numbers once they cross five tasks, and starting in week two yo
   <figcaption>Overview over the last 7 days. Demo data: live measurements on the author's machine began on November 21, 2026.</figcaption>
 </Shot>
 
-### <a id="after-a-month-demo-data" />After a month <span class="badge demo">Demo data</span>
+### <a id="after-a-month-demo-data" />After a month <span class="demo">Demo data</span>
 
 Numbers settle down as cells accumulate more tasks, and the 30-day half-life starts taking effect, so work from a month ago now carries half weight. This is the right point to review recommendations that diverge from the grid and decide whether to add project exceptions under `## Model routing`.
 
@@ -570,13 +566,13 @@ If project level looks empty, your history was logged under a different director
 <Shot>
   ![The Classes tab at project level for the product repository over thirty days](../../../../docs/manual/images/mr-classes-project.png)
 
-  <figcaption>Project level: Classes for the `product` repository over 30 days. <span class="badge demo">Demo data</span></figcaption>
+  <figcaption>Project level: Classes for the `product` repository over 30 days. <span class="demo">Demo data</span></figcaption>
 </Shot>
 
 <Shot>
   ![The Classes tab at user level over thirty days](../../../../docs/manual/images/mr-classes-30d.png)
 
-  <figcaption>User level: Classes over 30 days across all projects. <span class="badge demo">Demo data</span></figcaption>
+  <figcaption>User level: Classes over 30 days across all projects. <span class="demo">Demo data</span></figcaption>
 </Shot>
 
 ## <a id="privacy" />Privacy

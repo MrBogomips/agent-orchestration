@@ -47,10 +47,6 @@ If refining the analysis changes a detail the prototype depends on, the `design`
 
 You keep a single train of thought on the analysis without switching context back and forth, while the parallel session keeps the prototype aligned and reports back.
 
-<figure class="illus">
-  ![Illustration: one person wearing two hats, one for analysis and one for design, with two sessions working in parallel](../../../assets/img/illus-double-hat.png)
-</figure>
-
 ## <a id="three-hats" />2. Developer, analyst, and UI/UX designer
 
 The same setup extends to one person owning the full lifecycle of a feature across **three repositories**:
@@ -103,15 +99,11 @@ Today, this setup runs on **a single shared host**. Both teammates connect via S
 
 This constraint follows from how sessions communicate: a child session inherits the master's account and configuration directory, because two sessions with different configuration directories cannot exchange messages, and the master only receives messages from child sessions on the same machine. Teammates therefore share one host instead of connecting with separate local logins.
 
-<Shot bar="ssh · shared session">
+<Shot>
   ![Terminals of two teammates connected via SSH to the same multiplexer session, each driving a different pane with their own child session](../../../assets/shots/pair-shared.png)
 
   <figcaption>Two terminals attached to the same session on the shared host. Each teammate drives their own pane; the master runs in a third.</figcaption>
 </Shot>
-
-<figure class="illus">
-  ![Illustration: two people, each paired with an agent, connected through a coordinating agent](../../../assets/img/illus-pair.png)
-</figure>
 
 ## <a id="team" />4. The AI-assisted and AI-mediated product team
 
@@ -143,7 +135,7 @@ Follow a feature from start to finish to see how the pieces fit together.
 1. **Kickoff.** The product manager opens the master and asks for a new weekly view. `dispatch` identifies the repositories involved and spawns the needed child sessions.
 2. **Shared proposal.** In the `design` child session, the architect drafts a new `/week` endpoint. Because this is a shared interface that `product` must implement and `prototype` must call, the `design` child does not publish it unilaterally. Instead, it sends the proposal to the master, which puts it in front of the product manager.
 
-<Shot bar="herdr · product team">
+<Shot>
   ![Herdr: the master session presents a decision to the product manager; the design, prototype, and product child sessions run on the right](../../../assets/shots/team-herdr.png)
 
   <figcaption>The master brings product-level decisions to the product manager, such as approving the `/week` API or merging the three feature branches. The design, prototype, and product child sessions run in their respective panes on the right.</figcaption>
@@ -152,17 +144,7 @@ Follow a feature from start to finish to see how the pieces fit together.
 3. **Approval and propagation.** The product manager approves the API directly in the master. Every change to a shared interface goes through its owner before propagating to affected sibling sessions, so the master sends a `[master]` follow-up to both `prototype` and `product`.
 4. **Parallel execution.** The `prototype` child session connects the new weekly view to the runnable interface. Meanwhile, the Builder in the `product` child session reads the approved API specification, opens the updated prototype in the browser (both listed under its Useful references), and implements the endpoint following the product's conventions and tests.
 
-<figure class="illus">
-  ![Illustration: a hand on a mouse in front of a monitor showing the prototype, a weekly grid of people and days with one column flagged with a warning](../../../assets/shots/prototype-browser.png)
-
-  <figcaption>The prototype built by the prototype child session, drawn on screen. The builder consults it alongside the documentation while working on the product.</figcaption>
-</figure>
-
 5. **Wrap-up without status meetings.** As soon as a child session opens a pull request, it sends a `pr` message with the link; when its work is complete, it sends `done`. The master logs both in the **children record** and applies the hub's closeout rules. The product manager tracks the feature's progress from the child sessions panel without chasing anyone for status updates.
-
-<figure class="illus">
-  ![Illustration: a product team where every person works with an agent, coordinated through a central session](../../../assets/img/illus-team.png)
-</figure>
 
 ## <a id="limits" />Things to keep in mind
 

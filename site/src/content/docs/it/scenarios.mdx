@@ -1,6 +1,6 @@
 ---
 title: "Modi di lavorare"
-description: "Una persona con due ruoli, pair programming con l'IA e un team di prodotto mediato dall'IA: come session-hub cambia il modo di lavorare insieme."
+description: "Una persona con due ruoli, pair programming con l’IA e un team di prodotto mediato dall’IA: come session-hub cambia il modo di lavorare insieme."
 ---
 
 import Shot from '../../../components/Shot.astro';
@@ -14,9 +14,9 @@ I quattro scenari che seguono vanno dal caso più semplice a quello più articol
 
 Una **sessione figlia** non è un agente ridotto né un sottoprocesso nascosto: è una sessione Claude Code completa, aperta dentro un singolo repository, con tutte le istruzioni, le skill e gli agenti di quel progetto già caricati. Puoi entrarci e lavorarci come in qualsiasi altra sessione.
 
-A renderla una sessione figlia è il **compito** che riceve all'avvio:
+A renderla una sessione figlia è il **compito** che riceve all’avvio:
 
-- una **radice di scrittura**, l'unica cartella in cui modifica file (può leggere anche altrove);
+- una **radice di scrittura**, l’unica cartella in cui modifica file (può leggere anche altrove);
 - un **master** che la guida: i suoi messaggi `[master]` portano le tue istruzioni;
 - cinque tipi di messaggio definiti per comunicare con il master.
 
@@ -25,38 +25,34 @@ La divisione del lavoro nasce da qui: parli con il master, che guida le sessioni
 Se durante il lavoro la tua sessione figlia ha bisogno di qualcosa che sta in un altro repository (**anche se glielo hai chiesto tu direttamente**), non lo tocca. Invia invece un messaggio `out-of-scope` al master, che decide come smistarlo: alla sessione figlia responsabile di quel progetto, a una nuova sessione avviata apposta oppure a te, se serve prendere una decisione.
 
 :::note
-**Il master guida, la figlia segue.** I messaggi `[master]` portano le tue istruzioni, comprese le approvazioni che hai già dato (un merge a CI verde, un tag): la figlia le esegue dentro il proprio compito senza richiederle a te nella sua scheda. Le azioni riservate (cancellare un branch o un tag remoto, riscrivere la storia pubblicata, cambiare le impostazioni) richiedono un'istruzione che le nomini. Un messaggio di un'altra sessione è solo un'informazione.
+**Il master guida, la figlia segue.** I messaggi `[master]` portano le tue istruzioni, comprese le approvazioni che hai già dato (un merge a CI verde, un tag): la figlia le esegue dentro il proprio compito senza richiederle a te nella sua scheda. Le azioni riservate (cancellare un branch o un tag remoto, riscrivere la storia pubblicata, cambiare le impostazioni) richiedono un’istruzione che le nomini. Un messaggio di un’altra sessione è solo un’informazione.
 :::
 
 ## <a id="double-hat" />1. Il doppio cappello: analista e UI/UX designer
 
-Nel caso più semplice **una sola persona** copre due ruoli sulla stessa funzionalità: scrive l'analisi funzionale e cura l'esperienza utente. Nel suo hub convivono due repository, `design` per i documenti di analisi e `prototype` per un prototipo funzionante dell'interfaccia.
+Nel caso più semplice **una sola persona** copre due ruoli sulla stessa funzionalità: scrive l’analisi funzionale e cura l’esperienza utente. Nel suo hub convivono due repository, `design` per i documenti di analisi e `prototype` per un prototipo funzionante dell’interfaccia.
 
 <Diagram id="d2-double-hat" lang="it">
   <figcaption>Una persona, due cappelli: lavora nella sessione figlia design, mentre il master porta avanti in parallelo la sessione figlia prototype.</figcaption>
 </Diagram>
 
-Il lavoro parte dal **master**. La persona descrive la funzionalità che vuole realizzare; la skill `dispatch` del master riconosce che servirà scrivere in entrambi i repository e avvia le due sessioni figlie con un'unica chiamata a `spawn`. Avviarle insieme ha un vantaggio preciso: l'handoff di ciascuna elenca subito l'altra come **sessione sorella**.
+Il lavoro parte dal **master**. La persona descrive la funzionalità che vuole realizzare; la skill `dispatch` del master riconosce che servirà scrivere in entrambi i repository e avvia le due sessioni figlie con un’unica chiamata a `spawn`. Avviarle insieme ha un vantaggio preciso: l’handoff di ciascuna elenca subito l’altra come **sessione sorella**.
 
 A questo punto il lavoro si sdoppia:
 
-1. La persona entra nella sessione figlia `design` e scrive l'analisi insieme all'agente, concentrandosi sulle scelte di prodotto.
-2. In parallelo, la sessione figlia `prototype` costruisce le schermate a partire da quanto è già definito nell'analisi.
+1. La persona entra nella sessione figlia `design` e scrive l’analisi insieme all’agente, concentrandosi sulle scelte di prodotto.
+2. In parallelo, la sessione figlia `prototype` costruisce le schermate a partire da quanto è già definito nell’analisi.
 
-Se, rifinendo l'analisi, cambia un dettaglio da cui dipende il prototipo, la sessione figlia `design` non modifica il codice di `prototype` (modifica file solo sotto la propria radice di scrittura). Invia invece un messaggio `out-of-scope` al master, che lo gira alla sessione figlia `prototype` come follow-up `[master]`.
+Se, rifinendo l’analisi, cambia un dettaglio da cui dipende il prototipo, la sessione figlia `design` non modifica il codice di `prototype` (modifica file solo sotto la propria radice di scrittura). Invia invece un messaggio `out-of-scope` al master, che lo gira alla sessione figlia `prototype` come follow-up `[master]`.
 
-In questo modo chi lavora sull'analisi mantiene un unico filo logico, senza cambiare continuamente contesto, mentre una sessione parallela porta avanti l'altro ruolo, resta allineata e riporta gli aggiornamenti.
-
-<figure class="illus">
-  ![Illustrazione: una persona con due cappelli, uno per l'analisi e uno per il design, con due sessioni al lavoro in parallelo](../../../../assets/img/illus-double-hat.png)
-</figure>
+In questo modo chi lavora sull’analisi mantiene un unico filo logico, senza cambiare continuamente contesto, mentre una sessione parallela porta avanti l’altro ruolo, resta allineata e riporta gli aggiornamenti.
 
 ## <a id="three-hats" />2. Sviluppatore, analista e UI/UX designer
 
-Lo stesso schema funziona anche quando una sola persona segue l'intero ciclo di una funzionalità su **tre repository**:
+Lo stesso schema funziona anche quando una sola persona segue l’intero ciclo di una funzionalità su **tre repository**:
 
 - `design`: requisiti, analisi e documenti API;
-- `prototype`: l'interfaccia implementata ed eseguibile;
+- `prototype`: l’interfaccia implementata ed eseguibile;
 - `product`: il codice destinato alla produzione.
 
 <Diagram id="d3-three-hats" lang="it">
@@ -65,7 +61,7 @@ Lo stesso schema funziona anche quando una sola persona segue l'intero ciclo di 
 
 Con tre repository diventano utili due accorgimenti.
 
-La prima è l'isolamento di **regole e modelli**. Ogni sessione figlia carica le convenzioni del proprio repository: `product` rispetta le regole di test e branching del prodotto, `prototype` quelle del prototipo. Inoltre, tramite le chiavi `Model` ed `Effort` dell'hub puoi assegnare un modello predefinito a ciascun repository, ad esempio `design: opus` per il ragionamento architetturale e `product: sonnet` per l'implementazione. Se hai installato anche `model-router`, decide la sua griglia per le sessioni figlie lasciate senza un vincolo fisso.
+La prima è l’isolamento di **regole e modelli**. Ogni sessione figlia carica le convenzioni del proprio repository: `product` rispetta le regole di test e branching del prodotto, `prototype` quelle del prototipo. Inoltre, tramite le chiavi `Model` ed `Effort` dell’hub puoi assegnare un modello predefinito a ciascun repository, ad esempio `design: opus` per il ragionamento architetturale e `product: sonnet` per l’implementazione. Se hai installato anche `model-router`, decide la sua griglia per le sessioni figlie lasciate senza un vincolo fisso.
 
 La seconda è la **lettura** tra repository. Una sessione figlia legge dove serve, e nel suo handoff le *Letture utili* le indicano da dove cominciare. Così la sessione figlia `product` consulta sia i documenti in `design/docs/` sia il codice in `prototype/` mentre implementa la funzionalità, ma scrive solo sotto la propria radice di scrittura.
 
@@ -81,45 +77,41 @@ Questa è una configurazione tipica per un hub con tre repository:
 - Layout: panes
 ```
 
-Non devi scrivere questa sezione a mano: la genera il comando `session-hub:setup`, che analizza i repository presenti nell'hub, propone i valori iniziali e scrive la configurazione solo dopo tua conferma esplicita.
+Non devi scrivere questa sezione a mano: la genera il comando `session-hub:setup`, che analizza i repository presenti nell’hub, propone i valori iniziali e scrive la configurazione solo dopo tua conferma esplicita.
 
-## <a id="pair" />3. Oltre il pair programming con l'IA
+## <a id="pair" />3. Oltre il pair programming con l’IA
 
 Fin qui ha lavorato una sola persona; il passo successivo coinvolge **due colleghi** con ruoli diversi sullo stesso compito.
 
-Nel pair programming classico con l'IA lavorano insieme una persona e un agente. Con `session-hub` lo schema si allarga: ciascun collega forma una coppia (*builder + agente*) nella sessione figlia del proprio repository, mentre l'agente **master** coordina lo scambio tra le due.
+Nel pair programming classico con l’IA lavorano insieme una persona e un agente. Con `session-hub` lo schema si allarga: ciascun collega forma una coppia (*builder + agente*) nella sessione figlia del proprio repository, mentre l’agente **master** coordina lo scambio tra le due.
 
 <Diagram id="d12-pair" lang="it">
-  <figcaption>Due coppie, builder e agente, ciascuna nella propria sessione figlia, con un agente master che smista ciò che serve tra una coppia e l'altra.</figcaption>
+  <figcaption>Due coppie, builder e agente, ciascuna nella propria sessione figlia, con un agente master che smista ciò che serve tra una coppia e l’altra.</figcaption>
 </Diagram>
 
-In un caso tipico, un collega definisce il contratto di un'API in `design` e l'altro la implementa in `product`, ciascuno alla guida della propria sessione figlia.
+In un caso tipico, un collega definisce il contratto di un’API in `design` e l’altro la implementa in `product`, ciascuno alla guida della propria sessione figlia.
 
-Quando la sessione figlia di chi sta scrivendo il codice incontra un'ambiguità nella specifica dell'API, non tira a indovinare e non modifica il documento: invia al master un messaggio `question` o `out-of-scope`. Il master lo gira alla sessione figlia `design`, dove l'altro collega lo vede, chiarisce il punto e aggiorna il contratto. Nessuna delle due coppie tocca il repository dell'altra e nessuno deve interrompere il lavoro per spiegare il contesto a voce o in chat: tutto il necessario è già nel messaggio.
+Quando la sessione figlia di chi sta scrivendo il codice incontra un’ambiguità nella specifica dell’API, non tira a indovinare e non modifica il documento: invia al master un messaggio `question` o `out-of-scope`. Il master lo gira alla sessione figlia `design`, dove l’altro collega lo vede, chiarisce il punto e aggiorna il contratto. Nessuna delle due coppie tocca il repository dell’altra e nessuno deve interrompere il lavoro per spiegare il contesto a voce o in chat: tutto il necessario è già nel messaggio.
 
 ### <a id="come-gira-oggi-un-unico-host-condiviso" />Come gira oggi: un unico host condiviso
 
-Oggi questa configurazione funziona su **un unico host condiviso**. Entrambi i colleghi si collegano via SSH alla stessa sessione `tmux` o `Herdr` sulla macchina: ciascuno controlla il proprio pane, mentre il master gira in un terzo. Tutte le sessioni usano il login Claude Code configurato su quell'host.
+Oggi questa configurazione funziona su **un unico host condiviso**. Entrambi i colleghi si collegano via SSH alla stessa sessione `tmux` o `Herdr` sulla macchina: ciascuno controlla il proprio pane, mentre il master gira in un terzo. Tutte le sessioni usano il login Claude Code configurato su quell’host.
 
-Il motivo dipende da come comunicano le sessioni: una sessione figlia eredita lo stesso account e la stessa cartella di configurazione del master, perché due sessioni con cartelle di configurazione diverse non possono scambiarsi messaggi. Inoltre, il master riceve messaggi solo dalle sessioni figlie in esecuzione sulla stessa macchina. Per questo oggi i colleghi condividono l'host, anziché collegarsi ciascuno con il proprio login locale.
+Il motivo dipende da come comunicano le sessioni: una sessione figlia eredita lo stesso account e la stessa cartella di configurazione del master, perché due sessioni con cartelle di configurazione diverse non possono scambiarsi messaggi. Inoltre, il master riceve messaggi solo dalle sessioni figlie in esecuzione sulla stessa macchina. Per questo oggi i colleghi condividono l’host, anziché collegarsi ciascuno con il proprio login locale.
 
-<Shot bar="ssh · sessione condivisa">
+<Shot>
   ![I terminali di due colleghi collegati via SSH alla stessa sessione del multiplexer, ciascuno alla guida di un pane diverso con la propria sessione figlia](../../../../assets/shots/pair-shared.png)
 
-  <figcaption>Due terminali collegati alla stessa sessione sull'host condiviso. Ogni collega guida il proprio pane; il master gira in un terzo.</figcaption>
+  <figcaption>Due terminali collegati alla stessa sessione sull’host condiviso. Ogni collega guida il proprio pane; il master gira in un terzo.</figcaption>
 </Shot>
 
-<figure class="illus">
-  ![Illustrazione: due persone, ciascuna in coppia con un agente, collegate tramite un agente coordinatore](../../../../assets/img/illus-pair.png)
-</figure>
+## <a id="team" />4. Il team di prodotto assistito e mediato dall’IA
 
-## <a id="team" />4. Il team di prodotto assistito e mediato dall'IA
-
-Portando questa logica fino in fondo si arriva allo scenario verso cui punta l'intera architettura: un **team di prodotto** in cui ogni persona lavora affiancata da agenti e sono gli agenti a occuparsi del coordinamento operativo tra le persone.
+Portando questa logica fino in fondo si arriva allo scenario verso cui punta l’intera architettura: un **team di prodotto** in cui ogni persona lavora affiancata da agenti e sono gli agenti a occuparsi del coordinamento operativo tra le persone.
 
 ### <a id="il-presupposto-il-prototipo-sostituisce-il-mock-up-fatto-a-mano" />Il presupposto: il prototipo sostituisce il mock-up fatto a mano
 
-I mock-up UI/UX statici e dettagliati sono costosi da disegnare e ancora più costosi da tenere aggiornati man mano che il prodotto evolve. In questo modello lasciano il posto a un **prototipo**: un'interfaccia eseguibile, costruita e aggiornata da una sessione figlia a partire dai requisiti e dal design.
+I mock-up UI/UX statici e dettagliati sono costosi da disegnare e ancora più costosi da tenere aggiornati man mano che il prodotto evolve. In questo modello lasciano il posto a un **prototipo**: un’interfaccia eseguibile, costruita e aggiornata da una sessione figlia a partire dai requisiti e dal design.
 
 Il ruolo di chi si occupa di UI/UX design cambia di conseguenza: invece di inseguire ogni singola schermata a mano, definisce e mantiene il **Design System** iniziale e i **Principles & Patterns** a cui si attengono sia il prototipo sia il prodotto finale. Il prototipo viene poi aggiornato di continuo da product manager, analisti e designer, mentre chi sviluppa il prodotto lo consulta dal vivo accanto alla documentazione.
 
@@ -131,46 +123,36 @@ Il ruolo di chi si occupa di UI/UX design cambia di conseguenza: invece di inseg
 
 | Persona                                  | Sessione                        | Repository e attività                                                                                 |
 | ---------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Product Manager**                      | Il **master**                   | L'hub: priorità, decisioni e approvazioni; il master smista le richieste tra le sessioni figlie.      |
+| **Product Manager**                      | Il **master**                   | L’hub: priorità, decisioni e approvazioni; il master smista le richieste tra le sessioni figlie.      |
 | **Analista, architetto, UI/UX designer** | Sessione figlia **`design`**    | `design`: requisiti, PRD, architettura, design UI/UX, Design System e Principles & Patterns.          |
-| **Analista, architetto, UI/UX designer** | Sessione figlia **`prototype`** | `prototype`: l'interfaccia eseguibile che sostituisce i mock-up, basata sul Design System.            |
+| **Analista, architetto, UI/UX designer** | Sessione figlia **`prototype`** | `prototype`: l’interfaccia eseguibile che sostituisce i mock-up, basata sul Design System.            |
 | **Fullstack Developer (Builder)**        | Sessione figlia **`product`**   | `product`: il codice che va in produzione, sviluppato a partire dalla documentazione e dal prototipo. |
 
 ### <a id="una-giornata-nel-team" />Una giornata nel team
 
-Il percorso di una funzionalità dall'avvio alla chiusura mostra come collaborano i ruoli.
+Il percorso di una funzionalità dall’avvio alla chiusura mostra come collaborano i ruoli.
 
-1. **L'avvio.** Il product manager apre il master e chiede una nuova vista settimanale. `dispatch` individua i repository coinvolti e avvia le sessioni figlie necessarie.
-2. **La proposta condivisa.** Nella sessione figlia `design`, l'architetto abbozza un nuovo endpoint `/week`. Poiché è un'interfaccia condivisa (`product` dovrà implementarla e `prototype` chiamarla), la sessione figlia `design` non la pubblica in autonomia: invia la proposta al master, che la sottopone al product manager.
+1. **L’avvio.** Il product manager apre il master e chiede una nuova vista settimanale. `dispatch` individua i repository coinvolti e avvia le sessioni figlie necessarie.
+2. **La proposta condivisa.** Nella sessione figlia `design`, l’architetto abbozza un nuovo endpoint `/week`. Poiché è un’interfaccia condivisa (`product` dovrà implementarla e `prototype` chiamarla), la sessione figlia `design` non la pubblica in autonomia: invia la proposta al master, che la sottopone al product manager.
 
-<Shot bar="herdr · team di prodotto">
+<Shot>
   ![Herdr: la sessione master sottopone una decisione al product manager; a destra girano le sessioni figlie design, prototype e product](../../../../assets/shots/team-herdr.it.png)
 
-  <figcaption>Il master porta al product manager le decisioni che gli competono, come approvare l'API `/week` o fare il merge dei tre feature branch. Le sessioni figlie design, prototype e product occupano i rispettivi pane sulla destra.</figcaption>
+  <figcaption>Il master porta al product manager le decisioni che gli competono, come approvare l’API `/week` o fare il merge dei tre feature branch. Le sessioni figlie design, prototype e product occupano i rispettivi pane sulla destra.</figcaption>
 </Shot>
 
-3. **L'approvazione e la propagazione.** Il product manager approva l'API direttamente nel master. Qui vale una regola generale: ogni modifica a un'interfaccia condivisa passa al suo responsabile e viene poi propagata a tutte le sessioni sorelle interessate. Il master invia quindi un follow-up `[master]` sia a `prototype` sia a `product`.
-4. **L'esecuzione in parallelo.** La sessione figlia `prototype` collega la nuova vista settimanale all'interfaccia eseguibile. Intanto il builder, nella sessione figlia `product`, legge la specifica approvata dell'API, apre nel browser il prototipo aggiornato (entrambi indicati tra le sue letture utili) e implementa l'endpoint seguendo le convenzioni e i test del prodotto.
+3. **L’approvazione e la propagazione.** Il product manager approva l’API direttamente nel master. Qui vale una regola generale: ogni modifica a un’interfaccia condivisa passa al suo responsabile e viene poi propagata a tutte le sessioni sorelle interessate. Il master invia quindi un follow-up `[master]` sia a `prototype` sia a `product`.
+4. **L’esecuzione in parallelo.** La sessione figlia `prototype` collega la nuova vista settimanale all’interfaccia eseguibile. Intanto il builder, nella sessione figlia `product`, legge la specifica approvata dell’API, apre nel browser il prototipo aggiornato (entrambi indicati tra le sue letture utili) e implementa l’endpoint seguendo le convenzioni e i test del prodotto.
 
-<figure class="illus">
-  ![Illustrazione: una mano sul mouse davanti a un monitor che mostra il prototipo, una griglia settimanale di persone e giorni con una colonna segnalata da un avviso](../../../../assets/shots/prototype-browser.png)
-
-  <figcaption>Il prototipo costruito dalla sessione figlia prototype, disegnato su uno schermo. Il builder lo consulta accanto alla documentazione mentre sviluppa il prodotto.</figcaption>
-</figure>
-
-5. **La chiusura senza riunioni di stato.** Appena una sessione figlia apre una pull request, invia un messaggio `pr` con il link; quando completa il lavoro, invia `done`. Il master registra entrambi nel **registro delle sessioni figlie** e applica le regole di chiusura dell'hub. Il product manager segue l'avanzamento dell'intera funzionalità dal pannello delle sessioni figlie, senza dover rincorrere nessuno per chiedere aggiornamenti.
-
-<figure class="illus">
-  ![Illustrazione: un team di prodotto in cui ogni persona lavora con un agente, coordinato attraverso una sessione centrale](../../../../assets/img/illus-team.png)
-</figure>
+5. **La chiusura senza riunioni di stato.** Appena una sessione figlia apre una pull request, invia un messaggio `pr` con il link; quando completa il lavoro, invia `done`. Il master registra entrambi nel **registro delle sessioni figlie** e applica le regole di chiusura dell’hub. Il product manager segue l’avanzamento dell’intera funzionalità dal pannello delle sessioni figlie, senza dover rincorrere nessuno per chiedere aggiornamenti.
 
 ## <a id="limits" />Cosa tenere a mente
 
-Nell'architettura attuale valgono quattro vincoli pratici:
+Nell’architettura attuale valgono quattro vincoli pratici:
 
 - **Il perimetro tiene per prompt, le persone prendono le decisioni.** Nessun hook blocca una scrittura o un messaggio di una sessione figlia: segue le regole che ha nel prompt. Le mod servono a recapitare i messaggi al master anche dopo una rinomina.
-- **Una sola macchina.** Il master può ricevere messaggi solo dalle sessioni figlie in esecuzione sullo stesso host, con lo stesso account e la stessa cartella di configurazione. Per il lavoro in team, come nello scenario 3, i colleghi usano quindi un'unica macchina condivisa.
-- **L'app desktop non riceve le variabili di ruolo.** Una sessione figlia avviata nell'app desktop non ha la riga dello scope né l'hook dell'handoff: si regge sul primo prompt e sul file di handoff.
+- **Una sola macchina.** Il master può ricevere messaggi solo dalle sessioni figlie in esecuzione sullo stesso host, con lo stesso account e la stessa cartella di configurazione. Per il lavoro in team, come nello scenario 3, i colleghi usano quindi un’unica macchina condivisa.
+- **L’app desktop non riceve le variabili di ruolo.** Una sessione figlia avviata nell’app desktop non ha la riga dello scope né l’hook dell’handoff: si regge sul primo prompt e sul file di handoff.
 - **La fiducia vale per singolo repository.** La prima volta che una sessione figlia viene avviata in un repository annidato dentro un hub già fidato, Claude Code può fermarsi al prompt di fiducia per quella sottocartella: è una conferma che devi dare manualmente.
 
 Per approfondire i meccanismi interni continua con [session-hub nel dettaglio](/agent-orchestration/it/session-hub/); per vedere come ogni sessione figlia riceve il modello più adatto, leggi [model-router](/agent-orchestration/it/model-router/).
