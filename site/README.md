@@ -63,14 +63,13 @@ source carries AI attribution.
 | `diagrams/` | The diagrams as data, in both languages; `check.mjs` in it checks them |
 | `assets/shots/` | The screenshots taken for the site (`<name>.it.png` for an Italian one) |
 | `glossary/` | The terms each language keeps or translates |
-| `scripts/prepare.mjs` | Writes the changelog page and the PDF manual before each build (both ignored by git) |
+| `scripts/prepare.mjs` | Writes the changelog page before each build (ignored by git) |
 | `scripts/usage-rows.mjs` | Prints the terminal views of `/model-router` from the manual's demo log, for `Terminal` |
 | `redirects.json` | The old `/en/` addresses, served as redirect stubs |
 
 Screenshots that the user manual already has are imported from `docs/manual/images/`, so there is one copy;
 the build serves every content image as WebP with a PNG or JPEG fallback. The changelog page is written from
-`CHANGELOG.md` and shown to Italian readers as an untranslated page; the PDF manual is copied from
-`docs/manual/user-manual.pdf`.
+`CHANGELOG.md` and shown to Italian readers as an untranslated page. The site does not publish the PDF manual.
 
 ## Writing a page
 

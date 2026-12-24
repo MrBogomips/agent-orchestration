@@ -1,10 +1,8 @@
 #!/usr/bin/env node
-// Writes the two site files that come from elsewhere in the repository, before every build, so the
-// site keeps no second copy of them (both are ignored by git):
-// - src/content/docs/changelog.md, the changelog page, from CHANGELOG.md: its intro becomes the page
-//   description, its title the page title and its newest release date the page date; the Italian site shows it as an untranslated page;
-// - public/downloads/user-manual.pdf, from docs/manual/user-manual.pdf;
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Writes the changelog page from the repository's CHANGELOG.md before every build, so the site keeps no
+// second copy of it (src/content/docs/changelog.md is ignored by git): its intro becomes the page
+// description, its title the page title and its newest release date the page date; the Italian site shows it as an untranslated page.
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,10 +33,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const page = join(site, "src/content/docs/changelog.md");
     writeFileSync(page, changelogPage(readFileSync(join(repo, "CHANGELOG.md"), "utf8")));
-    const pdf = join(site, "public/downloads/user-manual.pdf");
-    mkdirSync(dirname(pdf), { recursive: true });
-    copyFileSync(join(repo, "docs/manual/user-manual.pdf"), pdf);
-    console.log("prepare: changelog page and user manual written");
+    console.log("prepare: changelog page written");
   } catch (err) {
     console.error(`prepare: ${err.message}`);
     process.exit(1);

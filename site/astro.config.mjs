@@ -35,11 +35,6 @@ export default defineSiteConfig("agent-orchestration", {
       },
       { label: "Architecture", translations: { it: "Architettura" }, slug: "architecture" },
       { label: "Changelog", translations: { it: "Changelog" }, slug: "changelog" },
-      {
-        label: "User manual (PDF)",
-        translations: { it: "Manuale utente (PDF)" },
-        link: "https://mrbogomips.github.io/agent-orchestration/downloads/user-manual.pdf",
-      },
     ],
   },
   astro: {

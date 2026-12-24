@@ -139,7 +139,6 @@ const EN = {
     ],
     needsHtml: `Claude Code 2.1.329 or later with mods on, and Node, on macOS or Linux. Without mods the skills still work: <a href="{requirements}">what changes</a>.`,
     quickstart: "Follow the quickstart",
-    manual: "User manual (PDF)",
   },
 };
 
@@ -274,7 +273,6 @@ const IT: HomeText = {
     ],
     needsHtml: `Claude Code 2.1.329 o successivo con le mod attive e Node, su macOS o Linux. Senza mod le skill funzionano comunque: <a href="{requirements}">che cosa cambia</a>.`,
     quickstart: "Segui la guida rapida",
-    manual: "Manuale utente (PDF)",
   },
 };
 
