@@ -1,7 +1,7 @@
 ---
 // model-router: a task, the session that starts it and how sure the judge is. The line changes level by the plugin's own rules.
 import manifest from "../../../../model-router/.claude-plugin/plugin.json";
-import { routeOf, START, TASK_IDS, TASKS, type Options } from "./router";
+import { routeOf, saidOf, START, TASK_IDS, TASKS, type Options } from "./router";
 import { LEVELS, levelScene } from "./scenes";
 import { fill, HOME, urlOf, type Lang } from "./text";
 
@@ -29,13 +29,14 @@ const sessions = [...LEVELS].reverse();
   <div class="wrap">
     <p class="plugin" translate="no">model-router</p>
     <header class="head"><h2 class="h" id="h-level">{t.title}</h2><p class="lead">{t.text}</p></header>
-    <div class="level__in" data-router data-options={JSON.stringify(options)} data-start={JSON.stringify(START)}>
+    <div class="level__in" data-router data-options={JSON.stringify(options)} data-start={JSON.stringify(START)} data-said={JSON.stringify(t.said)}>
       <div class="level__draw">
         <Fragment set:html={levelScene(t, "wide", from, to, 1)} />
         <Fragment set:html={levelScene(t, "narrow", from, to, 1)} />
         <div class="level__out">
           <p class="hint">{t.printed}</p>
-          <p class="level__line" data-parity-ignore aria-live="polite" translate="no"><code data-line-out>{start.line}</code></p>
+          <p class="level__said" data-said-out aria-live="polite" aria-atomic="true">{saidOf(t.said, START.session, start)}</p>
+          <p class="level__line" data-parity-ignore translate="no"><code data-line-out>{start.line}</code></p>
         </div>
       </div>
       <div class="level__ctl">
