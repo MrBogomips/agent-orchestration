@@ -1,0 +1,40 @@
+---
+// model-router: what happens to a piece of work after its report, and what that does to the figures.
+import { EVENTS, figuresOf } from "./measure";
+import { afterScene } from "./scenes";
+import { fill, HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].measure;
+const all = Object.fromEntries(EVENTS.map((id) => [id, figuresOf(id, lang)]));
+const shown = all.stands!;
+const links = { savings: urlOf(lang, "model-router/#in-the-desktop-app") };
+---
+
+<section class="after" id="measure" aria-labelledby="h-measure">
+  <div class="wrap">
+    <p class="plugin" translate="no">model-router</p>
+    <header class="head"><h2 class="h" id="h-measure">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div data-after-scene data-figures={JSON.stringify(all)}>
+      <p class="hint" id="l-after">{t.choose}</p>
+      <ul class="after__list" aria-labelledby="l-after">
+        {EVENTS.map((id, i) => <li><button type="button" class="chip" data-after-event={id} aria-pressed={i === 0 ? "true" : "false"}>{t.events[id].name}</button> <span class="after__is" data-after-is={id}>{t.events[id].outcome}</span></li>)}
+      </ul>
+      <div class="after__draw">
+        <Fragment set:html={afterScene(t, "wide")} />
+        <Fragment set:html={afterScene(t, "narrow")} />
+      </div>
+      <dl class="figures" aria-live="polite">
+        <div><dt>{t.figures.fpy}<span class="vh">: </span></dt><dd data-fig="fpy" data-parity-ignore>{shown.fpy}</dd></div>
+        <div><dt>{t.figures.rework}<span class="vh">: </span></dt><dd data-fig="rework" data-parity-ignore>{shown.rework}</dd></div>
+        <div><dt>{t.figures.cost}<span class="vh">: </span></dt><dd data-fig="cost" data-parity-ignore>{shown.cost}</dd></div>
+      </dl>
+      <p class="fine">{t.sample}</p>
+    </div>
+    <div class="verdict"><h3 id="h-verdict">{t.verdictTitle}</h3><p set:html={fill(t.verdictHtml, links)} /></div>
+  </div>
+</section>

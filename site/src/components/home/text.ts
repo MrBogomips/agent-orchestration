@@ -1,0 +1,271 @@
+// The words of the home, in both languages: written in each, not translated from one into the other.
+// A string whose name ends in "Html" holds markup; "{…}" is filled by the page.
+
+export type Lang = "en" | "it";
+
+export const BASE = "/agent-orchestration/";
+/** The address of a page of the site in a language: `urlOf("it", "session-hub/#messages")`. */
+export const urlOf = (lang: Lang, path: string): string => `${BASE}${lang === "it" ? "it/" : ""}${path}`;
+
+export const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+
+const EN = {
+  opening: {
+    headline: ["Decide once.", "Spend where it counts."],
+    leadHtml: `When a job spans several repositories, <a href="#where">session-hub</a> gives each one a session of its own and brings every question back to one place. <a href="#level">model-router</a> gives each task the model and the effort it needs, then measures whether the choice worked.`,
+    install: "Install",
+    start: "Quickstart",
+    meta: "Claude Code plugins, together or on their own",
+    job: "One job, three repositories: rename customer to account. Every session has its pull request ready and asks the same question.",
+    ask: "Merge?",
+    ways: { label: "Who carries the answer", hub: "With session-hub", hand: "By hand" },
+    approve: "Approve",
+    again: "Once more",
+    answers: "Answers to give",
+    said: {
+      hub: "With session-hub, one answer: the master carries it to every session, in your words, and each one merges its own pull request.",
+      hand: "By hand, three identical questions and three answers. And every session runs on the model it was opened with.",
+    },
+    scene: "One line leaves you, passes the master and splits into three lanes, one for each repository: api, web and docs. Each session has a model and an effort of its own. The three lanes come back together into one line.",
+    you: "You",
+    master: "master",
+    masterNote: "asks you once",
+    work: { api: "the column and its data", web: "forms and labels", docs: "the word, page by page" },
+    end: "merged",
+  },
+  where: {
+    title: "Every question goes up, none goes astray",
+    text: "Each session starts inside its own repository, with that repository’s rules, skills and agents. It changes files only there and talks to the master alone. The master settles what it can, passes on what belongs to another session and brings you the rest in one batch.",
+    choose: "Press a message of the web session to see where it goes.",
+    scene: "The web session writes to the master, above it. The master can write to you, to the record and to the other sessions. No line joins two sessions directly.",
+    you: "You",
+    master: "master",
+    record: "record",
+    never: "never directly",
+    messages: {
+      question: { says: "Rename the header of the export too?", then: "The master settles it when it can. Otherwise you find it with the open questions of the other sessions, and answer once." },
+      "out-of-scope": { says: "The list needs account_name, and api does not return it.", then: "The web session leaves api alone. The master passes the request to the session that works there." },
+      pr: { says: "Forms and labels, pull request 12.", then: "The address goes on the record. A message is never an approval: that comes from you." },
+      done: { says: "Merged, all checks green.", then: "The record closes the session. The panel shows who is still at work." },
+      abandoned: { says: "The form library is frozen until January.", then: "The reason goes on the record, and the master tells you." },
+    },
+  },
+  frame: {
+    title: "You always know who is doing what",
+    text: "The master keeps a record of the sessions it started. The panel beside the chat reads it with the live status, the model, the effort and the last message of each one.",
+    panel: "The children panel of session-hub, as text",
+    caption: "Drawn by the plugin’s own code, with the data of the example.",
+    facts: [
+      { title: "A boundary in writing", html: `Every session receives its task, the one folder it may change and whom it answers to. It gets them again after a compaction. The boundary is a written rule, <a href="{limits}">not a lock</a>.` },
+      { title: "The door stays open", html: "You can step into any session and work there. What you type wins, inside its task, and the session tells the master." },
+      { title: "No report gets lost", html: "Messages still reach a master that changed its name. One that cannot be delivered waits in an outbox, and the master reads it at the next start of work." },
+      { title: "It opens where you work", html: `Side by side in Herdr or tmux, as workspaces in Orca, in the desktop app or in the background: <a href="{hub}">the environments</a>.` },
+    ],
+  },
+  level: {
+    title: "Not every task needs the biggest model",
+    text: "Left alone, a subagent runs on the model of the session that starts it, whatever it has to do. model-router reads the task first. It goes down only when it is sure, up at the first doubt, and sends risky work to the deep tier.",
+    task: "The task",
+    tasks: {
+      "read-search": "Find every use of customer",
+      "read-analyze": "Explain how the export builds its rows",
+      "edit-mechanical": "Rename the label on forty pages",
+      "edit-specified": "Add a test for GET /accounts",
+      "review-debug": "Find out why the export drops rows",
+      "design-open": "Design how old and new names live together",
+      risky: "Drop the old column in production",
+    },
+    risky: "marked as risky",
+    session: "The session runs on",
+    confidence: "How sure the judge is",
+    ticks: { down: "goes down from {n}", up: "goes up from {n}" },
+    dear: "costs more",
+    judge: "judge",
+    scene: "Four levels, from the cheapest model to the dearest: haiku, sonnet, opus, fable. The line comes in on the level of the session, meets the judge and goes on at the level the task needs.",
+    printed: "What appears under the call",
+    note: "The judge’s answer is an example. What happens to it is not: this page runs the plugin’s own rules, version {version}.",
+    facts: [
+      { title: "A grid you can read", html: `Four models, four efforts, six kinds of task on one page. It works even without the automatic routing, and <a href="{setup}">each project can record its exceptions</a>.` },
+      { title: "Your word comes first", html: "A model you name stays. So does the one an agent’s definition fixes." },
+      { title: "When in doubt, hands off", html: "If the judge fails, takes over 8 seconds or gives an unreadable answer, the start goes on as it was." },
+    ],
+  },
+  measure: {
+    title: "Then it checks whether it chose well",
+    text: "There is no form to fill in. For thirty minutes after a report, the plugin watches what happens to that work: if someone has to redo it, the first attempt did not count.",
+    choose: "The work comes back. What happens next?",
+    events: {
+      stands: { name: "Nothing, it stands", outcome: "Right first time" },
+      fix: { name: "You ask for a correction", outcome: "Rework" },
+      edit: { name: "The session rewrites the file", outcome: "Rework" },
+      stop: { name: "It came back with an error", outcome: "Failure" },
+    },
+    scene: "The line leaves the subagent’s report and runs for thirty minutes to the outcome. When the work is redone the line turns back on itself before it goes on.",
+    report: "report",
+    closes: "30 minutes later",
+    figures: { fpy: "right first time", rework: "redone", cost: "for each task that worked" },
+    sample: "This task, counted with nineteen others: sample data.",
+    verdictTitle: "Even about itself, it does not guess",
+    verdictHtml: `The Savings view compares each task with what it would have cost on the session’s own model. It says “pays off” or “costs more” only from 100 tasks on; before that, “not proven”. <a href="{savings}">How the verdict is reached</a>`,
+  },
+  ways: {
+    title: "Alone with three hats, or a whole team",
+    text: "The same line holds from one person to a product team. Four scenarios, with their repositories, roles and boundaries.",
+    list: [
+      { path: "scenarios/#double-hat", title: "Two hats", text: "You write the analysis while another session builds the prototype from it." },
+      { path: "scenarios/#three-hats", title: "Developer, analyst, designer", text: "One person leads three sessions and steps in where judgment is needed." },
+      { path: "scenarios/#pair", title: "Two pairs", text: "Two colleagues, each with an agent, and a master that carries what one needs from the other." },
+      { path: "scenarios/#team", title: "The product team", text: "The product manager decides in the master; analysis, prototype and product move side by side." },
+    ],
+  },
+  start: {
+    title: "Take one, or both",
+    text: "Each plugin installs and works without the other. The marketplace is added once.",
+    market: "First, the marketplace",
+    then: "Then one, or both",
+    plugins: {
+      "session-hub": { gives: "One place to decide, a session for each repository.", say: "In the folder that holds the repositories, say", sentence: "set up session-hub for this hub", with: "With model-router, every new session gets the model for its task. Without it, it takes the master’s.", docs: "session-hub in full" },
+      "model-router": { gives: "The right model for each task, and the proof.", say: "Work as usual, then look at the figures", sentence: "/model-router", with: "It works in any project, with a hub or without.", docs: "model-router in full" },
+    },
+    leaves: [
+      { title: "Your repositories stay clean", text: "Records and measures live in the Claude Code configuration folder. Nothing is written in a repository, except the section you approve during setup." },
+      { title: "The figures stay with you", text: "No telemetry. The one call added is the judge’s, through your own session and at its cost." },
+    ],
+    needsHtml: `Claude Code 2.1.329 or later with mods on, and Node, on macOS or Linux. Without mods the skills still work: <a href="{requirements}">what changes</a>.`,
+    quickstart: "Follow the quickstart",
+    manual: "User manual (PDF)",
+  },
+};
+
+export type HomeText = typeof EN;
+
+const IT: HomeText = {
+  opening: {
+    headline: ["Decidere una volta.", "Spendere dove conta."],
+    leadHtml: `Quando un lavoro tocca più repository, <a href="#where">session-hub</a> dà a ciascuno la propria sessione e riporta ogni domanda in un posto solo. <a href="#level">model-router</a> dà a ogni attività il modello e l’effort che servono, poi misura se la scelta ha funzionato.`,
+    install: "Installa",
+    start: "Guida rapida",
+    meta: "Plugin per Claude Code, insieme o da soli",
+    job: "Un lavoro, tre repository: customer diventa account. Ogni sessione ha la pull request pronta e fa la stessa domanda.",
+    ask: "Unire?",
+    ways: { label: "Chi porta la risposta", hub: "Con session-hub", hand: "A mano" },
+    approve: "Approva",
+    again: "Ripeti",
+    answers: "Risposte da dare",
+    said: {
+      hub: "Con session-hub, una risposta sola: il master la porta a ogni sessione, con le stesse parole, e ciascuna unisce la propria pull request.",
+      hand: "A mano, tre domande identiche e tre risposte. E ogni sessione lavora con il modello con cui è stata aperta.",
+    },
+    scene: "Una linea parte da chi decide, passa dal master e si divide in tre corsie, una per repository: api, web e docs. Ogni sessione ha il suo modello e il suo effort. Le tre corsie tornano a essere una linea sola.",
+    you: "Tu",
+    master: "master",
+    masterNote: "chiede una volta",
+    work: { api: "la colonna e i suoi dati", web: "moduli ed etichette", docs: "la parola, pagina per pagina" },
+    end: "unite",
+  },
+  where: {
+    title: "Ogni domanda sale, nessuna si perde",
+    text: "Ogni sessione parte dentro il suo repository, con le regole, le skill e gli agenti di quel repository. Modifica i file solo lì e parla solo con il master. Il master risolve quello che può, passa alla sessione giusta ciò che la riguarda e raccoglie il resto in un’unica richiesta.",
+    choose: "Un messaggio della sessione web: premerlo mostra dove va.",
+    scene: "La sessione web scrive al master, che sta sopra. Il master può scrivere a chi decide, al registro e alle altre sessioni. Nessuna linea unisce due sessioni fra loro.",
+    you: "Tu",
+    master: "master",
+    record: "registro",
+    never: "mai direttamente",
+    messages: {
+      question: { says: "Va rinominata anche l’intestazione dell’export?", then: "Se può, il master risponde da solo. Altrimenti la domanda arriva insieme a quelle delle altre sessioni, e basta una risposta." },
+      "out-of-scope": { says: "All’elenco serve account_name, che api non restituisce.", then: "La sessione web non tocca api. Il master passa la richiesta alla sessione che ci lavora." },
+      pr: { says: "Moduli ed etichette, pull request 12.", then: "L’indirizzo va nel registro. Un messaggio non vale mai come approvazione: quella spetta a chi decide." },
+      done: { says: "Unita, controlli superati.", then: "Il registro chiude la sessione. Il pannello mostra chi è ancora al lavoro." },
+      abandoned: { says: "La libreria dei moduli è bloccata fino a gennaio.", then: "Il motivo va nel registro e il master lo comunica." },
+    },
+  },
+  frame: {
+    title: "Sempre chiaro chi sta facendo che cosa",
+    text: "Il master tiene un registro delle sessioni che ha avviato. Il pannello accanto alla chat lo mostra con lo stato attuale, il modello, l’effort e l’ultimo messaggio di ciascuna.",
+    panel: "Il pannello delle sessioni figlie di session-hub, in forma di testo",
+    caption: "Prodotto dal codice del plugin, con i dati dell’esempio.",
+    facts: [
+      { title: "Un confine scritto", html: `Ogni sessione riceve il compito, l’unica cartella che può modificare e il nome di chi la guida. Li riceve di nuovo dopo una compattazione. Il confine è una regola scritta, <a href="{limits}">non un blocco</a>.` },
+      { title: "La porta resta aperta", html: "In ogni sessione si può entrare e lavorare di persona. Ciò che si scrive lì ha la precedenza, entro il compito, e la sessione avvisa il master." },
+      { title: "Nessun resoconto si perde", html: "I messaggi raggiungono il master anche se ha cambiato nome. Quelli non consegnati aspettano in una posta in uscita, che il master legge alla ripresa del lavoro." },
+      { title: "Si apre dove si lavora", html: `Fianco a fianco in Herdr o tmux, come workspace in Orca, nell’app desktop o in background: <a href="{hub}">gli ambienti</a>.` },
+    ],
+  },
+  level: {
+    title: "Non tutto richiede il modello più grande",
+    text: "Lasciato a sé, un subagent usa il modello della sessione che lo avvia, qualunque cosa debba fare. model-router legge prima l’attività. Scende solo quando è sicuro, sale al primo dubbio e affida il lavoro rischioso al livello più affidabile.",
+    task: "L’attività",
+    tasks: {
+      "read-search": "Trovare ogni uso di customer",
+      "read-analyze": "Spiegare come l’export compone le righe",
+      "edit-mechanical": "Rinominare l’etichetta in quaranta pagine",
+      "edit-specified": "Aggiungere un test per GET /accounts",
+      "review-debug": "Capire perché l’export perde righe",
+      "design-open": "Progettare la convivenza fra nomi vecchi e nuovi",
+      risky: "Eliminare la vecchia colonna in produzione",
+    },
+    risky: "segnata come rischiosa",
+    session: "Modello della sessione",
+    confidence: "Sicurezza del judge",
+    ticks: { down: "scende da {n}", up: "sale da {n}" },
+    dear: "costa di più",
+    judge: "judge",
+    scene: "Quattro livelli, dal modello più economico al più caro: haiku, sonnet, opus, fable. La linea entra al livello della sessione, incontra il judge e prosegue al livello che serve all’attività.",
+    printed: "Che cosa compare sotto la chiamata",
+    note: "La risposta del judge è un esempio. Ciò che ne segue no: questa pagina esegue le regole del plugin, versione {version}.",
+    facts: [
+      { title: "Una griglia leggibile", html: `Quattro modelli, quattro livelli di effort, sei tipi di attività in una pagina. Funziona anche senza il routing automatico, e <a href="{setup}">ogni progetto può registrare le sue eccezioni</a>.` },
+      { title: "La scelta esplicita vince", html: "Un modello indicato a parole resta. Resta anche quello fissato nella definizione di un agente." },
+      { title: "Nel dubbio, nessuna modifica", html: "Se il judge fallisce, supera gli 8 secondi o dà una risposta illeggibile, l’avvio prosegue com’era." },
+    ],
+  },
+  measure: {
+    title: "Poi controlla se ha scelto bene",
+    text: "Non c’è niente da compilare. Per trenta minuti dopo ogni resoconto il plugin osserva che cosa succede a quel lavoro: se qualcuno deve rifarlo, il primo tentativo non è riuscito.",
+    choose: "Il lavoro è consegnato. Che cosa succede dopo?",
+    events: {
+      stands: { name: "Niente, va bene così", outcome: "Riuscita al primo tentativo" },
+      fix: { name: "Arriva una richiesta di correzione", outcome: "Rilavorazione" },
+      edit: { name: "La sessione riscrive il file", outcome: "Rilavorazione" },
+      stop: { name: "È tornato con un errore", outcome: "Fallimento" },
+    },
+    scene: "La linea parte dal resoconto del subagent e corre per trenta minuti fino all’esito. Se il lavoro va rifatto, la linea torna su sé stessa prima di proseguire.",
+    report: "resoconto",
+    closes: "30 minuti dopo",
+    figures: { fpy: "riuscite al primo tentativo", rework: "da rifare", cost: "per ogni attività riuscita" },
+    sample: "Questa attività, contata con altre diciannove: dati di esempio.",
+    verdictTitle: "Neanche su sé stesso tira a indovinare",
+    verdictHtml: `La vista Savings confronta ogni attività con il costo che avrebbe avuto sul modello della sessione. Dice “pays off” (conviene) o “costs more” (costa di più) solo da 100 attività in su; prima, “not proven” (non dimostrato). <a href="{savings}">Come si arriva al verdetto</a>`,
+  },
+  ways: {
+    title: "Una persona con tre ruoli, o un team intero",
+    text: "La stessa linea regge da una persona sola a un team di prodotto. Quattro scenari, con repository, ruoli e confini.",
+    list: [
+      { path: "scenarios/#double-hat", title: "Due ruoli", text: "L’analisi si scrive in una sessione mentre un’altra ne ricava il prototipo." },
+      { path: "scenarios/#three-hats", title: "Sviluppo, analisi, design", text: "Una persona guida tre sessioni e interviene dove serve il suo giudizio." },
+      { path: "scenarios/#pair", title: "Due coppie", text: "Due colleghi, ciascuno con un agente, e un master che porta all’uno ciò che serve dall’altro." },
+      { path: "scenarios/#team", title: "Il team di prodotto", text: "Il product manager decide nel master; analisi, prototipo e prodotto avanzano fianco a fianco." },
+    ],
+  },
+  start: {
+    title: "Uno solo, o entrambi",
+    text: "Ogni plugin si installa e funziona senza l’altro. Il marketplace si aggiunge una volta sola.",
+    market: "Prima il marketplace",
+    then: "Poi uno dei due, o entrambi",
+    plugins: {
+      "session-hub": { gives: "Un posto solo per decidere, una sessione per ogni repository.", say: "Nella cartella che contiene i repository, basta scrivere", sentence: "set up session-hub for this hub", with: "Con model-router ogni nuova sessione riceve il modello adatto al compito. Senza, prende quello del master.", docs: "Tutto su session-hub" },
+      "model-router": { gives: "Il modello giusto per ogni attività, e la prova.", say: "Si lavora come sempre, poi si guardano i numeri", sentence: "/model-router", with: "Funziona in qualunque progetto, con o senza hub.", docs: "Tutto su model-router" },
+    },
+    leaves: [
+      { title: "I repository restano puliti", text: "Registro e misure stanno nella cartella di configurazione di Claude Code. In un repository non si scrive nulla, tranne la sezione approvata durante il setup." },
+      { title: "I numeri restano sul computer", text: "Nessuna telemetria. L’unica chiamata in più è quella del judge, attraverso la sessione in uso e a suo carico." },
+    ],
+    needsHtml: `Claude Code 2.1.329 o successivo con le mod attive, e Node, su macOS o Linux. Senza mod le skill funzionano comunque: <a href="{requirements}">che cosa cambia</a>.`,
+    quickstart: "Segui la guida rapida",
+    manual: "Manuale utente (PDF)",
+  },
+};
+
+export const HOME: Readonly<Record<Lang, HomeText>> = { en: EN, it: IT };

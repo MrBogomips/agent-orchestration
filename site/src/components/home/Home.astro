@@ -1,0 +1,35 @@
+---
+// The home of agent-orchestration: one line that leaves whoever decides, splits into a lane for each repository and runs, in
+// each, on the level the work needs. session-hub says where the line goes, model-router on which level.
+import "./home.css";
+import "./sections.css";
+import Frame from "./Frame.astro";
+import Level from "./Level.astro";
+import Measure from "./Measure.astro";
+import Opening from "./Opening.astro";
+import Start from "./Start.astro";
+import Ways from "./Ways.astro";
+import Where from "./Where.astro";
+import type { Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="bleed home">
+  <Opening lang={lang} />
+  <Where lang={lang} />
+  <Frame lang={lang} />
+  <Level lang={lang} />
+  <Measure lang={lang} />
+  <Ways lang={lang} />
+  <Start lang={lang} />
+</div>
+
+<script>
+  import { initHome } from "./play";
+  initHome();
+</script>

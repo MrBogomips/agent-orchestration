@@ -1,0 +1,66 @@
+---
+// model-router: a task, the session that starts it and how sure the judge is. The line changes level by the plugin's own rules.
+import manifest from "../../../../model-router/.claude-plugin/plugin.json";
+import { routeOf, START, TASK_IDS, TASKS, type Options } from "./router";
+import { LEVELS, levelScene } from "./scenes";
+import { fill, HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].level;
+const shipped = manifest.userConfig;
+const options: Options = {
+  minDowngradeConfidence: shipped.minDowngradeConfidence.default,
+  minUpgradeConfidence: shipped.minUpgradeConfidence.default,
+  minFrontierConfidence: shipped.minFrontierConfidence.default,
+  riskThreshold: shipped.riskThreshold.default,
+};
+const start = routeOf(START.task, START.session, START.confidence, options);
+const [from, to] = [LEVELS.indexOf(START.session), LEVELS.indexOf(start.model as (typeof LEVELS)[number])];
+const percent = new Intl.NumberFormat(lang, { style: "percent" });
+const links = { setup: urlOf(lang, "model-router/#configure") };
+const sessions = [...LEVELS].reverse();
+---
+
+<section class="level on-wall" id="level" aria-labelledby="h-level">
+  <div class="wrap">
+    <p class="plugin" translate="no">model-router</p>
+    <header class="head"><h2 class="h" id="h-level">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="level__in" data-router data-options={JSON.stringify(options)} data-start={JSON.stringify(START)}>
+      <div class="level__draw">
+        <Fragment set:html={levelScene(t, "wide", from, to, 1)} />
+        <Fragment set:html={levelScene(t, "narrow", from, to, 1)} />
+        <div class="level__out">
+          <p class="hint">{t.printed}</p>
+          <p class="level__line" data-parity-ignore aria-live="polite" translate="no"><code data-line-out>{start.line}</code></p>
+        </div>
+      </div>
+      <div class="level__ctl">
+        <p class="hint" id="l-task">{t.task}</p>
+        <ul class="tasks" aria-labelledby="l-task">
+          {TASK_IDS.map((id) => (
+            <li><button type="button" class="task" data-task={id} aria-pressed={id === START.task ? "true" : "false"}><span>{t.tasks[id]}</span> <code translate="no">{TASKS[id].cls}</code>{id === "risky" && <> <em>{t.risky}</em></>}</button></li>
+          ))}
+        </ul>
+        <div class="level__set js-only" data-parity-panel>
+          <div class="level__from"><p class="hint" id="l-session">{t.session}</p>
+            <div class="pick" role="group" aria-labelledby="l-session" translate="no">
+              {sessions.map((model) => <button type="button" data-session={model} aria-pressed={model === START.session ? "true" : "false"}>{model}</button>)}
+            </div>
+          </div>
+          <label class="slide"><span>{t.confidence}<output data-out-confidence data-parity-ignore>{percent.format(START.confidence)}</output></span>
+            <input type="range" autocomplete="off" min="0" max="100" step="1" value={START.confidence * 100} data-confidence style={`--up:${options.minUpgradeConfidence};--down:${options.minDowngradeConfidence}`} />
+            <span class="slide__ticks" style={`--up:${options.minUpgradeConfidence};--down:${options.minDowngradeConfidence}`}><span>{fill(t.ticks.up, { n: percent.format(options.minUpgradeConfidence) })}</span><span>{fill(t.ticks.down, { n: percent.format(options.minDowngradeConfidence) })}</span></span>
+          </label>
+        </div>
+        <p class="fine">{fill(t.note, { version: manifest.version })}</p>
+      </div>
+    </div>
+    <dl class="facts">
+      {t.facts.map(({ title, html }) => <div><dt>{title}<span class="vh">: </span></dt><dd set:html={fill(html, links)} /></div>)}
+    </dl>
+  </div>
+</section>

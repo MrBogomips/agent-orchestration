@@ -1,0 +1,23 @@
+---
+// From one person to a team: the four scenarios, each with its line.
+import { wayScene } from "./scenes";
+import { HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].ways;
+---
+
+<section class="ways" aria-labelledby="h-ways">
+  <div class="wrap">
+    <header class="head"><h2 class="h" id="h-ways">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <ul class="ways__list">
+      {t.list.map(({ path, title, text }, i) => (
+        <li><Fragment set:html={wayScene(i)} /><div><h3 id={`h-way-${i + 1}`}><a href={urlOf(lang, path)}>{title}</a></h3><p>{text}</p></div></li>
+      ))}
+    </ul>
+  </div>
+</section>

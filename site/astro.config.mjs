@@ -12,8 +12,8 @@ const REPO_URL = "https://github.com/MrBogomips/agent-orchestration";
 export default defineSiteConfig("agent-orchestration", {
   zoomImages: true,
   valueProposition: {
-    en: "two plugins for Claude Code",
-    it: "due plugin per Claude Code",
+    en: "decide once, spend where it counts",
+    it: "una decisione, la spesa dove conta",
   },
   starlight: {
     title: "agent-orchestration",
@@ -43,6 +43,11 @@ export default defineSiteConfig("agent-orchestration", {
     ],
   },
   astro: {
-    vite: { server: { fs: { allow: [repository] } } },
+    vite: {
+      server: { fs: { allow: [repository] } },
+      // The home runs the plugins' own modules. Their folders have a tsconfig.json that extends types the engine generates
+      // on a developer's machine, so the resolver must not read it.
+      resolve: { tsconfigPaths: false },
+    },
   },
 });

@@ -1,0 +1,43 @@
+---
+// The room: what the reader gains, and one decision that three sessions are waiting for.
+import { ARROW } from "@mrbogomips/components/line";
+import { openingAcross, openingDown } from "./scenes";
+import { HOME, urlOf, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = HOME[lang].opening;
+---
+
+<section class="open on-wall" aria-labelledby="_top" data-opening-room data-way="hub">
+  <div class="wrap open__in">
+    <h1 class="open__title" id="_top" data-page-title>{t.headline.map((line, i) => <>{i > 0 && " "}<span>{line}</span></>)}</h1>
+    <div class="open__say">
+      <p class="open__lead" set:html={t.leadHtml} />
+      <p class="open__act"><a class="btn btn--chalk" href="#start">{t.install}<Fragment set:html={ARROW} /></a><a class="btn btn--chalkline" href={urlOf(lang, "quickstart/")}>{t.start}</a></p>
+      <p class="open__meta">{t.meta}</p>
+    </div>
+    <p class="open__job">{t.job}</p>
+    <div class="open__fig">
+      <Fragment set:html={openingAcross(t)} />
+      <Fragment set:html={openingDown(t)} />
+    </div>
+    <div class="open__ctl">
+      <div class="open__press js-only" data-parity-ignore>
+        <div class="pick" role="group" aria-label={t.ways.label}>
+          <button type="button" data-way-pick="hub" aria-pressed="true">{t.ways.hub}</button>
+          <button type="button" data-way-pick="hand" aria-pressed="false">{t.ways.hand}</button>
+        </div>
+        <button type="button" class="btn btn--chalk open__go" data-approve data-again={t.again} data-first={t.approve}>{t.approve}</button>
+        <p class="open__count" aria-live="polite">{t.answers} <b data-count>1</b></p>
+      </div>
+      <div class="open__said">
+        <p data-said="hub" data-parity-panel>{t.said.hub}</p>
+        <p data-said="hand" data-parity-panel>{t.said.hand}</p>
+      </div>
+    </div>
+  </div>
+</section>

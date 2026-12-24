@@ -1,0 +1,33 @@
+---
+// session-hub: the five messages of a child session and the way each one goes. The reader presses a message, the drawing runs it.
+import { MESSAGES, messagesScene } from "./scenes";
+import { HOME, type Lang } from "./text";
+
+interface Props {
+  lang: Lang;
+}
+
+const t = HOME[Astro.props.lang].where;
+---
+
+<section class="where" id="where" aria-labelledby="h-where">
+  <div class="wrap">
+    <p class="plugin" translate="no">session-hub</p>
+    <header class="head"><h2 class="h" id="h-where">{t.title}</h2><p class="lead">{t.text}</p></header>
+    <div class="where__in" data-switchboard>
+      <div class="where__list">
+        <p class="hint js-only" data-parity-panel>{t.choose}</p>
+        <ul>
+          {MESSAGES.map((type) => (
+            <li class="msg" data-message-row={type}>
+              <button type="button" class="chip" data-message={type} aria-pressed="false" translate="no"><code>{type}</code></button>
+              <p class="msg__says"><span class="vh">[t42 web] {type}: </span>{t.messages[type].says}</p>
+              <p class="msg__then">{t.messages[type].then}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="where__draw"><Fragment set:html={messagesScene(t)} /></div>
+    </div>
+  </div>
+</section>
