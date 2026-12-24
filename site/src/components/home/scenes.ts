@@ -66,7 +66,7 @@ export function openingAcross(t: HomeText["opening"]): string {
   return frame(body, { width, height, weight: 9, cls: "only-l", description: t.scene, data: 'data-opening="across"' });
 }
 
-const DOWN = { width: 340, height: 486, columns: [56, 170, 284], you: 20, master: { y: 60, size: 64 }, split: 168, room: { y: 206, width: 104, height: 104 }, ask: 344, join: 400, end: 454, r: 9, radius: 18 } as const;
+const DOWN = { width: 360, height: 486, columns: [62, 176, 290], you: 20, master: { y: 60, size: 64 }, split: 168, room: { y: 206, width: 104, height: 104 }, ask: 344, join: 400, end: 454, r: 9, radius: 18 } as const;
 
 /** The same, going down the page. */
 const fall = (from: Point, turn: number, to: Point, radius: number): string => route(from[0] === to[0] ? [from, to] : [from, [from[0], turn], [to[0], turn], to], radius);
