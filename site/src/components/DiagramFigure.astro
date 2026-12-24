@@ -1,0 +1,17 @@
+---
+// The theme's frame of a diagram, with a caption that can hold code and emphasis: it comes from the page, as Markdown.
+import "@mrbogomips/components/styles/line/diagram.css";
+import "@mrbogomips/components/styles/line/explore.css";
+import { diagramHtml } from "@mrbogomips/components/line/diagram";
+
+interface Props {
+  id: string;
+  lang: string;
+  title: string;
+}
+
+const drawing = await Astro.slots.render("default");
+const caption = await Astro.slots.render("caption");
+const figure = diagramHtml({ ...Astro.props, drawing });
+---
+<Fragment set:html={figure.replace(/<\/figure>$/, () => `${caption}</figure>`)} />

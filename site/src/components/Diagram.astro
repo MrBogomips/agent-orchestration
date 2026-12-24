@@ -1,16 +1,30 @@
 ---
-// A hand-written SVG diagram from site/diagrams/, inlined so it follows the theme, with its text in
-// the page's language. The caption is the component's content, so it stays in the Markdown copy.
-import { diagram } from "../lib/repo.mjs";
+// A diagram of diagrams/, in the page's language, drawn twice: across for a wide screen, down for a phone, where the first
+// would be too small to read. The caption is the component's content, so it stays in the Markdown copy of the page.
+import DiagramFrame from "@mrbogomips/components/DiagramFrame.astro";
+import { DIAGRAMS } from "../../diagrams/index.mjs";
+import { DOWN_WIDTH, say } from "../../diagrams/parts.mjs";
+import DiagramFigure from "./DiagramFigure.astro";
+import Drawing from "./Drawing.astro";
 
 interface Props {
   id: string;
   lang: string;
 }
+
 const { id, lang } = Astro.props;
-const svg = diagram(id, lang);
+const diagram = (DIAGRAMS as Record<string, any>)[id];
+if (!diagram) throw new Error(`no diagram "${id}" in diagrams/`);
+const { across, down } = diagram;
+const [title, description] = [say(diagram.title, lang), say(diagram.description, lang)];
 ---
-<figure class="diagram">
-  <Fragment set:html={svg} />
-  <slot />
-</figure>
+<DiagramFigure id={id} lang={lang} title={title}>
+  <div class="fig--wide">
+    <DiagramFrame title={title} description={description} width={across.size[0]} height={across.size[1]} lang={lang} id={`${id}-across`}><Drawing parts={across.parts} lang={lang} /></DiagramFrame>
+  </div>
+  {/* The text alternative is the first drawing's: said once, in the page and in its Markdown copy. */}
+  <div class="fig--tall">
+    <svg class="mb-dg" data-diagram="drawn" viewBox={`0 0 ${DOWN_WIDTH} ${down.size[1]}`} aria-hidden="true"><Drawing parts={down.parts} lang={lang} /></svg>
+  </div>
+  <slot slot="caption" />
+</DiagramFigure>

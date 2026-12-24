@@ -2,12 +2,13 @@
 // Checks the site's sources with Node alone, so the repository's own check (tests/ci.sh) runs without
 // installing the site: the harness gates (build, browser, previews) run in the Pages workflow. Fails
 // (exit 1) on: AI attribution or AI-service links in a source; a page that exists in one language
-// only; diagram text without its Italian translation; a link between pages that leaves the page's
+// only; a diagram without its text in both languages, or with a part outside the drawing; a link between pages that leaves the page's
 // language; a link to an anchor the target page does not declare. Prints one line per problem.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { diagramStrings } from './src/lib/diagrams.mjs';
+import { diagramProblems } from './diagrams/check.mjs';
+import { DIAGRAMS } from './diagrams/index.mjs';
 
 /** AI attribution and AI-service links: never in the site, the commits or the pull request (tests/pr-checks.mjs). */
 export const FORBIDDEN = [
@@ -46,11 +47,12 @@ export function siteLinks(text) {
   return links;
 }
 
+/** The problems of the sources in `siteDir`, one line each. */
 export function checkSources(siteDir) {
   const problems = [];
   const sources = ['src', 'diagrams', 'astro.config.mjs', 'redirects.json', 'README.md']
     .flatMap((p) => (statSync(join(siteDir, p), { throwIfNoEntry: false })?.isDirectory() ? walk(join(siteDir, p)) : [join(siteDir, p)]))
-    .filter((f) => existsSync(f) && /\.(mdx?|astro|mjs|ts|css|json|svg)$/.test(f));
+    .filter((f) => existsSync(f) && /\.(mdx?|astro|mjs|ts|css|json)$/.test(f));
   for (const file of sources) {
     const text = readFileSync(file, 'utf8');
     for (const re of FORBIDDEN) if (re.test(text)) problems.push(`${relative(siteDir, file)}: forbidden text ${re}`);
@@ -74,18 +76,22 @@ export function checkSources(siteDir) {
       }
     }
   }
-
-  const dictionary = JSON.parse(readFileSync(join(siteDir, 'diagrams/i18n/it.json'), 'utf8'));
-  for (const file of walk(join(siteDir, 'diagrams')).filter((f) => f.endsWith('.svg'))) {
-    for (const s of diagramStrings(readFileSync(file, 'utf8'))) {
-      if (!Object.hasOwn(dictionary, s)) problems.push(`${relative(siteDir, file)}: no Italian text for ${JSON.stringify(s)}`);
-    }
-  }
   return problems;
 }
 
+/** The diagrams a page asks for that do not exist, and those no page asks for. */
+export function unmatchedDiagrams(texts, ids) {
+  const used = new Set(texts.flatMap((text) => [...text.matchAll(/<Diagram id="([^"]+)"/g)].map((m) => m[1])));
+  return [
+    ...[...used].filter((id) => !ids.includes(id)).map((id) => `diagram ${id}: a page shows it, and diagrams/ does not hold it`),
+    ...ids.filter((id) => !used.has(id)).map((id) => `diagram ${id}: no page shows it`),
+  ];
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const problems = checkSources(dirname(fileURLToPath(import.meta.url)));
+  const siteDir = dirname(fileURLToPath(import.meta.url));
+  const texts = walk(join(siteDir, 'src/content/docs')).map((file) => readFileSync(file, 'utf8'));
+  const problems = [...checkSources(siteDir), ...diagramProblems(DIAGRAMS), ...unmatchedDiagrams(texts, Object.keys(DIAGRAMS))];
   for (const p of problems) console.error(p);
   if (problems.length) process.exit(1);
   console.log('site: sources checked');
