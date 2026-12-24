@@ -78,6 +78,8 @@
   .js .level__draw { position: sticky; z-index: 1; top: var(--hdr); margin-inline: calc(-1 * var(--gutter)); padding: var(--s-4) var(--gutter); background: var(--wall); border-bottom: 1px solid var(--chalk-3); }
   .js .level__draw svg { width: auto; max-width: 100%; height: min(32svh, 20rem); }
   .js .level__out { margin-top: var(--s-3); }
+  /* A control reached with the keyboard stops under the drawing, never behind it. */
+  .js .level__ctl :is(button, input) { scroll-margin-top: calc(var(--hdr) + 58svh); }
 }
 
 /* ---------- what happens afterwards ---------- */
