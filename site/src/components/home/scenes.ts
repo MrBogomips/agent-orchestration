@@ -161,7 +161,8 @@ export function levelScene(t: HomeText["level"], size: LevelSize, from: number, 
   const [a, b] = [levelY(size, from), levelY(size, to)];
   const body =
     LEVELS.map((model, i) => path(`M${start} ${levelY(size, i)} H${FAR}`, GHOST) + label(name, levelY(size, i) - (size === "wide" ? 22 : 15), model, "start", "fig__t--strong")).join("") +
-    label(width - 8, levelY(size, 0) - (size === "wide" ? 22 : 15), t.dear, "end") +
+    // On a phone the room of a start on the dearest level stands at the right: the note goes beside the name.
+    (size === "wide" ? label(width - 8, levelY(size, 0) - 22, t.dear, "end") : label(name + 46, levelY(size, 0) - 15, t.dear, "start")) +
     path(levelPath(size, from, to), "ln", "data-line") +
     `<g data-from transform="translate(0 ${a})">${ring(start, 0, r)}${ring(judge, 0, r)}${label(judge, r + 24, t.judge, "middle", "fig__t--strong")}</g>` +
     `<g data-to transform="translate(0 ${b})">${room(at.x, -at.height / 2, at.width, at.height)}${cells(at.x + (at.width - at.cell * 5.05) / 2, -at.cell / 2, at.cell, filled)}</g>` +

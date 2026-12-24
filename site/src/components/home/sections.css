@@ -37,6 +37,12 @@
 .level__out { margin-top: var(--s-5); }
 .level__line { margin-top: .4rem; padding: .7rem 1rem; background: var(--wall-2); }
 .level__line code { white-space: normal; overflow-wrap: anywhere; font-size: .95rem; }
+/* Room for the longest sentence, so that nothing under it moves when it gets shorter. */
+.level__said { min-height: 2lh; margin-top: .4rem; font-weight: 500; line-height: 1.4; }
+.level__said + .level__line { margin-top: .7rem; }
+/* What the last choice changed, underlined for a moment. */
+.level .is-new { text-decoration: underline 2px transparent; text-underline-offset: .28em; animation: level-new 2.4s linear; }
+@keyframes level-new { 0%, 65% { text-decoration-color: var(--chalk); background: var(--chalk-3); } }
 .tasks { margin-top: .5rem; }
 .tasks li + li { border-top: 1px solid var(--chalk-3); }
 .task { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; width: 100%; min-height: 2.75rem; padding: .55rem 1rem; border-radius: var(--r-press); text-align: left; transition: background var(--t-press), color var(--t-press); }
@@ -70,16 +76,26 @@
 .slide__ticks span:last-child { left: calc(13px + (100% - 26px) * var(--down)); }
 
 @media (max-width: 599px) {
+  .level__said { min-height: 3lh; font-size: var(--fs-small); }
+  .level__line { min-height: calc(3lh + 1rem); padding: .5rem .8rem; }
+  .level__line code { font-size: .875rem; }
   /* Each mark says its name on its own side, so neither line crosses the other's words. */
   .slide__ticks span:first-child { left: auto; right: calc(100% - 13px - (100% - 26px) * var(--up)); padding: .55rem .45rem 0 0; border-left: 0; border-right: 2px solid var(--chalk-2); text-align: right; }
 }
 /* Under the wide layout the drawing and its line stay in sight while the reader changes the task under them. */
-@media (max-width: 1099px) and (min-height: 700px) {
+@media (max-width: 1099px) and (min-height: 760px) {
   .js .level__draw { position: sticky; z-index: 1; top: var(--hdr); margin-inline: calc(-1 * var(--gutter)); padding: var(--s-4) var(--gutter); background: var(--wall); border-bottom: 1px solid var(--chalk-3); }
   .js .level__draw svg { width: auto; max-width: 100%; height: min(32svh, 20rem); }
   .js .level__out { margin-top: var(--s-3); }
+  .level .fig__t { font-size: 17px; }
   /* A control reached with the keyboard stops under the drawing, never behind it. */
   .js .level__ctl :is(button, input) { scroll-margin-top: calc(var(--hdr) + 58svh); }
+}
+
+/* On a phone the panel takes less of the window, and leaves the tasks in sight. */
+@media (max-width: 599px) and (min-height: 760px) {
+  .js .level__draw svg { height: 26svh; }
+  .level .fig__t { font-size: 15px; }
 }
 
 /* ---------- what happens afterwards ---------- */

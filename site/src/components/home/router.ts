@@ -1,7 +1,7 @@
 // The scene of model-router runs the plugin's own rules: the modules it loads at every start, and the options it ships with.
 import { plainLine, routeReason } from "../../../../model-router/lib/route-line.mjs";
 import { decideEffort, decideModel, isRisky } from "../../../../model-router/lib/route.mjs";
-import { effortOf } from "../../../../model-router/lib/tiers.mjs";
+import { effortOf, tierRank } from "../../../../model-router/lib/tiers.mjs";
 
 export interface Options {
   readonly minDowngradeConfidence: number;
@@ -47,6 +47,13 @@ export function routeOf(task: Task, current: string, confidence: number, options
   const level = effortOf(set ?? SESSION_EFFORT)!;
   const why = routeReason({ route: "judge", action, reason, cls, judgeTier: tier, before: current, after: model, effortSet: Boolean(set) });
   return { model, effort: level, line: plainLine({ model, effort: level, reason: why }) };
+}
+
+/** The same outcome in a plain sentence, by where the subagent goes from the session's model. */
+export type Said = Readonly<Record<"down" | "up" | "same", string>>;
+export function saidOf(said: Said, from: string, { model: to, effort }: Outcome): string {
+  const rise = tierRank(to) - tierRank(from);
+  return said[rise < 0 ? "down" : rise > 0 ? "up" : "same"].replace("{from}", from).replace("{to}", to).replace("{effort}", effort);
 }
 
 /** What the page opens on. */
