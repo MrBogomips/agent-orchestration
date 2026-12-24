@@ -36,7 +36,7 @@ marketplace (`~/git/MrBogomips/claude-plugins`).
 | `docs/research/` | Research behind the design; reference only. | committed |
 | `docs/architecture.md` | Product architecture, written from the released code. | committed |
 | `docs/manual/` | User manual: `manual.html` (source), `images/`, `user-manual.pdf` (built by `build.sh`), `tools/` (screenshot helpers). Update it with the code it describes. | committed |
-| `site/` | Documentation site: pages, diagrams, screenshots, illustrations and its build. Update it with the code and the manual it describes. `site/dist/` is the build output. | committed (`site/dist/` ignored) |
+| `site/` | Documentation site: home page, pages, diagrams, screenshots and its build. Update it with the code and the manual it describes. `site/dist/` is the build output. | committed (`site/dist/` ignored) |
 | `drafts/` | Drafts and working documents that later sessions need. | committed |
 | `.handoff/` | The original handoff zip. | ignored |
 
@@ -86,7 +86,7 @@ bash tests/ci.sh origin/main
 One script runs every automated check, in order: `tests/validate.sh` (structure; each plugin's version is its
 newest `CHANGELOG.md` heading), the `*.test.mjs` unit tests, `tests/pr-checks.mjs` against the base ref given
 (version bumps; no attribution in commits or pull request text), `site/check.mjs` (the site's sources: both languages, links
-and anchors, diagram translations), then `claude plugin validate --strict` and `claude plugin test` for each plugin. It runs every step,
+and anchors, diagrams), then `claude plugin validate --strict` and `claude plugin test` for each plugin. It runs every step,
 lists the failed ones and exits 1 if any failed; a missing `claude` CLI is a failure.
 
 The `validate` workflow runs the same script on every pull request and push to `main`, with the Claude Code CLI
