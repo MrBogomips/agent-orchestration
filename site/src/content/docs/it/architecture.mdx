@@ -213,7 +213,7 @@ La compattazione (eseguita all’apertura della sessione, dalla vista d’uso e 
 1. Determina l’esito di ogni attività la cui finestra di rilavorazione si è chiusa e lo accoda come voce `outcome`.
 2. Incorpora gli esiti in celle classe di attività × livello × effort su due ambiti (utente e progetto), con decadimento temporale e la griglia come stima a priori.
 
-La pagina del report e la vista d’uso condividono la stessa logica di aggregazione (`lib/usage-data.mjs`), così i numeri coincidono sempre. Fino alla versione `0.3` il router si limita a raccogliere e mostrare questi dati, senza usarli per modificare le decisioni.
+La pagina del report e la vista d’uso condividono la stessa logica di aggregazione (`lib/usage-data.mjs`), così i numeri coincidono sempre. Per ora il router si limita a raccogliere e mostrare questi dati, senza usarli per modificare le decisioni.
 
 <Diagram id="d9-stats" lang="it">
   <figcaption>Eventi, esiti, celle: come il ciclo di qualità trasforma le esecuzioni dei subagent in numeri.</figcaption>

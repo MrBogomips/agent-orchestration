@@ -5,6 +5,7 @@ description: "Come model-router sceglie modello ed effort per ogni subagent, com
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import Shot from '../../../components/Shot.astro';
+import Terminal from '../../../components/Terminal.astro';
 import Diagram from '../../../components/Diagram.astro';
 
 <p class="lede">Scegliere il modello giusto per ogni subagent, sessione figlia o agente di workflow non dovrebbe andare a intuito. `model-router` applica un’unica griglia scritta, instrada al volo gli avvii che non indicano un modello e misura sulla tua macchina quanto ha reso davvero ogni scelta.</p>
@@ -333,7 +334,7 @@ Confrontiamo due celle sullo stesso tipo di lavoro, con venti compiti chiusi cia
 
 ### <a id="come-lo-usa-il-router" />Come lo usa il router
 
-**Oggi (versioni `0.2` e `0.3`), l’FPY informa ma non guida.** L’opzione `adapt` è disattivata e il router segue soltanto la griglia. L’FPY alimenta la vista `/model-router`, il report e, per ogni classe di attività, una **cella consigliata**: quella con il minor costo per successo tra le celle con almeno tre compiti, senza mai scendere sotto la griglia per `review-debug` e `design-open`. Se un consiglio si discosta stabilmente dalla griglia, puoi decidere tu di aggiungere un’eccezione in `## Model routing`.
+**Oggi l’FPY informa ma non guida.** L’opzione `adapt` è disattivata e il router segue soltanto la griglia. L’FPY alimenta la vista `/model-router`, il report e, per ogni classe di attività, una **cella consigliata**: quella con il minor costo per successo tra le celle con almeno tre compiti, senza mai scendere sotto la griglia per `review-debug` e `design-open`. Se un consiglio si discosta stabilmente dalla griglia, puoi decidere tu di aggiungere un’eccezione in `## Model routing`.
 
 **In una versione successiva (prevista), l’FPY guiderà le scelte.** Con `adapt` attivo, il router bilancia sfruttamento (usare ciò che funziona) ed esplorazione (provare alternative promettenti) tramite il **Thompson sampling**:
 
@@ -345,7 +346,7 @@ Confrontiamo due celle sullo stesso tipo di lavoro, con venti compiti chiusi cia
 - L’esplorazione non scende mai sotto la griglia per `review-debug` e `design-open`, non viola mai i valori fissati in `## Model routing` e non tocca gli avvii rischiosi.
 
 :::note
-**Perché prima si misura soltanto.** Le versioni `0.2` e `0.3` si limitano a misurare, così puoi verificare in `/model-router` che i segnali rispecchino davvero il tuo modo di lavorare prima di affidarti alla selezione automatica.
+**Perché prima si misura soltanto.** Per ora il router si limita a misurare, così puoi verificare in `/model-router` che i segnali rispecchino davvero il tuo modo di lavorare prima di affidarti alla selezione automatica.
 :::
 
 ## <a id="see-stats" />Far comparire le statistiche
@@ -371,7 +372,7 @@ Controllare le metriche non sporca la conversazione né consuma contesto: quello
 | Comando                                                                                             | Cosa fa                                                                                                                                                          |
 | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/model-router`                                                                                     | Apre la vista d’uso, o la card nell’app desktop, su `Overview`, ultimi 7 giorni, tutti i progetti                                                                |
-| `/model-router [overview\|models\|classes\|decisions\|savings] [24h\|7d\|30d\|all] [user\|project]` | Apre direttamente sulla vista, finestra e livello indicati, in qualsiasi ordine                                                                                  |
+| `/model-router [tab] [window] [level]` | Apre direttamente sulla scheda (`overview`, `models`, `classes`, `decisions`, `savings`), sulla finestra (`24h`, `7d`, `30d`, `all`) e sul livello (`user`, `project`) indicati, in qualsiasi ordine |
 | `/model-router on`, `off`                                                                           | Attiva o disattiva il routing per la sessione corrente                                                                                                           |
 | `/model-router report`                                                                              | Nel terminale genera la pagina HTML del report, la apre nel browser predefinito e ne stampa il percorso; nell’app desktop apre la card sulla vista Trend         |
 | `/model-router log`                                                                                 | Nel terminale apre il log degli eventi (`events.jsonl`) con l’app predefinita del sistema e ne stampa il percorso; nell’app desktop apre la card sulla vista Log |
@@ -379,7 +380,7 @@ Controllare le metriche non sporca la conversazione né consuma contesto: quello
 
 ### <a id="nel-terminale" />Nel terminale
 
-La vista ha quattro schede, un intervallo temporale (`24h`, `7d`, `30d`, `all`) e un livello di osservazione (`user` o `project`). La scheda **Overview** si apre con quattro riquadri di sintesi:
+La vista ha cinque schede (Overview, Models, Classes, Decisions e Savings), un intervallo temporale (`24h`, `7d`, `30d`, `all`) e un livello di osservazione (`user` o `project`). La scheda **Overview** si apre con quattro riquadri di sintesi:
 
 - **FPY**: 🟢 dall’85%, 🟡 dal 70%, 🔴 sotto;
 - **Costo per successo**: 🟢 più economico o 🔴 più caro rispetto alla finestra precedente;
@@ -390,11 +391,9 @@ Se un riquadro si basa su meno di cinque compiti mostra `⚪ weak`: troppo pochi
 
 Una volta aperta la vista, puoi usare le **scorciatoie da tastiera**: `Tab` e `Maiusc+Tab` cambiano scheda, `↓` e `↑` scorrono la finestra temporale, `d` `w` `m` `a` la selezionano direttamente, `p` alterna tra livello utente e progetto, `o` apre il report, `l` apre il log degli eventi, `r` aggiorna, `Esc` chiude.
 
-<Shot>
-  ![/model-router help: gli argomenti e i tasti della vista d’uso](../../../../../docs/manual/images/mr-help.png)
-
+<Terminal label="/model-router help: gli argomenti e i tasti della vista d’uso" help>
   <figcaption>`/model-router help`.</figcaption>
-</Shot>
+</Terminal>
 
 ### <a id="nell-app-desktop" />Nell’app desktop
 
@@ -412,15 +411,13 @@ Solo la card più recente si aggiorna da sola, man mano che i subagent consegnan
 
 ### <a id="le-stesse-viste-nei-due-ambienti" />Le stesse viste, nei due ambienti
 
-Qui sotto trovi Overview, Models, Decisions e il report, ciascuno nel terminale e nell’app desktop:
+Qui sotto trovi Overview, Models, Decisions e il report, ciascuno nel terminale e nell’app desktop. Le viste del terminale sono il testo stampato dal plugin:
 
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminale">
-    <Shot>
-      ![Nel terminale, la scheda Overview: stato, riquadri KPI, grafici sparkline, barre FPY per livello ed effort, subagent e decisioni di routing della sessione corrente](../../../../../docs/manual/images/mr-overview.png)
-
+    <Terminal label="Nel terminale, la scheda Overview: stato, riquadri KPI, grafici sparkline, barre FPY per livello ed effort, subagent e decisioni di routing della sessione corrente" tab="overview">
       <figcaption>Overview: riquadri KPI, sparkline e barre FPY degli ultimi 7 giorni, seguiti dai subagent e dalle decisioni di questa sessione. <span class="demo">Dati demo</span></figcaption>
-    </Shot>
+    </Terminal>
   </TabItem>
 
   <TabItem label="App desktop">
@@ -434,11 +431,9 @@ Qui sotto trovi Overview, Models, Decisions e il report, ciascuno nel terminale 
 
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminale">
-    <Shot>
-      ![Nel terminale, la scheda Models: per livello ed effort, compiti chiusi, token, costo, FPY e costo per successo](../../../../../docs/manual/images/mr-models.png)
-
+    <Terminal label="Nel terminale, la scheda Models: per livello ed effort, compiti chiusi, token, costo, FPY e costo per successo" tab="models">
       <figcaption>Models: per livello ed effort, compiti chiusi, token, costo, FPY con barra, costo per successo e ID dei modelli osservati. <span class="demo">Dati demo</span></figcaption>
-    </Shot>
+    </Terminal>
   </TabItem>
 
   <TabItem label="App desktop">
@@ -452,11 +447,9 @@ Qui sotto trovi Overview, Models, Decisions e il report, ciascuno nel terminale 
 
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminale">
-    <Shot>
-      ![Nel terminale, la scheda Decisions: le ultime dodici decisioni di routing con azione, modello prima e dopo, tipo di subagent e motivo](../../../../../docs/manual/images/mr-decisions.png)
-
+    <Terminal label="Nel terminale, la scheda Decisions: le ultime dodici decisioni di routing con azione, modello prima e dopo, tipo di subagent e motivo" tab="decisions">
       <figcaption>Decisions: le ultime dodici decisioni di routing di tutte le sessioni (UTC); `•` indica quelle della sessione corrente. <span class="demo">Dati demo</span></figcaption>
-    </Shot>
+    </Terminal>
   </TabItem>
 
   <TabItem label="App desktop">
@@ -494,11 +487,13 @@ La scheda Classes del terminale ha la sua controparte nella vista Task classes. 
   <figcaption>La vista Log sugli ultimi 7 giorni: i record per tipo e per giorno, e gli ultimi esiti.</figcaption>
 </Shot>
 
-<Shot>
-  ![Nel terminale, la scheda Classes: per classe di attività, scelta della griglia, cella migliore misurata, avvisi e celle](../../../../../docs/manual/images/mr-classes.png)
-
+<Terminal label="Nel terminale, la scheda Classes: per classe di attività, scelta della griglia, cella migliore misurata, avvisi e celle" tab="classes">
   <figcaption>Terminale, scheda Classes: per ogni classe di attività, scelta della griglia accanto alla cella migliore misurata, indicatori di segnale debole e singole celle (`*` indica quella consigliata). <span class="demo">Dati demo</span></figcaption>
-</Shot>
+</Terminal>
+
+<Terminal label="Nel terminale, la scheda Savings: il verdetto, il costo per successo rispetto al modello della sessione, la qualità, il risparmio per spostamento e la spesa per settimana" tab="savings" window="30d">
+  <figcaption>Terminale, scheda Savings su 30 giorni: prima il verdetto, poi i dati su cui si basa. <span class="demo">Dati demo</span></figcaption>
+</Terminal>
 
 Se preferisci una vista più ampia, la pagina del report presenta gli stessi numeri, calcolati con la stessa aggregazione, accompagnati dall’andamento settimanale e da una scheda per ciascuna classe di attività. Viene salvata in `<config dir>/model-router/report.html`: dal terminale si apre nel browser predefinito, mentre nell’app desktop il collegamento si trova nella vista Trend.
 
@@ -511,50 +506,32 @@ Installa il plugin, verifica che le mod siano attive su Claude Code `2.1.329` o 
 Da lì in poi lavora come sempre: ogni avvio di subagent stampa la riga `🔀`, gli avvii etichettati diventano compiti e i numeri compaiono man mano che si chiudono le finestre di rilavorazione.
 
 :::note
-**Perché alcune schermate mostrano dati dimostrativi.** Le misurazioni reali sulla macchina dell’autore sono iniziate il 21 novembre 2026, quindi non esistono ancora una settimana o un mese intero di dati reali. Le schermate del primo giorno qui sotto sono autentiche; le viste a 7 e 30 giorni sono costruite da un log di eventi dimostrativo e riportano il badge **Dati demo**.
+**Le viste qui sotto usano dati dimostrativi.** Le stampa il codice del plugin a partire da un log di eventi inventato: le stesse sei settimane di lavoro, lette dopo le prime ore, dopo una settimana e alla fine.
 :::
 
 ### <a id="dopo-un-giorno" />Dopo un giorno
 
 Aspettati una manciata di compiti valutati. I riquadri mostrano `⚪ weak` perché ciascuno copre meno di cinque compiti, e non c’è ancora una finestra precedente per il confronto. La scheda **Decisions** mostra già ogni decisione di routing con il relativo motivo.
 
-<Shot>
-  ![La scheda Overview dopo il primo giorno di utilizzo reale: pochi compiti valutati, riquadri deboli, avvii instradati e subagent della sessione](../../../../assets/shots/mr-day1-overview.png)
-
-  <figcaption>Overview dopo il primo giorno, dati reali. Un riquadro basato su meno di cinque compiti valutati mostra `⚪ weak`.</figcaption>
-</Shot>
-
-<Shot>
-  ![La scheda Decisions dopo il primo giorno di utilizzo reale: le ultime decisioni di routing con azione, modello prima e dopo e motivo](../../../../assets/shots/mr-day1-decisions.png)
-
-  <figcaption>Decisions dopo il primo giorno, dati reali: cosa ha fatto il router a ogni avvio e perché.</figcaption>
-</Shot>
+<Terminal label="La scheda Overview dopo poche ore di utilizzo: pochi compiti valutati, riquadri deboli, avvii instradati e subagent della sessione" tab="overview" window="24h" days={0.21}>
+  <figcaption>Overview il primo giorno. Un riquadro basato su meno di cinque compiti valutati mostra `⚪ weak`.</figcaption>
+</Terminal>
 
 ### <a id="dopo-sette-giorni-dati-dimostrativi" />Dopo sette giorni <span class="demo">Dati demo</span>
 
 I riquadri iniziano a mostrare valori pieni appena raggiungono cinque o più compiti; dalla seconda settimana compare anche la variazione rispetto alla precedente. La scheda **Classes** si popola e le prime celle superano la soglia dei tre compiti necessaria per proporre una cella consigliata.
 
-<Shot>
-  ![La scheda Overview su sette giorni: riquadri KPI con variazioni rispetto alla settimana precedente, sparkline giornalieri e barre FPY per livello ed effort](../../../../assets/shots/mr-7d-overview.png)
-
-  <figcaption>Overview sugli ultimi 7 giorni. Dati demo: le misurazioni reali sulla macchina dell’autore partono dal 21 novembre 2026.</figcaption>
-</Shot>
+<Terminal label="La scheda Overview alla fine della prima settimana: riquadri KPI, sparkline giornalieri e barre FPY per livello ed effort" tab="overview" days={7}>
+  <figcaption>Overview sugli ultimi 7 giorni, alla fine della prima settimana: riquadri con valori pieni e nessuna settimana precedente per il confronto.</figcaption>
+</Terminal>
 
 ### <a id="dopo-un-mese-dati-dimostrativi" />Dopo un mese <span class="demo">Dati demo</span>
 
 I numeri si stabilizzano perché ogni cella accumula più compiti, e il dimezzamento a 30 giorni inizia a farsi sentire: il lavoro di un mese fa pesa ormai la metà. È il momento giusto per controllare i consigli che divergono dalla griglia e valutare eventuali eccezioni in `## Model routing` per il progetto.
 
-<Shot>
-  ![La scheda Overview su trenta giorni: riquadri KPI, sparkline a blocchi di tre giorni e barre FPY](../../../../assets/shots/mr-30d-overview.png)
-
-  <figcaption>Overview sugli ultimi 30 giorni; gli sparkline raggruppano i dati a blocchi di tre giorni. Dati demo.</figcaption>
-</Shot>
-
-<Shot>
-  ![La scheda Classes su trenta giorni: per classe di attività, la scelta della griglia, la cella migliore misurata e i consigli diversi dalla griglia](../../../../assets/shots/mr-30d-classes.png)
-
-  <figcaption>Classes sugli ultimi 30 giorni, con i consigli che differiscono dalla griglia. Dati demo.</figcaption>
-</Shot>
+<Terminal label="La scheda Overview su trenta giorni: riquadri KPI, sparkline a blocchi di tre giorni e barre FPY" tab="overview" window="30d">
+  <figcaption>Overview sugli ultimi 30 giorni, a confronto con i giorni precedenti; gli sparkline raggruppano i dati a blocchi di tre giorni.</figcaption>
+</Terminal>
 
 ### <a id="un-singolo-progetto-o-tutto-cio-che-fai" />Un singolo progetto o tutto ciò che fai
 
@@ -565,17 +542,15 @@ Premi `p` nella vista per alternare tra i due livelli di osservazione:
 
 Se il livello progetto appare vuoto, i dati sono stati registrati sotto un’altra cartella o un altro remote.
 
-<Shot>
-  ![La scheda Classes a livello di progetto, per il repository product, su trenta giorni](../../../../../docs/manual/images/mr-classes-project.png)
+Dopo un mese, la scheda **Classes** ai due livelli si presenta così:
 
+<Terminal label="La scheda Classes a livello di progetto, per il repository product, su trenta giorni" tab="classes" window="30d" level="project">
   <figcaption>Livello progetto: Classes per il repository `product` su 30 giorni. <span class="demo">Dati demo</span></figcaption>
-</Shot>
+</Terminal>
 
-<Shot>
-  ![La scheda Classes a livello utente su trenta giorni](../../../../../docs/manual/images/mr-classes-30d.png)
-
+<Terminal label="La scheda Classes a livello utente su trenta giorni" tab="classes" window="30d">
   <figcaption>Livello utente: Classes su 30 giorni, su tutti i progetti. <span class="demo">Dati demo</span></figcaption>
-</Shot>
+</Terminal>
 
 ## <a id="privacy" />Privacy
 
@@ -593,6 +568,6 @@ Nulla viene scritto dentro i repository. L’unica chiamata esterna, quella del 
 La versione attuale ha quattro limiti da tenere presenti:
 
 - Vengono instradati solo gli avvii tramite lo strumento `Agent`; gli agenti interni ai plugin e gli agenti di workflow vengono misurati, ma non instradati.
-- Il router sceglie `fable` solo per la classe `design-open` e, fino alla versione `0.3`, non impone il minimo previsto dalla griglia per `review-debug` e `design-open`.
+- Il router sceglie `fable` solo per la classe `design-open` e non impone ancora il minimo previsto dalla griglia per `review-debug` e `design-open`.
 - I costi sono stime del motore; le modifiche fatte fuori dagli strumenti della sessione non vengono rilevate.
 - Per ora i dati vengono solo raccolti, non usati per decidere. La selezione adattiva basata sui dati di qualità è prevista per una versione successiva.

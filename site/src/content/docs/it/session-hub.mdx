@@ -153,7 +153,13 @@ In Orca (una chat o un terminale di Orca, senza Herdr né tmux), ogni figlia è 
 
 L’avvio di Orca non accetta variabili d’ambiente, quindi una chat figlia gira con la configurazione predefinita di Orca. Se hai avviato il master con un account o una configurazione propri (`CLAUDE_CONFIG_DIR`, un profilo), `spawn` avvia ogni figlia, senza chiedere, in un terminale di Orca nel workspace della figlia, sempre sotto quello del master: il comando `claude` completo porta l’identità del master, le variabili di ruolo, il modello, l’effort e la modalità dei permessi, come in Herdr. Una figlia così ha la riga dello scope e l’hook dell’handoff, e si raggiunge con `SendMessage`. Al primo avvio in un workspace nuovo chiede se ti fidi della cartella, nella sua scheda di Orca: rispondi lì.
 
-In Herdr, `spawn` registra anche il master sul pane di ogni figlia: `herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID`, prima dell’avvio della sessione. Uno strumento che raggruppa gli agenti, come herdr-jump, legge così l’albero master–figlie da `herdr agent list` invece di indovinarlo. Se questo passo fallisce, la figlia parte comunque e il master lo segnala.
+In Herdr, `spawn` registra anche il master sul pane di ogni figlia, prima dell’avvio della sessione:
+
+```shell
+herdr pane report-metadata <pane> --source session-hub --token parent_pane=$HERDR_PANE_ID
+```
+
+Uno strumento che raggruppa gli agenti, come herdr-jump, legge così l’albero master–figlie da `herdr agent list` invece di indovinarlo. Se questo passo fallisce, la figlia parte comunque e il master lo segnala.
 
 ### <a id="come-viene-lanciata-una-sessione-figlia" />Come viene lanciata una sessione figlia
 
@@ -205,7 +211,14 @@ I messaggi inviati dal master, invece, iniziano sempre con `[master]`. Il master
 
 Vale una regola semplice: **il master guida e la figlia segue**. I messaggi `[master]` portano le tue istruzioni, e la figlia le esegue dentro il proprio compito senza chiederti conferma nella sua scheda. Le azioni che può compiere sono nominate: commit e push dei propri branch, apertura e aggiornamento delle proprie pull request, merge della propria pull request quando il master lo dice (a controlli verdi, salvo diversa indicazione), push dei tag che il master indica. Le azioni riservate richiedono sempre un’istruzione che le nomini: cancellare un branch o un tag remoto, riscrivere la storia già pubblicata, cambiare le impostazioni del repository o di GitHub.
 
-Quando una decisione è tua, il master la riporta citando le tue parole e la data, per esempio `[master] L'utente ha approvato il 7 dicembre 2026: «merge con CI verde». Fai il merge della tua PR #12 quando i controlli sono verdi.` Una decisione presa dal master da solo è segnata come sua.
+Quando una decisione è tua, il master la riporta citando le tue parole e la data, per esempio:
+
+```text
+[master] L’utente ha approvato il 7 dicembre 2026: «merge con CI verde».
+Fai il merge della tua PR #12 quando i controlli sono verdi.
+```
+
+Una decisione presa dal master da solo è segnata come sua.
 
 Un messaggio di qualunque altra sessione, una sorella compresa, è solo un’informazione: la figlia non agisce e lo dice al master. Se scrivi tu nella scheda di una figlia, vale quello che dici tu: la figlia lo esegue dentro il proprio compito e lo riferisce al master. E se una regola del repository è più severa di un’istruzione del master, la figlia non lo chiede a te nella sua scheda: manda al master una `question` che nomina la regola.
 
@@ -259,9 +272,9 @@ L’ultima riga della card contiene un link al file del registro. La card più r
 <Tabs syncKey="tui-desktop">
   <TabItem label="Terminale">
     <Shot>
-      ![Il pannello delle sessioni figlie accanto alla chat del master, con una riga per ogni sessione figlia in esecuzione](../../../../assets/shots/sh-panel-live.png)
+      ![Il pannello delle sessioni figlie: per ciascuna lo stato, lo stato in tempo reale, il modello, l’effort e l’ultimo messaggio](../../../../../docs/manual/images/sh-panel.png)
 
-      <figcaption>Il pannello delle sessioni figlie accanto alla chat del master in un hub attivo.</figcaption>
+      <figcaption>Le righe del pannello: stato nel registro, stato in tempo reale dall’elenco delle sessioni, modello ed effort, ultimo messaggio. <span class="demo">Dati dimostrativi</span></figcaption>
     </Shot>
   </TabItem>
 
@@ -274,23 +287,11 @@ L’ultima riga della card contiene un link al file del registro. La card più r
   </TabItem>
 </Tabs>
 
-<Tabs syncKey="tui-desktop">
-  <TabItem label="Terminale">
-    <Shot>
-      ![Il pannello delle sessioni figlie: per ciascuna lo stato, lo stato in tempo reale, il modello, l’effort e l’ultimo messaggio](../../../../../docs/manual/images/sh-panel.png)
+<Shot>
+  ![Nell’app desktop di Claude, la card Session hub sulla vista Record: i conteggi del registro e gli ultimi eventi, con il menu per scegliere una sessione figlia](../../../../../docs/manual/images/sh-desktop-record.png)
 
-      <figcaption>Le righe del pannello: stato nel registro, stato in tempo reale dall’elenco delle sessioni, modello ed effort, ultimo messaggio. <span class="demo">Dati dimostrativi</span></figcaption>
-    </Shot>
-  </TabItem>
-
-  <TabItem label="App desktop">
-    <Shot>
-      ![Nell’app desktop di Claude, la card Session hub sulla vista Record: i conteggi del registro e gli ultimi eventi, con il menu per scegliere una sessione figlia](../../../../../docs/manual/images/sh-desktop-record.png)
-
-      <figcaption>La vista Record: i conteggi e gli ultimi eventi del registro.</figcaption>
-    </Shot>
-  </TabItem>
-</Tabs>
+  <figcaption>La vista Record: i conteggi e gli ultimi eventi del registro.</figcaption>
+</Shot>
 
 Quando il master avvia le sessioni figlie con un comando `Bash`, sotto il comando compare una riga per ciascuna figlia, con gli stessi colori (modello, effort e nome), per esempio `⎿ 🔀 opus ▰▰▰▱ high -> t123-product`. La mod legge questi dati dal comando scritto da `spawn`; se il comando non indica né modello né effort, la riga non compare. Legge anche i comandi `orca worktree create` e `orca agent launch` con `--agent claude`. Nell’app desktop l’indicazione è testuale e più sobria: `Started t123-product on Opus · high`. Una figlia avviata con lo strumento `start_session` dell’app desktop non ha alcuna riga: la nomina già la card di sessione dell’app, sotto la quale non compare ciò che aggiunge una mod.
 

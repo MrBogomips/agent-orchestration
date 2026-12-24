@@ -51,3 +51,27 @@
 .mb-dg text.mb-dg-detail.dg-code {
   font-family: var(--font-code);
 }
+
+/* What a command prints: the text itself, so it follows the theme and can be read, searched and copied. */
+.printed pre {
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--s-4);
+  background: var(--code-ground);
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.printed .wide {
+  display: inline-block;
+  width: 2ch;
+}
+.printed .tone-title {
+  font-weight: 700;
+}
+.printed :is(.tone-dim, .tone-accent) {
+  color: var(--ink-3);
+}
+.printed :is(.tone-good, .tone-fair, .tone-bad, .tone-warn) {
+  font-weight: 700;
+}

@@ -208,7 +208,7 @@ Compaction (run at session start, by the usage view, and by the report) turns th
 1. It resolves the outcome of every task whose rework window has closed and appends it as an `outcome` entry.
 2. It folds outcomes into task class × tier × effort cells across two scopes (user and project), with time decay and the grid as prior.
 
-The report page and the usage view share the same aggregation logic (`lib/usage-data.mjs`), so their numbers always match. Through version `0.3`, the router only collects and displays this data without using it to alter routing decisions.
+The report page and the usage view share the same aggregation logic (`lib/usage-data.mjs`), so their numbers always match. For now, the router only collects and displays this data without using it to alter routing decisions.
 
 <Diagram id="d9-stats" lang="en">
   <figcaption>Events, outcomes, cells: how the quality loop turns subagent runs into numbers.</figcaption>
